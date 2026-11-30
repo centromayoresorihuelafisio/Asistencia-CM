@@ -1019,6 +1019,14 @@
   .vista.anim-anterior > :not(.titulo-grande):not(.filtros-informe) {
     animation: md-desde-izquierda-corto var(--dur-pantalla) var(--ease);
   }
+  /* Pestaña siguiente o anterior al deslizar (30-nov-2026): entra entera desde el lado, también el título */
+  .vista.anim-pestana-siguiente > * { animation: md-desde-derecha-corto var(--dur-pantalla) var(--ease); }
+  .vista.anim-pestana-anterior > *  { animation: md-desde-izquierda-corto var(--dur-pantalla) var(--ease); }
+  /* Mientras se desliza entre pestañas, toda la pestaña sigue al dedo, más que entre días */
+  .vista.desliz-pestana[style*="--desliz"] > * {
+    transform: translateX(calc(var(--desliz) * 96px));
+    opacity: calc(1 - var(--desliz) * var(--desliz) * .6);
+  }
   /* Mientras se desliza entre días o meses, el contenido sigue un poco al dedo (--desliz, de -1 a 1) */
   .vista[style*="--desliz"] > :not(.titulo-grande):not(.filtros-informe) {
     transform: translateX(calc(var(--desliz) * 48px));
@@ -2104,6 +2112,6 @@
     .pestana:active, details.plegable > summary:active, .resultado.tocable:active, .tarjeta.con-accion:has(.tarjeta-abrir:active) { transform: none; }
     .panel, .fondo-panel, .aviso, .fab, .vista[class*="anim-"] > *, .esq, .sale, .entra, .error-campo,
     .insignia { animation: none; }
-    .vista[style*="--desliz"] > * { transform: none; opacity: 1; }
+    .vista[style*="--desliz"] > *, .vista.desliz-pestana[style*="--desliz"] > * { transform: none; opacity: 1; }
   }
 </style>
