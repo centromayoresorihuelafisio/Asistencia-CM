@@ -12,10 +12,12 @@
     color-scheme: light;
 
     /* --- Color (valores del tema claro de fisio) --- */
-    --md-primary:           #0b57d0;
-    --md-primary-dark:      #004a77;
-    --md-primary-light:     #e8f0fe;
-    --md-primary-container: #c2e7ff;
+    /* Acabado premium (30-nov-2026): color principal tipo tinta, serio y que no compite con los colores de
+       los estados. Antes, el azul de Google de fisio (#0b57d0). */
+    --md-primary:           #1f2a44;
+    --md-primary-dark:      #1f2a44;
+    --md-primary-light:     #e9ecf3;
+    --md-primary-container: #d9deea;
     --md-on-primary:        #ffffff;
 
     --md-success:    #137333;
@@ -25,26 +27,27 @@
     --md-warning:      #f29900;   /* solo rellenos y bordes */
     --md-warning-text: #8a5d1a;   /* texto de aviso */
     --md-warning-bg:   #fef7e0;
+    --md-on-warning:   #2b1a00;   /* texto sobre el relleno de aviso (número de pendientes) */
 
     /* Superficies tonales de Material You (4-nov-2026): el fondo lleva un toque del azul principal y las
        tarjetas y listas son blancas sin borde encima; las barras fijas usan los «contenedores» algo más oscuros. */
-    --md-bg:                     #f3f6fb;
+    --md-bg:                     #f4f6f9;
     --md-surface:                #ffffff;
     --md-surface-variant:        #f1f3f4;
     --md-surface-container-low:  #f7f9fc;
     --md-surface-container:      #edf1f7;
     --md-surface-container-high: #e4e9f1;
-    --md-secondary-container:    #d3e3fd;
-    --md-on-secondary-container: #041e49;
+    --md-secondary-container:    #dde2ee;
+    --md-on-secondary-container: #1f2a44;
 
     /* Botones y cifras (5-nov-2026): sin el azul intenso. Botón normal tonal gris con letra oscura, acción
        principal en azul muy suave, botón relleno (Guardar) en azul pizarra apagado y cifras en el color del texto. */
     --md-boton:              #e7ebf2;
     --md-boton-activo:       #dbe1ea;
     --md-on-boton:           #1f2a3a;
-    --md-principal-suave:    #dfe8f6;
-    --md-on-principal-suave: #1c3557;
-    --md-relleno:            #34507a;
+    --md-principal-suave:    #e3e7ef;
+    --md-on-principal-suave: #1f2a44;
+    --md-relleno:            #1f2a44;
     --md-cifra:              #1f2a3a;
     --md-foco:               #5c6f8c;   /* aro de foco con teclado y borde de un campo activo */
 
@@ -113,9 +116,24 @@
     --md-elev-2: 0 1px 2px rgba(60,64,67,.30), 0 2px 6px 2px rgba(60,64,67,.15);
     --md-elev-3: 0 4px 8px 3px rgba(60,64,67,.15), 0 1px 3px rgba(60,64,67,.30);
     --md-elev-arriba:  0 -1px 3px rgba(60,64,67,.15);       /* barras fijas abajo (pie, navegación) */
+    /* Sombra suave de las tarjetas (acabado premium, 30-nov-2026): separa sin marcar bordes */
+    --md-sombra-suave: 0 1px 2px rgb(16 24 40 / .06), 0 1px 3px rgb(16 24 40 / .08);
+    /* Bloque protagonista: fondo tinta, letra blanca y texto secundario al 72 % */
+    --md-prota-bg:      #1f2a44;
+    --md-prota-texto:   #ffffff;
+    --md-prota-suave:   rgb(255 255 255 / .72);
+    --md-prota-brillo:  rgb(255 255 255 / .10);
+    --md-prota-carril:  rgb(255 255 255 / .18);
+    --md-prota-ok:      #8fd5a6;   /* «Todo al día» y nivel alto sobre la tinta (8,9:1) */
+    --md-prota-medio:   #f6c46a;   /* nivel medio sobre la tinta */
+    --md-prota-bajo:    #ff9f97;   /* nivel bajo sobre la tinta */
     --md-elev-lateral: 8px 0 10px -8px var(--md-scrim);      /* columna fija de una tabla desplazada */
 
-    /* --- Movimiento (sobrio, sin rebote: la onda al pulsar y el icono del chip, que crece un instante al cambiar) --- */
+    /* --- Movimiento (30-nov-2026, nivel de Contabilidapp: pulsación que encoge, barras que crecen, panel con rebote
+       suave y vibración al confirmar; antes, sobrio y sin rebote) --- */
+    --dur-pulsar: 120ms;     /* todo lo pulsable encoge a .97 */
+    --dur-rebote: 420ms;     /* el panel inferior sube, se pasa 6 px y vuelve */
+    --dur-barra:  700ms;     /* barras que crecen (progreso del día, % del Informe) */
     --dur-onda: 550ms;
     --dur-1: 100ms;
     --dur-2: 180ms;
@@ -126,7 +144,7 @@
     --dur-giro:    .8s;
     --dur-barrido: 1s;
     --dur-brillo:  1.4s;     /* brillo de los esqueletos de carga */
-    --dur-cifras:  400ms;    /* cifras del Informe y del Historial al subir, y su barra (Cliente.html, MS_CIFRAS) */
+    --dur-cifras:  700ms;    /* cifras del Informe y del Historial al subir, y su barra (Cliente.html, MS_CIFRAS) */
     --dur-anillo:  600ms;    /* anillo del progreso del día al rellenarse */
     --dur-vt:      280ms;    /* la tarjeta de Inicio que crece hasta el pase (View Transitions) */
     --ease: cubic-bezier(.2, 0, 0, 1);
@@ -143,6 +161,8 @@
   @keyframes md-spin    { to { transform: rotate(360deg); } }
   @keyframes md-entra   { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes md-sube    { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* Panel inferior con rebote (30-nov-2026): sube, se pasa 6 px y vuelve */
+  @keyframes md-sube-rebote { 0% { transform: translateY(100%); } 70% { transform: translateY(-6px); } 100% { transform: none; } }
   @keyframes md-barrido { from { background-position: -40% 0; } to { background-position: 140% 0; } }
   @keyframes md-onda    { 0% { transform: scale(0); opacity: .16; } 60% { opacity: .12; } 100% { transform: scale(1); opacity: 0; } }
   @keyframes md-desde-derecha   { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
@@ -270,11 +290,13 @@
   .vista.con-pie { padding-bottom: 160px; }
   .vista.con-nav { padding-bottom: 104px; }
 
+  /* Títulos de sección fuera de las tarjetas (30-nov-2026; antes, 18 px en el color del texto): pequeños y en gris,
+     para que manden los datos */
   h2.seccion {
-    font-size: var(--fs-lg);
+    font-size: var(--fs-sm);
     font-weight: 600;
     letter-spacing: 0;
-    color: var(--md-on-surface);
+    color: var(--md-on-surface-med);
     margin: 24px 4px 8px;
   }
   h2.seccion.peligro { color: var(--md-error); }
@@ -388,7 +410,8 @@
     text-align: left;
     cursor: pointer;
   }
-  /* Pendiente: tarjeta blanca con una franja roja redondeada a la izquierda (5-nov-2026; antes, todo el fondo rosa) */
+  /* Pendiente: tarjeta blanca con una franja ámbar redondeada a la izquierda (30-nov-2026: ámbar = por hacer;
+     el rojo queda solo para errores y avisos. 5-nov-2026: franja roja; antes, todo el fondo rosa) */
   .tarjeta.pendiente { background: var(--md-surface); }
   .tarjeta.pendiente::before {
     content: "";
@@ -398,14 +421,14 @@
     bottom: 14px;
     width: 4px;
     border-radius: var(--md-shape-full);
-    background: var(--md-error);
+    background: var(--md-warning);
     pointer-events: none;
   }
   .tarjeta.pendiente .tarjeta-abrir { padding-left: 24px; }
 
   /* Lista agrupada (Material You, como los ajustes de Android): filas blancas separadas por 2 px,
      esquinas grandes solo arriba del todo y abajo del todo */
-  .lista { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+  .lista { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; filter: drop-shadow(0 1px 1.5px rgb(16 24 40 / .07)); }
   .lista > * { margin: 0 !important; border-radius: var(--md-shape-xs); }
   .lista > :first-child { border-top-left-radius: var(--md-shape-lista); border-top-right-radius: var(--md-shape-lista); }
   .lista > :last-child { border-bottom-left-radius: var(--md-shape-lista); border-bottom-right-radius: var(--md-shape-lista); }
@@ -428,7 +451,7 @@
     font-variant-numeric: tabular-nums;
   }
   .lead small { font-size: var(--fs-xs); font-weight: 500; text-transform: capitalize; }
-  .tarjeta.pendiente .lead { background: color-mix(in srgb, var(--md-error) 16%, var(--md-surface)); color: var(--md-error); }
+  .tarjeta.pendiente .lead { background: var(--md-warning-bg); color: var(--md-warning-text); }
   .tarjeta.inactiva { opacity: .6; }
   /* Tarjeta con un botón propio (pendientes: «⋮» con «No hubo clase»): la parte que abre es otro botón por dentro */
   .tarjeta.con-accion { padding: 0 4px 0 0; cursor: default; }
@@ -481,10 +504,11 @@
     -webkit-mask: var(--icono) center / contain no-repeat;
     mask: var(--icono) center / contain no-repeat;
   }
-  .etiqueta.pendiente { --icono: var(--ic-reloj); background: var(--md-error-bg); color: var(--md-error); }
+  .etiqueta.pendiente { --icono: var(--ic-reloj); background: var(--md-warning-bg); color: var(--md-warning-text); }
   .etiqueta.realizada { --icono: var(--ic-hecho); background: var(--md-success-bg); color: var(--md-success); }
   .etiqueta.cancelada { --icono: var(--ic-bloqueo); background: var(--md-surface-container); color: var(--md-on-surface-med); }
-  .etiqueta.especial { --icono: var(--ic-calendario); background: var(--md-warning-bg); color: var(--md-warning-text); }
+    /* Día libre: informativo, en gris (30-nov-2026; el ámbar es para lo que está por hacer) */
+  .etiqueta.especial { --icono: var(--ic-calendario); background: var(--md-surface-container); color: var(--md-on-surface-med); }
   .etiqueta.guardando { --icono: var(--ic-subiendo); background: var(--md-primary-light); color: var(--md-primary-dark); }
   .etiqueta.guardando::before { animation: md-latido var(--dur-barrido) var(--ease) infinite alternate; }
   .etiqueta.sin-guardar { --icono: var(--ic-alerta); background: var(--md-error); color: var(--md-on-primary); }
@@ -493,18 +517,6 @@
   .etiqueta.sin-marcar { background: var(--md-surface-container-high); color: var(--md-on-surface-med); }
 
   /* ---------- Campos (como .md-campo--compacto de fisio: etiqueta encima) ---------- */
-  /* Fecha de Inicio y mes del Historial (5-nov-2026): una pastilla blanca con las flechas (chevrones SVG,
-     centrados) a los lados y, en medio, la fecha escrita («Hoy, jue 5 nov»). El campo de fecha real está
-     encima de la fecha, transparente: al tocarlo se abre el calendario del móvil. */
-  .selector-fecha, .selector-mes {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin: 4px 0 12px;
-    padding: 4px;
-    border-radius: var(--md-shape-full);
-    background: var(--md-surface);
-  }
   .flecha-redonda {
     position: relative;
     flex: none;
@@ -525,39 +537,6 @@
   .flecha-redonda svg { display: block; width: 24px; height: 24px; }
   .flecha-redonda:active { background: var(--md-boton); }
   .flecha-redonda:disabled { color: var(--md-outline); background: transparent; cursor: default; }
-  .fecha-pastilla {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 0 8px;
-    border-radius: var(--md-shape-full);
-    font-size: var(--fs-md);
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color var(--dur-1) var(--ease);
-  }
-  .fecha-pastilla svg { flex: none; width: 20px; height: 20px; color: var(--md-on-surface-med); }
-  .fecha-pastilla .texto-fecha { overflow: hidden; text-overflow: ellipsis; }
-  .fecha-pastilla:active { background: var(--md-boton); }
-  .fecha-pastilla input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .fecha-pastilla:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--md-foco); }
 
   input, select, textarea {
     display: block;
@@ -620,7 +599,46 @@
     margin: 4px 0 16px;
     cursor: pointer;
   }
-  .check input { width: 24px; height: 24px; min-height: 0; flex: none; margin: 0; padding: 0; }
+  /* Opciones de sí o no como interruptor (30-nov-2026; antes, casilla): a la derecha, como en los ajustes de Android.
+     Las casillas de seleccionar varias filas siguen siendo casillas. */
+  .check { flex-direction: row-reverse; justify-content: space-between; align-items: center; min-height: 48px; }
+  .check input, .casilla-linea input {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 52px;
+    height: 32px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--md-outline-strong);
+    border-radius: var(--md-shape-full);
+    background: var(--md-surface-container-high);
+    cursor: pointer;
+    transition: background-color var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease);
+  }
+  .check input::before, .casilla-linea input::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--md-outline-strong);
+    transform: translateY(-50%);
+    transition: transform var(--dur-2) var(--ease), width var(--dur-2) var(--ease), height var(--dur-2) var(--ease), background-color var(--dur-2) var(--ease);
+  }
+  .check input:checked, .casilla-linea input:checked { background: var(--md-primary); border-color: var(--md-primary); }
+  .check input:checked::before, .casilla-linea input:checked::before {
+    width: 24px;
+    height: 24px;
+    background: var(--md-on-primary);
+    transform: translate(18px, -50%);
+  }
+  .check input:focus-visible, .casilla-linea input:focus-visible { outline: 2px solid var(--md-foco); outline-offset: 2px; }
+  .check input:disabled, .casilla-linea input:disabled { opacity: 1; border-color: var(--md-disabled); background: var(--md-disabled); cursor: default; }
 
   /* Días de la semana (como .md-chip de fisio: elegido = fondo del contenedor primario y marca delante) */
   .dias { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -699,6 +717,7 @@
     margin-top: 24px;
     border-radius: var(--md-shape-lista);
     background: var(--md-surface);
+    box-shadow: var(--md-sombra-suave);
   }
   details.plegable > summary {
     list-style: none;
@@ -725,9 +744,10 @@
   }
   details.plegable[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
   details.plegable[open] > summary { border-bottom: 1px solid var(--md-outline); border-radius: var(--md-shape-lista) var(--md-shape-lista) 0 0; }
-  /* Pendientes de Inicio plegados (9-nov-2026): una fila con el número en rojo; al abrirla, las tarjetas debajo */
+  /* Pendientes de Inicio plegados (9-nov-2026): una fila con el número en ámbar; al abrirla, las tarjetas debajo.
+     Sin franja ni texto rojos (30-nov-2026): pendiente no es un error. */
   details.plegable.pendientes { margin-top: 12px; background: transparent; }
-  details.plegable.pendientes > summary { background: var(--md-surface); border-left: 4px solid var(--md-error); }
+  details.plegable.pendientes > summary { background: var(--md-surface); }
   details.plegable.pendientes[open] > summary { border-bottom: 0; border-radius: var(--md-shape-lista); }
   .numero-pendientes {
     flex: none;
@@ -738,12 +758,13 @@
     height: 32px;
     padding: 0 8px;
     border-radius: 16px;
-    background: var(--md-error);
-    color: var(--md-on-primary);
+    background: var(--md-warning);
+    color: var(--md-on-warning);
     font-size: var(--fs-md);
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
-  .texto-pendientes { display: flex; flex-direction: column; color: var(--md-error); }
+  .texto-pendientes { display: flex; flex-direction: column; color: var(--md-on-surface); }
   .texto-pendientes small { font-size: var(--fs-sm); font-weight: 400; color: var(--md-on-surface-med); }
   .cuerpo-pendientes { padding-top: 4px; }
   /* Mis grupos de Inicio (9-nov-2026): tarjetas dentro del plegable, con su «⋮» */
@@ -992,14 +1013,14 @@
   .vista.anim-atras > *    { animation: md-desde-izquierda var(--dur-pantalla) var(--ease); }
   .vista.anim-fundido > *  { animation: md-fundido var(--dur-seccion) var(--ease); }
   /* Día o mes siguiente o anterior (5-nov-2026): el título, los filtros y el selector no se mueven */
-  .vista.anim-siguiente > :not(.titulo-grande):not(.selector-fecha):not(.selector-mes):not(.filtros-informe) {
+  .vista.anim-siguiente > :not(.titulo-grande):not(.filtros-informe) {
     animation: md-desde-derecha-corto var(--dur-pantalla) var(--ease);
   }
-  .vista.anim-anterior > :not(.titulo-grande):not(.selector-fecha):not(.selector-mes):not(.filtros-informe) {
+  .vista.anim-anterior > :not(.titulo-grande):not(.filtros-informe) {
     animation: md-desde-izquierda-corto var(--dur-pantalla) var(--ease);
   }
   /* Mientras se desliza entre días o meses, el contenido sigue un poco al dedo (--desliz, de -1 a 1) */
-  .vista[style*="--desliz"] > :not(.titulo-grande):not(.selector-fecha):not(.selector-mes):not(.filtros-informe) {
+  .vista[style*="--desliz"] > :not(.titulo-grande):not(.filtros-informe) {
     transform: translateX(calc(var(--desliz) * 48px));
     opacity: calc(1 - var(--desliz) * var(--desliz) * .5);
   }
@@ -1026,7 +1047,7 @@
     background: var(--md-surface-container-low);
     border-radius: var(--md-shape-xl) var(--md-shape-xl) 0 0;
     box-shadow: var(--md-elev-3);
-    animation: md-sube var(--dur-3) var(--ease);
+    animation: md-sube-rebote var(--dur-rebote) var(--ease);
     transition: transform var(--dur-panel) var(--ease);
   }
   .panel.cerrando { transform: translateY(100%); pointer-events: none; }
@@ -1100,12 +1121,13 @@
   .resumen-lista li:last-child { border-bottom: 0; font-weight: 600; }
 
   /* ---------- Pestañas (botones segmentados) ---------- */
+  /* Segmentado en pastilla (30-nov-2026): carril con 3 px de relleno y esquinas de 12 px; la elegida, sobre la superficie */
   .pestanas {
     display: flex;
     gap: 4px;
-    padding: 4px;
+    padding: 3px;
     margin-bottom: 16px;
-    border-radius: var(--md-shape-full);
+    border-radius: var(--md-shape-md);
     background: var(--md-surface-container-high);
   }
   .pestana {
@@ -1113,15 +1135,15 @@
     flex: 1;
     min-height: 48px;
     border: 0;
-    border-radius: var(--md-shape-full);
+    border-radius: calc(var(--md-shape-md) - 3px);   /* la esquina del carril menos su relleno */
     background: transparent;
     color: var(--md-on-surface-med);
     font: inherit;
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
     transition: background-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
   }
-  .pestana.activa { background: var(--md-surface); color: var(--md-primary-dark); box-shadow: var(--md-elev-1); }
+  .pestana.activa { background: var(--md-surface); color: var(--md-on-surface); font-weight: 600; box-shadow: var(--md-sombra-suave); }
 
   /* ---------- Resultados y bloques ---------- */
   .resultado {
@@ -1150,6 +1172,7 @@
     border: 0;
     border-radius: var(--md-shape-lista);
     background: var(--md-surface);
+    box-shadow: var(--md-sombra-suave);
   }
   .bloque h3 {
     display: flex;
@@ -1205,7 +1228,7 @@
   /* Cinco pestañas (admin, con Ajustes; 6-nov-2026): pastilla y huecos más estrechos para que quepan a 360 px */
   .navegacion.cinco { gap: 0; padding: 0 4px; }
   .navegacion.cinco .nav-boton svg { padding: 4px 16px; }
-  /* Número de pendientes en la pestaña Inicio (5-nov-2026): un circulito rojo sobre la esquina del icono */
+  /* Número de pendientes en la pestaña Inicio (5-nov-2026): un circulito ámbar (30-nov-2026; antes rojo) sobre la esquina del icono */
   .nav-icono { position: relative; display: block; }
   .nav-icono svg { display: block; }
   .insignia {
@@ -1217,8 +1240,8 @@
     padding: 0 5px;
     border: 2px solid var(--md-surface-container);
     border-radius: var(--md-shape-full);
-    background: var(--md-error);
-    color: var(--md-on-primary);
+    background: var(--md-warning);
+    color: var(--md-on-warning);
     font-size: var(--fs-insignia);
     font-weight: 700;
     line-height: 16px;
@@ -1229,7 +1252,6 @@
   .nav-boton.activa svg { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 
   /* ---------- Historial ---------- */
-  .selector-mes strong { flex: 1; min-width: 0; text-align: center; font-size: var(--fs-md); font-weight: 600; text-transform: capitalize; }
   /* Resumen del mes: la asistencia como cifra grande y, al lado, los contadores de sesiones */
   .resumen-mes {
     display: flex;
@@ -1243,7 +1265,7 @@
   }
   .cifra-mes { display: flex; flex-direction: column; }
   .cifra-mes strong { font-size: var(--fs-kpi); font-weight: 600; line-height: 1.15; color: var(--md-cifra); font-variant-numeric: tabular-nums; }
-  .cifra-mes span { font-size: var(--fs-sm); color: var(--md-on-surface-med); }
+  .cifra-mes > span { font-size: var(--fs-sm); color: var(--md-on-surface-med); }
   .resumen-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
   .resumen-mes .resumen-chips { margin-bottom: 0; }
 
@@ -1315,11 +1337,11 @@
   table.historial tfoot td, table.historial tfoot th { font-size: var(--fs-xs); color: var(--md-on-surface-med); border-bottom: 0; }
   /* Cabecera de columnas de sesión cancelada, sin pasar lista y día sin clase (las celdas usan las clases generales de abajo) */
   table.historial thead .col-cancelada { background: var(--md-surface-variant); }
-  table.historial thead .col-pendiente { background: var(--md-error-bg); color: var(--md-error); }
-  table.historial thead .col-especial { background: var(--md-warning-bg); color: var(--md-warning-text); }
+  table.historial thead .col-pendiente { background: var(--md-warning-bg); color: var(--md-warning-text); }
+  table.historial thead .col-especial { background: var(--md-surface-container); color: var(--md-on-surface-med); }
   .col-cancelada { background: var(--md-surface-variant); color: var(--md-on-surface-med); }
-  .col-pendiente { background: var(--md-error-bg); }
-  .col-especial { background: var(--md-warning-bg); }
+  .col-pendiente { background: var(--md-warning-bg); }
+  .col-especial { background: var(--md-surface-container); }
   .no-inscrito { color: var(--md-on-surface-low); }
   .celda {
     display: inline-flex;
@@ -1354,7 +1376,8 @@
   .bloque-importar { display: flex; flex-direction: column; gap: 4px; }
   .bloque-importar.apagado .casilla-titulo strong { color: var(--md-on-surface-med); }
   .casilla-titulo, .casilla-linea { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; padding: 4px 0; cursor: pointer; }
-  .casilla-titulo input, .casilla-linea input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--md-relleno); }
+  .casilla-titulo input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--md-relleno); }
+  .casilla-linea { flex-direction: row-reverse; justify-content: space-between; align-items: center; }
   .casilla-titulo span, .casilla-linea span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .casilla-titulo strong { font-size: var(--fs-md); word-break: break-word; }
   .casilla-titulo small, .casilla-linea small { color: var(--md-on-surface-med); font-size: var(--fs-sm); }
@@ -1382,6 +1405,7 @@
     border: 0;
     border-radius: var(--md-shape-lg);
     background: var(--md-surface);
+    box-shadow: var(--md-sombra-suave);
   }
   .kpi-valor { display: flex; align-items: center; gap: 2px; font-size: var(--fs-kpi); font-weight: 600; line-height: 1.15; color: var(--md-cifra); }
   /* Botón ⓘ junto al % del informe: abre la explicación del cálculo */
@@ -1945,23 +1969,6 @@
   .desliz-fondo.listo { background: color-mix(in oklab, var(--desliz-color) 45%, var(--md-surface)); color: var(--md-on-surface); }
   .desliz-fondo.listo svg { transform: scale(1.2); }
 
-  /* ---------- Inicio: progreso del día y «Todo al día» (5-nov-2026) ---------- */
-  .titulo-hoy { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 4px 8px; }
-  .titulo-hoy h2.seccion { margin: 0; min-width: 0; }
-  .progreso-dia { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--md-on-surface-med); white-space: nowrap; }
-  .progreso-dia svg { flex: none; width: 28px; height: 28px; transform: rotate(-90deg); }
-  .progreso-dia circle { fill: none; stroke-width: 3; }
-  .progreso-dia .anillo-fondo { stroke: var(--md-surface-container-high); }
-  .progreso-dia .anillo { stroke: var(--md-relleno); stroke-linecap: round; transition: stroke-dashoffset var(--dur-anillo) var(--ease); }
-  .progreso-dia.completo { color: var(--md-success); font-weight: 600; }
-  .progreso-dia.completo .anillo { stroke: var(--md-success); }
-  .estado-vacio.todo-al-dia { padding: 24px 16px 8px; }
-  .estado-vacio.todo-al-dia svg.dibujo { width: 96px; height: 96px; animation: md-aparece var(--dur-3) var(--ease); }
-  .estado-vacio.todo-al-dia p { margin-bottom: 0; }
-  .dibujo-halo { fill: var(--md-success-bg); }
-  .dibujo-circulo { fill: var(--md-success); }
-  .dibujo-marca { stroke: var(--md-on-primary); }
-  .dibujo-destello { stroke: var(--md-success); }
 
   /* ---------- Tirar hacia abajo para actualizar Inicio (5-nov-2026) ----------
      El círculo baja con el dedo (--tirar-y), gira con él (--tirar-giro) y se ve más cuanto más se tira
@@ -2009,12 +2016,94 @@
   }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-vt); }
 
+
+  /* ---------- Acabado premium (30-nov-2026) ----------
+     Título con contenido (la fecha en Inicio, el mes en el Historial) con las flechas en la cabecera, un bloque
+     protagonista por pantalla y pulsación que encoge. */
+  .titulo-grande.con-flechas { margin-bottom: 12px; }
+  .titulo-grande .antetitulo { margin: 0 0 2px; font-size: var(--fs-sm); color: var(--md-on-surface-med); }
+  .fila-titulo { display: flex; align-items: center; gap: 4px; }
+  .fila-titulo h1 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .titulo-fecha { position: relative; display: inline-block; max-width: 100%; cursor: pointer; border-radius: var(--md-shape-sm); }
+  .titulo-fecha input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .titulo-fecha:has(input:focus-visible) { outline: 2px solid var(--md-foco); outline-offset: 2px; }
+  .fila-titulo .flecha-redonda { background: var(--md-surface); box-shadow: var(--md-sombra-suave); }
+  .fila-titulo .flecha-redonda:disabled { box-shadow: none; background: transparent; }
+
+  /* Bloque protagonista: uno solo por pantalla, sólido y tinta, con la cifra principal */
+  .protagonista {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 16px;
+    padding: 18px 20px;
+    border-radius: var(--md-shape-lista);
+    background: radial-gradient(circle at 100% 0, var(--md-prota-brillo), transparent 55%), var(--md-prota-bg);
+    color: var(--md-prota-texto);
+    box-shadow: none;
+  }
+  .prota-etiqueta { display: block; font-size: var(--fs-sm); color: var(--md-prota-suave); }
+  .prota-cifra { margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .prota-cifra strong { font-size: var(--fs-kpi-grande); font-weight: 600; line-height: 1.1; }
+  .prota-cifra span { font-size: var(--fs-lg); color: var(--md-prota-suave); }
+  .prota-cifra-texto { font-size: var(--fs-title); font-weight: 600; padding: 4px 0; }
+  .prota-barra { height: 6px; margin: 12px 0 10px; border-radius: var(--md-shape-full); background: var(--md-prota-carril); overflow: hidden; }
+  .prota-barra > span { display: block; height: 100%; border-radius: inherit; background: var(--md-prota-texto); transform-origin: left; transition: transform var(--dur-barra) var(--ease); }
+  .protagonista.completo .prota-barra > span { background: var(--md-prota-ok); }
+  .prota-pie { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); color: var(--md-prota-suave); }
+  .prota-pie svg { flex: none; width: 18px; height: 18px; color: var(--md-prota-ok); }
+  .protagonista.completo .prota-pie { color: var(--md-prota-texto); font-weight: 600; }
+
+  /* El resumen del Historial y el % del Informe, como protagonistas */
+  .resumen-mes.protagonista { padding: 18px 20px; }
+  .protagonista .cifra-mes strong { font-size: var(--fs-kpi-grande); color: var(--md-prota-texto); line-height: 1.1; }
+  .protagonista .cifra-mes > span { color: var(--md-prota-suave); }
+  .kpi-destacado.protagonista { box-shadow: none; }
+  .kpi-destacado.protagonista .kpi-valor { color: var(--md-prota-texto); }
+  .kpi-destacado.protagonista .kpi-texto { color: var(--md-prota-suave); }
+  .kpi-destacado.protagonista .info-kpi { color: var(--md-prota-suave); }
+  .kpi-destacado.protagonista .info-kpi:active { background: var(--md-prota-carril); }
+  .kpi-destacado.protagonista .pct-barra { background: var(--md-prota-carril); }
+  .kpi-destacado.protagonista .pct-barra > span { background: var(--md-prota-ok); }
+  .kpi-destacado.protagonista .pct-barra.medio > span { background: var(--md-prota-medio); }
+  .kpi-destacado.protagonista .pct-barra.bajo > span { background: var(--md-prota-bajo); }
+  .protagonista :focus-visible { outline-color: var(--md-prota-texto); }
+
+  /* Esqueleto del bloque protagonista */
+  .esq-prota { height: 132px; border-radius: var(--md-shape-lista); margin-bottom: 16px; }
+
+  /* Pulsación: todo lo pulsable encoge un poco al tocarlo (120 ms) */
+  .boton, .tarjeta, .tarjeta-abrir, .fab, .flecha-redonda, .opcion-menu, .opcion-radio, .pestana, details.plegable > summary, .resultado.tocable {
+    transition-property: transform, background-color, box-shadow, color;
+    transition-duration: var(--dur-pulsar);
+    transition-timing-function: var(--ease);
+  }
+  .boton:active:not(:disabled), .tarjeta:active, .tarjeta-abrir:active, .fab:active, .flecha-redonda:active:not(:disabled),
+  .opcion-menu:active, .opcion-radio:active, .pestana:active, details.plegable > summary:active, .resultado.tocable:active {
+    transform: scale(.97);
+  }
+  /* Una tarjeta con botón propio encoge entera, no solo la parte que abre */
+  .tarjeta.con-accion:active, .tarjeta-abrir:active { transform: none; }
+  .tarjeta.con-accion:has(.tarjeta-abrir:active) { transform: scale(.97); }
+
   /* Reducir movimiento: una sola llave. El girador sigue girando (es información), más despacio */
   @media (prefers-reduced-motion: reduce) {
     :root { --dur-1: .01ms; --dur-2: .01ms; --dur-3: .01ms; --dur-pantalla: .01ms; --dur-seccion: .01ms; --dur-panel: .01ms; --dur-giro: 1.6s;
-      --dur-cifras: .01ms; --dur-anillo: .01ms; --dur-vt: .01ms; }
+      --dur-cifras: .01ms; --dur-anillo: .01ms; --dur-vt: .01ms; --dur-pulsar: .01ms; --dur-rebote: .01ms; --dur-barra: .01ms; }
+    .boton:active, .tarjeta:active, .tarjeta-abrir:active, .fab:active, .flecha-redonda:active, .opcion-menu:active, .opcion-radio:active,
+    .pestana:active, details.plegable > summary:active, .resultado.tocable:active, .tarjeta.con-accion:has(.tarjeta-abrir:active) { transform: none; }
     .panel, .fondo-panel, .aviso, .fab, .vista[class*="anim-"] > *, .esq, .sale, .entra, .error-campo,
-    .insignia, .estado-vacio.todo-al-dia svg.dibujo { animation: none; }
+    .insignia { animation: none; }
     .vista[style*="--desliz"] > * { transform: none; opacity: 1; }
   }
 </style>

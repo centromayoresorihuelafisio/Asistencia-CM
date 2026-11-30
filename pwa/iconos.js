@@ -6,7 +6,7 @@
 const zlib = require('zlib');
 
 // Coordenadas del dibujo en una caja de 96 × 96, como el SVG de Main.gs
-const FONDO = [0x34, 0x50, 0x7a];
+const FONDO = [0x1f, 0x2a, 0x44];
 const RADIO_ESQUINA = 22;
 const MEDIO_TRAZO = 3.5;   // stroke-width 7
 const TRAZOS = [           // líneas y la marca, con extremos redondos

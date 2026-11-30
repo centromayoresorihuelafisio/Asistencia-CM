@@ -698,15 +698,15 @@
       };
       let h;
       if (tipo === 'inicio') {
-        h = '<div class="esq esq-titulo"></div><div class="lista">' + varias(3, 'esq-tarjeta') + '</div>';
+        h = '<div class="esq esq-prota"></div><div class="esq esq-titulo"></div><div class="lista">' + varias(3, 'esq-tarjeta') + '</div>';
       } else if (tipo === 'pase') {
         h = '<div class="esq esq-campo"></div><div class="esq esq-texto"></div><div class="lista">' + varias(8, 'esq-fila') + '</div>';
       } else if (tipo === 'historial') {
         let lineas = '';
         for (let k = 0; k < 8; k++) lineas += '<div class="esq-linea"><div class="esq esq-nombre"></div>' + varias(6, 'esq-celda') + '</div>';
-        h = '<div class="esq esq-texto"></div><div class="esq-cuadricula">' + lineas + '</div>';
+        h = '<div class="esq esq-prota"></div><div class="esq esq-texto"></div><div class="esq-cuadricula">' + lineas + '</div>';
       } else if (tipo === 'informe') {
-        h = '<div class="esq esq-titulo"></div><div class="kpis">' + varias(6, 'esq-kpi') + '</div><div class="hueco-esq"></div>' + varias(2, 'esq-bloque');
+        h = '<div class="esq esq-prota"></div><div class="kpis">' + varias(4, 'esq-kpi') + '</div><div class="hueco-esq"></div>' + varias(2, 'esq-bloque');
       } else if (tipo === 'gestion') {
         h = '<div class="lista">' + varias(6, 'esq-tarjeta') + '</div>';
       } else if (tipo === 'grupo') {
@@ -916,13 +916,6 @@
       $('barra').classList.toggle('secundaria', !!alVolver);
     }
 
-    /** Saludo de Inicio: el nombre de la monitora, la parte del correo antes de «@» o solo «Hola». */
-    function saludo() {
-      const m = app.init.monitora || {};
-      // Sin nombre en la hoja Monitoras, el servidor manda el correo como nombre: se queda la parte antes de «@».
-      const nombre = (String(m.nombre || '').trim() || String(m.email || '')).split('@')[0].trim();
-      return nombre ? 'Hola, ' + nombre : 'Hola';
-    }
     function pie(html) {
       $('pie').innerHTML = html || '';
       $('pie').classList.toggle('oculto', !html);
@@ -1154,7 +1147,24 @@
     function htmlTituloGrande() {
       const t = app.tituloGrande;
       if (!t) return '';
-      return '<div class="titulo-grande"><h1>' + esc(t.titulo) + '</h1>' + (t.sub ? '<p>' + esc(t.sub) + '</p>' : '') + '</div>';
+      if (!t.flechas) return '<div class="titulo-grande"><h1>' + esc(t.titulo) + '</h1>' + (t.sub ? '<p>' + esc(t.sub) + '</p>' : '') + '</div>';
+      // El contenido como título (acabado premium, 30-nov-2026): la fecha en Inicio y el mes en el Historial, con lo
+      // pequeño encima («Hoy · Curso 2026-2027», «2026») y las flechas en la cabecera, en vez de una fila aparte.
+      // En Inicio, encima de la fecha está el campo de fecha real, transparente: tocarlo abre el calendario.
+      const f = t.flechas;
+      const titulo = f.fecha ? '<label class="titulo-fecha">' + esc(t.titulo) + '<input type="date" id="fechaInicio" aria-label="Elegir fecha" value="' +
+        esc(f.fecha) + '" max="' + esc(f.max) + '"></label>' : esc(t.titulo);
+      return '<div class="titulo-grande con-flechas">' + (t.sub ? '<p class="antetitulo">' + esc(t.sub) + '</p>' : '') +
+        '<div class="fila-titulo"><h1>' + titulo + '</h1>' +
+        '<button type="button" class="flecha-redonda" data-accion="' + f.accion + '" data-salto="-1" aria-label="' + esc(f.anterior) + '">' + ICONO_ANTERIOR + '</button>' +
+        '<button type="button" class="flecha-redonda" data-accion="' + f.accion + '" data-salto="1" aria-label="' + esc(f.siguiente) + '"' +
+        (f.sinSiguiente ? ' disabled' : '') + '>' + ICONO_SIGUIENTE + '</button></div></div>';
+    }
+    /** Cambia el título grande (y el pequeño de la barra) sin volver a abrir la pantalla: el mes del Historial. */
+    function ponerTitulo(titulo, sub, flechas) {
+      app.tituloGrande = { titulo: titulo, sub: sub || '', flechas: flechas || null };
+      $('barraTitulo').textContent = titulo;
+      $('barraSub').textContent = sub || '';
     }
 
     /**
@@ -1172,10 +1182,13 @@
     // ---------- Inicio ----------
 
     function irInicio() {
-      pantallaPrincipal('inicio', saludo(),app.init.curso ? 'Curso ' + app.init.curso : '');
+      const t = tituloInicio(app.fecha, app.init.hoy);
+      pantallaPrincipal('inicio', t.titulo, t.sub);
+      app.tituloGrande.flechas = { accion: 'dia', anterior: 'Día anterior', siguiente: 'Día siguiente',
+        sinSiguiente: app.fecha >= app.init.hoy, fecha: app.fecha, max: app.init.hoy };
       cargarPantalla('api_inicio', [app.fecha], function () {
-        // El selector de fecha ya funciona mientras llegan los grupos (se puede seguir pulsando ‹).
-        pintar(htmlSelectorFecha(app.init.hoy) + htmlPorGuardar() + esqueleto('inicio'), true);
+        // Las flechas del título ya funcionan mientras llegan los grupos (se puede seguir pulsando ‹).
+        pintar(htmlPorGuardar() + esqueleto('inicio'), true);
       }, function (d) {
         pintarInicio(d);
         precargarSesiones(d);
@@ -1195,23 +1208,17 @@
     }
 
     /**
-     * Fecha de Inicio (5-nov-2026): una pastilla con las flechas a los lados (› no pasa de hoy) y la fecha escrita
-     * en medio («Hoy, jue 5 nov»). Encima de la fecha está el campo de fecha real, transparente: tocarlo abre el calendario.
+     * Título de Inicio (30-nov-2026; antes, «Hola, Carmen» y la fecha en una pastilla aparte): la fecha
+     * («Lunes 30 nov») y, encima, «Hoy» o «Ayer» (o el año, si no es el de hoy) y el curso.
      */
-    function htmlSelectorFecha(hoy) {
-      return '<div class="selector-fecha">' +
-        '<button type="button" class="flecha-redonda" data-accion="dia" data-salto="-1" aria-label="Día anterior">' + ICONO_ANTERIOR + '</button>' +
-        '<label class="fecha-pastilla">' + ICONO_PERIODO + '<span class="texto-fecha">' + esc(textoFechaInicio(app.fecha, hoy)) + '</span>' +
-        '<input type="date" id="fechaInicio" aria-label="Fecha" value="' + esc(app.fecha) + '" max="' + esc(hoy) + '"></label>' +
-        '<button type="button" class="flecha-redonda" data-accion="dia" data-salto="1" aria-label="Día siguiente"' +
-        (app.fecha >= hoy ? ' disabled' : '') + '>' + ICONO_SIGUIENTE + '</button></div>';
-    }
-    /** «Hoy, jue 5 nov», «Ayer, mié 4 nov» o «Lun 2 nov» (con el año si no es el de hoy). */
-    function textoFechaInicio(fecha, hoy) {
-      const corta = fechaCorta(fecha) + (fecha.substring(0, 4) !== hoy.substring(0, 4) ? ' ' + fecha.substring(0, 4) : '');
-      if (fecha === hoy) return 'Hoy, ' + corta;
-      if (fecha === sumarDias(hoy, -1)) return 'Ayer, ' + corta;
-      return mayuscula(corta);
+    function tituloInicio(fecha, hoy) {
+      const d = aFecha(fecha);
+      const cuando = fecha === hoy ? 'Hoy' : fecha === sumarDias(hoy, -1) ? 'Ayer' :
+        fecha.substring(0, 4) !== hoy.substring(0, 4) ? fecha.substring(0, 4) : '';
+      return {
+        titulo: mayuscula(DIAS[d.getDay()]) + ' ' + d.getDate() + ' ' + MESES[d.getMonth()].substring(0, 3),
+        sub: [cuando, app.init.curso ? 'Curso ' + app.init.curso : ''].filter(Boolean).join(' · ')
+      };
     }
 
     /** Etiqueta de un pase de lista que se está guardando en segundo plano o cuyo guardado ha fallado. */
@@ -1241,9 +1248,9 @@
     function pintarInicio(d) {
       app.ultimoInicio = d;
       if (app.vista !== 'inicio') return;
-      let html = htmlSelectorFecha(d.hoy);
-
-      html += htmlPorGuardar();
+      let html = htmlPorGuardar();
+      // Bloque protagonista (30-nov-2026): las listas del día hechas, con su barra, y los pendientes de otros días.
+      html += htmlProtagonistaDia(d);
 
       if (d.pendientes.length) {
         // Plegados (9-nov-2026): solo se ve «Pendientes» con su número; al tocarlo se despliegan. Así Hoy y Mis
@@ -1273,14 +1280,8 @@
         html += '</div></div></details>';
       }
 
-      // Progreso del día y «Todo al día» (5-nov-2026): solo cuentan los grupos con alguien inscrito y sin día libre.
-      const prog = progresoDia(d);
-      if (prog.total && prog.hechas === prog.total && !pendientesDe(d).length && d.fecha === d.hoy) {
-        html += '<div class="estado-vacio todo-al-dia">' + DIBUJO_TODO_AL_DIA +
-          '<h2>Todo al día</h2><p>Todas las listas de hoy están pasadas.</p></div>';
-      }
-      html += '<div class="titulo-hoy"><h2 class="seccion">' + (d.fecha === d.hoy ? 'Hoy' : esc(fechaLarga(d.fecha))) + '</h2>' +
-        (prog.total ? htmlProgreso(prog, d.fecha) : '') + '</div>';
+      // Título de sección fuera de las tarjetas; el progreso ya está en el bloque protagonista.
+      html += '<h2 class="seccion">' + (d.fecha === d.hoy ? 'Clases de hoy' : 'Clases del día') + '</h2>';
       if (!d.grupos.length) {
         html += '<p class="vacio">No hay clases este día.</p>';
       } else {
@@ -1347,40 +1348,44 @@
       return { total: total, hechas: hechas };
     }
 
-    // Anillo del progreso: se pinta con lo que había la vez anterior y se rellena hasta lo de ahora (animarProgreso).
-    const RADIO_ANILLO = 9;
-    const VUELTA_ANILLO = 2 * Math.PI * RADIO_ANILLO;
+    // Bloque protagonista de Inicio (30-nov-2026; sustituye al anillo junto a «Hoy» y al dibujo de «Todo al día»).
+    // La barra se pinta con lo que había la vez anterior y crece hasta lo de ahora (animarProgreso).
     const progresoVisto = {};   // fecha → fracción que se enseñó la última vez
     let progresoNuevo = null;   // { fecha, fraccion } por animar tras pintar
-    function htmlProgreso(prog, fecha) {
+    function htmlProtagonistaDia(d) {
+      const prog = progresoDia(d);
+      // Los pendientes de otros días ya tienen su fila debajo («Pendientes»): aquí solo cuentan para «Todo al día».
+      const otros = pendientesDe(d).filter(function (p) { return p.fecha !== d.fecha; }).length;
+      const esHoy = d.fecha === d.hoy;
+      const etiqueta = '<span class="prota-etiqueta">' + (esHoy ? 'Listas de hoy' : 'Listas del día') + '</span>';
+      if (!prog.total) {
+        return '<div class="protagonista">' + etiqueta + '<div class="prota-cifra prota-cifra-texto">Sin listas que pasar</div>' +
+          '<p class="prota-pie">' + (d.grupos.length ? 'Ningún grupo con usuarios este día' : 'No hay clases este día') + '</p></div>';
+      }
       const fraccion = prog.hechas / prog.total;
-      const antes = progresoVisto[fecha] === undefined ? fraccion : progresoVisto[fecha];
-      progresoNuevo = { fecha: fecha, fraccion: fraccion };
+      const antes = progresoVisto[d.fecha] === undefined ? fraccion : progresoVisto[d.fecha];
+      progresoNuevo = { fecha: d.fecha, fraccion: fraccion };
+      const faltan = prog.total - prog.hechas;
+      const completo = faltan === 0;
+      const pie = completo ? (esHoy && !otros ? 'Todo al día' : 'Todas hechas') : (faltan === 1 ? 'Falta 1' : 'Faltan ' + faltan);
       const texto = prog.hechas + ' de ' + prog.total + (prog.total === 1 ? ' lista hecha' : ' listas hechas');
-      return '<div class="progreso-dia' + (fraccion === 1 ? ' completo' : '') + '" role="img" aria-label="' + esc(texto) + '">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="anillo-fondo" cx="12" cy="12" r="' + RADIO_ANILLO + '"/>' +
-        '<circle class="anillo" cx="12" cy="12" r="' + RADIO_ANILLO + '" stroke-dasharray="' + VUELTA_ANILLO.toFixed(2) +
-        '" stroke-dashoffset="' + (VUELTA_ANILLO * (1 - antes)).toFixed(2) + '"/></svg>' +
-        '<span aria-hidden="true">' + esc(texto) + '</span></div>';
+      return '<div class="protagonista' + (completo ? ' completo' : '') + '">' + etiqueta +
+        '<div class="prota-cifra" role="img" aria-label="' + esc(texto) + '"><strong>' + prog.hechas + '</strong><span> de ' + prog.total + '</span></div>' +
+        '<div class="prota-barra" aria-hidden="true"><span style="transform:scaleX(' + antes.toFixed(3) + ')"></span></div>' +
+        '<p class="prota-pie">' + (completo ? ICONO_GUARDAR : '') + esc(pie) + '</p></div>';
     }
     function animarProgreso() {
       const p = progresoNuevo;
       progresoNuevo = null;
       if (!p) return;
       progresoVisto[p.fecha] = p.fraccion;
-      const anillo = $('vista').querySelector('.progreso-dia .anillo');
-      if (!anillo) return;
+      const barra = $('vista').querySelector('.prota-barra > span');
+      if (!barra) return;
       // Dos fotogramas: el primero pinta el valor anterior y el segundo arranca la transición hasta el nuevo.
       requestAnimationFrame(function () {
-        requestAnimationFrame(function () { anillo.setAttribute('stroke-dashoffset', (VUELTA_ANILLO * (1 - p.fraccion)).toFixed(2)); });
+        requestAnimationFrame(function () { barra.style.transform = 'scaleX(' + p.fraccion.toFixed(3) + ')'; });
       });
     }
-
-    // Dibujo de «Todo al día»: una marca grande dentro de un círculo, con dos destellos.
-    const DIBUJO_TODO_AL_DIA = '<svg class="dibujo" viewBox="0 0 96 96" aria-hidden="true">' +
-      '<circle class="dibujo-halo" cx="48" cy="48" r="44"/><circle class="dibujo-circulo" cx="48" cy="48" r="32"/>' +
-      '<path class="dibujo-marca" d="M33 49l10 10 20-22" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path class="dibujo-destello" d="M80 14v8M76 18h8M15 70v6M12 73h6" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg>';
 
     // ---------- Pase de lista ----------
 
@@ -1836,6 +1841,7 @@
         })
       };
       guardarBorrador();
+      vibrar();   // confirmar al guardar (30-nov-2026)
       const siguiente = conSiguiente ? siguientePase(p) : null;
       app.guardando[clave] = 'guardando';
       seguirTrasPase(p, siguiente);
@@ -2696,10 +2702,11 @@
     // ---------- Historial ----------
 
     function irHistorial() {
-      pantallaPrincipal('historial', 'Historial', 'Asistencia por grupo y mes');
+      if (!app.hist.mes) app.hist.mes = app.init.hoy.substring(0, 7);
+      pantallaPrincipal('historial', 'Historial', '');
+      tituloHistorial();
       const grupos = app.init.grupos;
       if (!grupos.length) { pintar('<p class="vacio">No tienes grupos todavía.</p>'); return; }
-      if (!app.hist.mes) app.hist.mes = app.init.hoy.substring(0, 7);
       if (!grupos.some(function (g) { return g.grupo_id === app.hist.grupo_id; })) app.hist.grupo_id = grupoInicialHistorial(app.hist.mes);
       cargarHistorial();
     }
@@ -2757,12 +2764,20 @@
       }).join('') + '</div></div>', true);
     }
 
+    /** Título del Historial (30-nov-2026; antes, «Historial»): el mes, con el año pequeño encima y sus flechas. */
+    function tituloHistorial() {
+      const p = app.hist.mes.split('-').map(Number);
+      ponerTitulo(mayuscula(MESES[p[1] - 1]), String(p[0]), { accion: 'mes', anterior: 'Mes anterior', siguiente: 'Mes siguiente',
+        sinSiguiente: app.hist.mes >= app.init.hoy.substring(0, 7) });
+    }
+
     /** Flechas y deslizar del Historial: un mes antes o después, sin pasar del mes actual. Devuelve si ha cambiado. */
     function saltarMes(n) {
       const mes = sumarMes(app.hist.mes, n);
       if (mes > app.init.hoy.substring(0, 7)) return false;
       app.hist.mes = mes;
       app.animDeslizar = n > 0 ? 'siguiente' : 'anterior';
+      tituloHistorial();
       cargarHistorial();
       return true;
     }
@@ -2790,16 +2805,11 @@
 
     /** d: datos de api_historial; sin datos, la cabecera con la cuadrícula vacía (cargando) o el error de carga. */
     function pintarHistorial(d, error) {
-      const mesActual = app.init.hoy.substring(0, 7);
       // El grupo, como el periodo y el taller del Informe: una pastilla que abre un panel (5-nov-2026; antes, un desplegable).
       const nombreGrupo = nombreGrupoHistorial();
       let html = '<div class="filtros-informe"><button type="button" class="boton boton-periodo" data-accion="abrir-grupo-hist"' +
         ' aria-label="Grupo: ' + esc(nombreGrupo) + '. Cambiar el grupo">' + ICONO_TALLER +
-        '<span class="texto-filtro">' + esc(nombreGrupo) + '</span><span class="flecha-abajo" aria-hidden="true"></span></button></div>' +
-        '<div class="selector-mes"><button type="button" class="flecha-redonda" data-accion="mes" data-salto="-1" aria-label="Mes anterior">' + ICONO_ANTERIOR + '</button>' +
-        '<strong>' + esc(nombreMes(app.hist.mes)) + '</strong>' +
-        '<button type="button" class="flecha-redonda" data-accion="mes" data-salto="1" aria-label="Mes siguiente"' +
-        (app.hist.mes >= mesActual ? ' disabled' : '') + '>' + ICONO_SIGUIENTE + '</button></div>';
+        '<span class="texto-filtro">' + esc(nombreGrupo) + '</span><span class="flecha-abajo" aria-hidden="true"></span></button></div>';
       if (!d) {
         if (error) { app.reintentar = cargarHistorial; pintar(html + htmlError(error)); }
         else pintar(html + esqueleto('historial'), true);
@@ -2814,7 +2824,7 @@
       d.filas.forEach(function (f) {
         f.celdas.forEach(function (codigo, i) { if (codigo === SIN_MARCAR && d.columnas[i].estado === 'realizada') sinMarcar++; });
       });
-      html += '<div class="resumen-mes"><div class="cifra-mes"><strong>' + cifraQueSube(r.porcentaje, true) + '</strong>' +
+      html += '<div class="resumen-mes protagonista"><div class="cifra-mes"><strong>' + cifraQueSube(r.porcentaje, true) + '</strong>' +
         '<span>de asistencia en el mes</span></div>';
       html += '<div class="resumen-chips">' +
         '<span class="etiqueta realizada">' + cuantas(r.realizadas, 'hecha', 'hechas') + '</span>' +
@@ -3158,7 +3168,7 @@
         // El % primero y más grande, en verde, ámbar o rojo según el nivel (5-nov-2026); el resto, en el color del texto.
         const hayPct = t.porcentaje !== null && t.porcentaje !== undefined;
         html += '<div class="kpis">' +
-          '<div class="kpi kpi-destacado' + (hayPct ? ' nivel-' + nivelPorcentaje(t.porcentaje) : '') + '"><div class="kpi-valor">' + cifraQueSube(t.porcentaje, true) +
+          '<div class="kpi kpi-destacado protagonista' + (hayPct ? ' nivel-' + nivelPorcentaje(t.porcentaje) : '') + '"><div class="kpi-valor">' + cifraQueSube(t.porcentaje, true) +
           '<button type="button" class="info-kpi" data-accion="info-porcentaje" aria-label="Cómo se calcula el % de asistencia">' + ICONO_INFO + '</button></div>' +
           '<div class="kpi-texto">de asistencia</div>' +
           (hayPct ? '<span class="pct-barra ' + nivelPorcentaje(t.porcentaje) + '"><span style="width:' + Math.max(0, Math.min(100, Math.round(t.porcentaje))) + '%"></span></span>' : '') +
@@ -3212,7 +3222,7 @@
     // la primera vez que se pinta cada dato (clave: pantalla, periodo o mes, grupo o taller). Sin animación si el
     // sistema pide reducir el movimiento. Siempre en formato español («80,7 %»).
 
-    const MS_CIFRAS = 400;
+    const MS_CIFRAS = 700;   // 30-nov-2026 (antes, 400): curva de salida cúbica, solo la primera vez
     const cifrasVistas = {};
 
     /** Número (o % con pct) con lo necesario para animarlo; sin valor, «—». */
@@ -5003,7 +5013,7 @@
     function puedeDeslizarPagina(ev) {
       if (app.vista !== 'inicio' && app.vista !== 'historial') return false;
       if (panelAbierto() || !$('vista').contains(ev.target)) return false;
-      return !ev.target.closest('.marco-historial, .tabla-scroll, input, textarea, select, .selector-fecha, .selector-mes');
+      return !ev.target.closest('.marco-historial, .tabla-scroll, input, textarea, select');
     }
 
     document.addEventListener('pointerdown', function (ev) {

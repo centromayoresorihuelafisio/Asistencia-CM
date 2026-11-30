@@ -29,7 +29,7 @@ function reemplazarUnaVez(texto, buscado, nuevo) {
 
 const cabeza = [
   '<meta name="viewport" content="width=device-width, initial-scale=1">',
-  '<meta name="theme-color" content="#ffffff">',
+  '<meta name="theme-color" content="#1f2a44">',
   '<meta name="mobile-web-app-capable" content="yes">',
   '<link rel="manifest" href="manifest.json">',
   '<link rel="icon" href="iconos/icono.svg" type="image/svg+xml">',

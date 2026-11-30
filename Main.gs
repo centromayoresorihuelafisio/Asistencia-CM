@@ -12,7 +12,7 @@
  */
 const ICONO_APP_URL = '';
 const ICONO_APP_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">' +
-  '<rect width="96" height="96" rx="22" fill="#34507a"/>' +
+  '<rect width="96" height="96" rx="22" fill="#1f2a44"/>' +
   '<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">' +
   '<path d="M44 30h28M44 48h28M44 66h18"/><path d="M20 30l5 5 9-10"/></g>' +
   '<circle cx="26" cy="48" r="4.5" fill="#fff"/><circle cx="26" cy="66" r="4.5" fill="#fff"/></svg>';
@@ -39,11 +39,11 @@ function doGet() {
 /** Página del enlace /exec para quien no tiene acceso por su cuenta de Google: lleva a la app instalable. */
 function paginaUsarApp_() {
   const html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Asistencia talleres</title>' +
-    '<style>body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:#f3f6fb;color:#1f2a3a}' +
+    '<style>body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:#f4f6f9;color:#1f2a3a}' +
     'main{max-width:440px;margin:48px auto;padding:28px 24px;background:#fff;border-radius:28px;text-align:center;' +
     'box-shadow:0 1px 2px rgba(60,64,67,.3),0 1px 3px 1px rgba(60,64,67,.15)}h1{font-size:22px;margin:0 0 12px}' +
     'p{font-size:17px;line-height:1.45;color:#5f6368;margin:0 0 20px}a{display:inline-block;padding:14px 24px;border-radius:999px;' +
-    'background:#34507a;color:#fff;text-decoration:none;font-weight:600;font-size:17px}</style></head><body><main>' +
+    'background:#1f2a44;color:#fff;text-decoration:none;font-weight:600;font-size:17px}</style></head><body><main>' +
     '<h1>Asistencia talleres</h1><p>Esta aplicación se usa desde la app instalada, con el usuario y la contraseña ' +
     'que te ha dado la administración.</p><a href="' + URL_PWA + '" target="_top">Abrir la app</a></main></body></html>';
   return HtmlService.createHtmlOutput(html).setTitle('Asistencia talleres')
