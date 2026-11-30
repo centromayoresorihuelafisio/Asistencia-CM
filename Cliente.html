@@ -512,6 +512,12 @@
       return !!(e && e.listo);
     }
 
+    /** Copia de una respuesta que ya está en memoria, o null si aún no ha llegado. */
+    function deMemoria(funcion, args) {
+      const e = memoria[claveMemoria(funcion, args)];
+      return e && e.listo ? copia(e.datos) : null;
+    }
+
     /** Olvida las respuestas de una función (todas, o las que cumplan el filtro sobre sus argumentos). */
     function olvidar(funcion, filtro) {
       Object.keys(memoria).forEach(function (k) {
@@ -530,16 +536,16 @@
         // Pase de lista guardado o cancelado
         olvidar('api_sesion', function (g, f) { return g === grupoId && f === fecha; });
         olvidar('api_historial', function (g, m) { return g === grupoId && m === fecha.substring(0, 7); });
-        varias(['api_inicio', 'api_informe', 'api_usuario']);
+        varias(['api_inicio', 'api_informe', 'api_usuario', 'api_vigilar']);
       } else if (cambio === 'inscripciones') {
         // Altas, bajas y cambios de grupo
-        varias(['api_grupo', 'api_sesion', 'api_inicio', 'api_historial', 'api_informe', 'api_usuario', 'api_gestion', 'api_usuariosGestion']);
+        varias(['api_grupo', 'api_sesion', 'api_inicio', 'api_historial', 'api_informe', 'api_usuario', 'api_gestion', 'api_usuariosGestion', 'api_vigilar']);
       } else if (cambio === 'usuario-nuevo') {
         // Usuario nuevo, todavía sin grupo
         varias(['api_usuariosGestion', 'api_gestion', 'api_usuariosAlta']);
       } else if (cambio === 'usuario') {
         // Datos de un usuario (nombre, teléfono, activo)
-        varias(['api_usuario', 'api_usuariosGestion', 'api_gestion', 'api_grupo', 'api_sesion', 'api_historial', 'api_usuariosAlta']);
+        varias(['api_usuario', 'api_usuariosGestion', 'api_gestion', 'api_grupo', 'api_sesion', 'api_historial', 'api_usuariosAlta', 'api_vigilar']);
       } else if (cambio === 'dias') {
         varias(['api_inicio', 'api_sesion', 'api_historial', 'api_gestion', 'api_configuracion']);
       } else if (cambio === 'lista') {
@@ -632,7 +638,12 @@
     }
     function precargarPestanas() {
       const p = periodoInforme();
-      enCola('api_informe', app.inf.desde ? [app.inf.desde, app.inf.hasta, app.inf.taller_id] : [p.desde, p.hasta, '']);
+      const inf = app.inf.desde ? [app.inf.desde, app.inf.hasta, app.inf.taller_id] : [p.desde, p.hasta, ''];
+      enCola('api_vigilar', []);
+      const r = periodoResumen(app.init.hoy);
+      if (r) enCola('api_informe', [r.desde, r.hasta, '']);
+      enCola('api_informe', inf);
+      enCola('api_informe', argsAnterior(inf));
       enCola('api_gestion', [], false, function (d) { app.gest = d; });
       if (esAdmin()) enCola('api_configuracion', [], false, function (d) { app.conf = d; });
     }
@@ -1307,7 +1318,9 @@
         let diaActual = null;
         d.pendientes.forEach(function (p) {
           if (p.fecha !== diaActual) {
-            html += (diaActual === null ? '' : '</div>') + '<h3 class="subtitulo-lista">' + esc(mayuscula(fechaCorta(p.fecha))) + '</h3><div class="lista">';
+            // Cada día en su bloque: el día se queda pegado arriba al bajar hasta que llega el siguiente (30-nov-2026).
+            html += (diaActual === null ? '' : '</div></section>') + '<section class="dia-pendientes"><h3 class="subtitulo-lista">' +
+              esc(mayuscula(fechaCorta(p.fecha))) + '</h3><div class="lista">';
             diaActual = p.fecha;
           }
           const guardado = etiquetaGuardado(p.grupo_id, p.fecha);
@@ -1319,8 +1332,15 @@
               '" data-fecha="' + esc(p.fecha) + '" aria-label="Más opciones de ' + esc(p.nombre) + ', ' + esc(fechaLarga(p.fecha)) + '">' +
               ICONO_MAS_OPCIONES + '</button>') + '</div>';
         });
-        html += '</div></div></details>';
+        html += '</div></section></div></details>';
       }
+
+      // «A vigilar» y el resumen de la semana o el mes pasado, solo en el Inicio de hoy (30-nov-2026). Si aún no han
+      // llegado, se pintan en su hueco al llegar, sin volver a pintar la pantalla (no se mueve el scroll).
+      const esHoy = d.fecha === d.hoy;
+      const resumen = esHoy ? periodoResumen(d.hoy) : null;
+      const argsResumen = resumen ? [resumen.desde, resumen.hasta, ''] : null;
+      if (esHoy) html += '<div id="huecoVigilar">' + htmlVigilar(deMemoria('api_vigilar', [])) + '</div>';
 
       // Título de sección fuera de las tarjetas; el progreso ya está en el bloque protagonista.
       html += '<h2 class="seccion">' + (d.fecha === d.hoy ? 'Clases de hoy' : 'Clases del día') + '</h2>';
@@ -1342,6 +1362,8 @@
         html += '</div>';
       }
 
+      if (resumen) html += '<div id="huecoResumen">' + htmlResumenPasado(resumen, deMemoria('api_informe', argsResumen)) + '</div>';
+
       html += '<details class="plegable"><summary>Mis grupos (' + app.init.grupos.length + ')</summary>';
       if (!app.init.grupos.length) {
         html += '<p class="vacio">No tienes grupos asignados. Créalos en Gestión › Grupos.</p>';
@@ -1360,8 +1382,19 @@
       pintar(html);
       const pleg = $('plegPendientes');
       if (pleg) pleg.addEventListener('toggle', function () { app.pendientesAbiertos = pleg.open; });
+      const plegV = $('plegVigilar');
+      if (plegV) plegV.addEventListener('toggle', function () { app.vigilarAbierto = plegV.open; });
       animarProgreso();
       actualizarInsignia();
+      if (esHoy) {
+        const n = app.nav;
+        if (!estaEnMemoria('api_vigilar', [])) {
+          pedirCon(false, 'api_vigilar', []).then(function (v) { if (n === app.nav && app.vista === 'inicio') ponerVigilar(v); }, function () { /* sin aviso: es un extra */ });
+        }
+        if (resumen && !estaEnMemoria('api_informe', argsResumen)) {
+          pedirCon(false, 'api_informe', argsResumen).then(function (r) { if (n === app.nav && app.vista === 'inicio') ponerResumenPasado(resumen, r); }, function () { /* extra */ });
+        }
+      }
     }
 
     /** Pendientes de Inicio sin los que se están guardando o ya se han guardado en esta visita. */
@@ -1376,13 +1409,15 @@
      * Listas del día hechas de las que hay que pasar: grupos con alguien inscrito y sin día libre (salvo que se
      * pasara lista igualmente). Cuenta como hecha la que está Hecha o Sin clase, o se está guardando ahora.
      */
+    function listaHecha(g, fecha) {
+      const clave = claveBorrador(g.grupo_id, fecha);
+      return g.estadoSesion === 'realizada' || g.estadoSesion === 'cancelada' || !!app.hechos[clave] || app.guardando[clave] === 'guardando';
+    }
     function progresoDia(d) {
       let total = 0;
       let hechas = 0;
       d.grupos.forEach(function (g) {
-        const clave = claveBorrador(g.grupo_id, d.fecha);
-        const hecha = g.estadoSesion === 'realizada' || g.estadoSesion === 'cancelada' ||
-          !!app.hechos[clave] || app.guardando[clave] === 'guardando';
+        const hecha = listaHecha(g, d.fecha);
         if (!g.inscritos || (g.diaEspecial && !hecha)) return;
         total++;
         if (hecha) hechas++;
@@ -1406,15 +1441,20 @@
       }
       const fraccion = prog.hechas / prog.total;
       const antes = progresoVisto[d.fecha] === undefined ? fraccion : progresoVisto[d.fecha];
+      // Tocarlo lleva a lo que falta (30-nov-2026): la siguiente lista del día o, si no queda, los pendientes.
+      const tocable = prog.hechas < prog.total || otros > 0;
       progresoNuevo = { fecha: d.fecha, fraccion: fraccion };
       const faltan = prog.total - prog.hechas;
       const completo = faltan === 0;
       const pie = completo ? (esHoy && !otros ? 'Todo al día' : 'Todas hechas') : (faltan === 1 ? 'Falta 1' : 'Faltan ' + faltan);
       const texto = prog.hechas + ' de ' + prog.total + (prog.total === 1 ? ' lista hecha' : ' listas hechas');
-      return '<div class="protagonista' + (completo ? ' completo' : '') + '">' + etiqueta +
-        '<div class="prota-cifra" role="img" aria-label="' + esc(texto) + '"><strong>' + prog.hechas + '</strong><span> de ' + prog.total + '</span></div>' +
-        '<div class="prota-barra" aria-hidden="true"><span style="transform:scaleX(' + antes.toFixed(3) + ')"></span></div>' +
-        '<p class="prota-pie">' + (completo ? ICONO_GUARDAR : '') + esc(pie) + '</p></div>';
+      const etiquetaTocar = faltan ? 'Pasar la siguiente lista' : 'Ver los pendientes';
+      return (tocable ? '<button type="button" class="protagonista tocable' + (completo ? ' completo' : '') + '" data-accion="siguiente-lista" aria-label="' +
+        esc(texto + '. ' + etiquetaTocar) + '">' : '<div class="protagonista' + (completo ? ' completo' : '') + '">') + etiqueta +
+        '<span class="prota-cifra" role="img" aria-label="' + esc(texto) + '"><strong>' + prog.hechas + '</strong><span> de ' + prog.total + '</span></span>' +
+        '<span class="prota-barra" aria-hidden="true"><span style="transform:scaleX(' + antes.toFixed(3) + ')"></span></span>' +
+        '<span class="prota-pie">' + (completo ? ICONO_GUARDAR : '') + '<span>' + esc(pie) + '</span>' +
+        (tocable ? '<span class="prota-ir">' + esc(etiquetaTocar) + ' ›</span>' : '') + '</span>' + (tocable ? '</button>' : '</div>');
     }
     function animarProgreso() {
       const p = progresoNuevo;
@@ -1427,6 +1467,88 @@
       requestAnimationFrame(function () {
         requestAnimationFrame(function () { barra.style.transform = 'scaleX(' + p.fraccion.toFixed(3) + ')'; });
       });
+    }
+
+    /**
+     * Al tocar el bloque protagonista (30-nov-2026): la primera lista del día que falta, por hora; si no queda
+     * ninguna, se despliegan los pendientes de otros días.
+     */
+    function irSiguienteLista() {
+      const d = app.ultimoInicio;
+      if (!d) return;
+      const g = d.grupos.find(function (x) { return x.inscritos && !x.diaEspecial && !listaHecha(x, d.fecha); });
+      if (g) { abrirPase(g.grupo_id, d.fecha, irInicio); return; }
+      const pleg = $('plegPendientes');
+      if (!pleg) return;
+      pleg.open = true;
+      app.pendientesAbiertos = true;
+      pleg.scrollIntoView({ block: 'start', behavior: sinMovimiento && sinMovimiento.matches ? 'auto' : 'smooth' });
+    }
+
+    // --- «A vigilar» (30-nov-2026) ---
+    // Usuarios de sus grupos con varias faltas seguidas (api_vigilar), solo en el Inicio de hoy y plegados como los
+    // pendientes. Tocar uno abre su ficha; el teléfono, llama. Se pide aparte para no hacer más lento api_inicio.
+
+    function htmlVigilar(v) {
+      if (!v || !v.usuarios.length) return '';
+      const n = v.usuarios.length;
+      return '<details class="plegable pendientes vigilar" id="plegVigilar"' + (app.vigilarAbierto ? ' open' : '') + '>' +
+        '<summary><span class="numero-pendientes numero-vigilar" aria-hidden="true">' + n + '</span><span class="texto-pendientes">A vigilar' +
+        '<small>Con ' + v.aviso + ' o más faltas seguidas</small></span></summary>' +
+        '<div class="cuerpo-pendientes"><div class="lista">' + v.usuarios.map(function (u) {
+          return filaPersona({ nombre: u.nombre, tocable: true,
+            atributos: ' role="button" tabindex="0" data-accion="ficha" data-usuario="' + esc(u.usuario_id) + '" data-nombre="' + esc(u.nombre) + '"',
+            detalle: esc(u.grupo) + ' · <span class="faltas-vigilar">' + u.faltas + ' faltas seguidas</span>', derecha: enlaceLlamar(u.telefono) });
+        }).join('') + '</div></div></details>';
+    }
+    function ponerVigilar(v) {
+      const hueco = $('huecoVigilar');
+      if (!hueco) return;
+      hueco.innerHTML = htmlVigilar(v);
+      const pleg = $('plegVigilar');
+      if (pleg) pleg.addEventListener('toggle', function () { app.vigilarAbierto = pleg.open; });
+    }
+
+    // --- Resumen de la semana o el mes pasado (30-nov-2026) ---
+    // Los lunes, la semana pasada (lunes a domingo); el día 1, el mes pasado. Con api_informe de ese periodo.
+
+    function periodoResumen(hoy) {
+      const d = aFecha(hoy);
+      if (d.getDate() === 1) {
+        const mes = sumarMes(hoy.substring(0, 7), -1);
+        return { desde: mes + '-01', hasta: sumarDias(hoy, -1), titulo: 'Mes pasado', sub: mayuscula(MESES[Number(mes.substring(5)) - 1]) };
+      }
+      if (d.getDay() === 1) {
+        const desde = sumarDias(hoy, -7);
+        return { desde: desde, hasta: sumarDias(hoy, -1), titulo: 'Semana pasada', sub: textoPeriodo(desde, sumarDias(hoy, -1)) };
+      }
+      return null;
+    }
+    function htmlResumenPasado(r, d) {
+      if (!d || !d.total.realizadas) return '';
+      const t = d.total;
+      const altas = d.altasBajas.reduce(function (s, m) { return s + m.altas; }, 0);
+      const bajas = d.altasBajas.reduce(function (s, m) { return s + m.bajas; }, 0);
+      const cifra = function (v, texto, clase) {
+        return '<span class="cifra' + (clase ? ' ' + clase : '') + '"><strong>' + esc(v) + '</strong><span>' + esc(texto) + '</span></span>';
+      };
+      const hayPct = t.porcentaje !== null && t.porcentaje !== undefined;
+      return '<h2 class="seccion">' + esc(r.titulo) + ' <span class="seccion-sub">' + esc(r.sub) + '</span></h2>' +
+        '<button type="button" class="resumen-pasado tocable" data-accion="ver-resumen" aria-label="Ver el informe de ' + esc(r.titulo.toLowerCase()) + '">' +
+        '<span class="ti-cifras">' + cifra(porcentaje(t.porcentaje), 'asistencia', hayPct ? 'nivel-' + nivelPorcentaje(t.porcentaje) : '') +
+        cifra(t.realizadas, t.realizadas === 1 ? 'clase hecha' : 'clases hechas') + cifra(altas + ' / ' + bajas, 'altas / bajas') + '</span>' + FLECHA + '</button>';
+    }
+    function ponerResumenPasado(r, d) {
+      const hueco = $('huecoResumen');
+      if (hueco) hueco.innerHTML = htmlResumenPasado(r, d);
+    }
+    function verResumenPasado() {
+      const r = periodoResumen(app.init.hoy);
+      if (!r) return;
+      app.inf.desde = r.desde;
+      app.inf.hasta = r.hasta;
+      app.inf.taller_id = '';
+      irInforme();
     }
 
     // ---------- Pase de lista ----------
@@ -3214,6 +3336,7 @@
           '<button type="button" class="info-kpi" data-accion="info-porcentaje" aria-label="Cómo se calcula el % de asistencia">' + ICONO_INFO + '</button></div>' +
           '<div class="kpi-texto">de asistencia</div>' +
           (hayPct ? '<span class="pct-barra ' + nivelPorcentaje(t.porcentaje) + '"><span style="width:' + Math.max(0, Math.min(100, Math.round(t.porcentaje))) + '%"></span></span>' : '') +
+          (hayPct ? '<span class="comparacion" data-comp="total" data-pct="' + t.porcentaje + '"></span>' : '') +
           '</div>' +
           kpi(cifraQueSube(t.usuarios), 'usuarios distintos atendidos') + kpi(cifraQueSube(t.realizadas), 'clases hechas') +
           kpi(cifraQueSube(t.canceladas), 'sin clase') + kpi(cifraQueSube(altas) + ' / ' + cifraQueSube(bajas), 'altas / bajas') + '</div>';
@@ -3226,7 +3349,7 @@
 
         html += tarjetasInforme('Por taller', d.porTaller, function (r) { return [r.taller, '']; }, 'taller');
         html += tarjetasInforme('Por grupo', d.porGrupo, function (r) { return [r.grupo, tallerSiHaceFalta(r.taller, r.grupo)]; }, 'grupo');
-        html += tabla('Por mes', ['Mes'], d.porMes, function (r) { return [nombreMesCorto(r.mes)]; }, 'mes');
+        html += columnasMeses(d.porMes);
 
         html += tituloInforme('Registros por estado', 'estado');
         html += d.porEstado.length ? '<div class="tabla-scroll"><table class="datos"><thead><tr><th class="texto">Estado</th><th>Registros</th></tr></thead><tbody>' +
@@ -3251,7 +3374,100 @@
         html += esqueleto('informe');
       }
       pintar(html, !d && !inf.error);
-      if (d) animarCifras('inf|' + inf.desde + '|' + inf.hasta + '|' + inf.taller_id);
+      if (d) {
+        animarCifras('inf|' + inf.desde + '|' + inf.hasta + '|' + inf.taller_id);
+        ponerComparaciones();
+      }
+    }
+
+    // --- Comparación con el periodo anterior (30-nov-2026, como la media de Contabilidapp) ---
+    // El periodo de la misma duración justo antes (1-31 oct frente a 1-30 sep): «↑ 3 puntos», «↓ 2 puntos» o
+    // «Igual». Se pide aparte y se escribe en su sitio al llegar, sin volver a pintar. Sin datos antes, no sale.
+
+    function diasEntre(desde, hasta) { return Math.round((aFecha(hasta) - aFecha(desde)) / 864e5); }
+    function ultimoDelMes(mes) { return sumarDias(sumarMes(mes, 1) + '-01', -1); }
+    function argsAnterior(args) {
+      const desde = args[0];
+      const hasta = args[1];
+      // Si empieza el día 1, los mismos meses justo antes: octubre frente a septiembre, y del 1 al 30 de noviembre
+      // (aún sin acabar) frente al 1 al 30 de octubre.
+      if (desde.substring(8) === '01') {
+        const ini = desde.substring(0, 7);
+        const fin = hasta.substring(0, 7);
+        const n = (Number(fin.substring(0, 4)) * 12 + Number(fin.substring(5))) - (Number(ini.substring(0, 4)) * 12 + Number(ini.substring(5))) + 1;
+        const finAntes = sumarMes(fin, -n);
+        const dia = finAntes + '-' + hasta.substring(8);
+        const hastaAntes = hasta === ultimoDelMes(fin) || dia > ultimoDelMes(finAntes) ? ultimoDelMes(finAntes) : dia;
+        return [sumarMes(ini, -n) + '-01', hastaAntes, args[2]];
+      }
+      const antes = sumarDias(desde, -1);
+      return [sumarDias(antes, -diasEntre(desde, hasta)), antes, args[2]];
+    }
+    function textoComparacion(actual, antes) {
+      if (antes === null || antes === undefined || actual === null || actual === undefined) return '';
+      const dif = Math.round(Number(actual) - Number(antes));
+      if (!dif) return 'Igual';
+      return (dif > 0 ? '↑ ' : '↓ ') + Math.abs(dif) + (Math.abs(dif) === 1 ? ' punto' : ' puntos');
+    }
+    function ponerComparaciones() {
+      const inf = app.inf;
+      const args = [inf.desde, inf.hasta, inf.taller_id];
+      const previo = argsAnterior(args);
+      const pintarCon = function (p) {
+        if (!p) return;
+        const busca = function (lista, campo, valor) {
+          const r = lista.find(function (x) { return x[campo] === valor; });
+          return r ? r.porcentaje : null;
+        };
+        $('vista').querySelectorAll('.comparacion[data-comp]').forEach(function (el) {
+          const c = el.getAttribute('data-comp');
+          const antes = c === 'total' ? p.total.porcentaje : c.indexOf('t:') === 0 ? busca(p.porTaller, 'taller', c.substring(2)) :
+            busca(p.porGrupo, 'grupo_id', c.substring(2));
+          const texto = textoComparacion(el.getAttribute('data-pct'), antes);
+          el.textContent = texto ? texto + (c === 'total' ? ' que ' + textoPeriodo(previo[0], previo[1]) : '') : '';
+        });
+      };
+      const ya = deMemoria('api_informe', previo);
+      if (ya) { pintarCon(ya); return; }
+      const n = app.nav;
+      pedirCon(false, 'api_informe', previo).then(function (p) {
+        if (n === app.nav && app.vista === 'informe' && inf.desde === args[0] && inf.hasta === args[1] && inf.taller_id === args[2]) pintarCon(p);
+      }, function () { /* sin comparación: no es imprescindible */ });
+    }
+
+    /**
+     * «Por mes» como columnas (30-nov-2026): el % de cada mes, del color de su nivel; tocar una abre el Historial de
+     * ese mes. Debajo, plegada, la tabla con todas las cifras.
+     */
+    function columnasMeses(filas) {
+      if (!filas.length) return tituloInforme('Por mes', 'mes') + '<p class="vacio">Sin datos en este periodo.</p>';
+      return tituloInforme('Por mes', 'mes') + '<div class="bloque columnas-mes"><div class="columnas">' + filas.map(function (r) {
+        const hay = r.porcentaje !== null && r.porcentaje !== undefined;
+        const alto = hay ? Math.max(2, Math.min(100, Math.round(r.porcentaje))) : 0;
+        const mes = mayuscula(MESES[Number(r.mes.substring(5)) - 1].substring(0, 3));
+        return '<button type="button" class="col" data-accion="inf-mes" data-mes="' + esc(r.mes) + '" aria-label="' + esc(nombreMes(r.mes) + ': ' +
+          porcentaje(r.porcentaje) + '. Ver en el Historial') + '"><span class="col-valor">' + (hay ? Math.round(r.porcentaje) + '%' : '—') + '</span>' +
+          '<span class="col-carril"><span class="col-barra ' + (hay ? nivelPorcentaje(r.porcentaje) : '') + '" style="height:' + alto + '%"></span></span>' +
+          '<span class="col-mes">' + esc(mes) + '</span></button>';
+      }).join('') + '</div></div>' +
+        '<details class="plegable tabla-plegada"><summary>Ver la tabla por mes</summary>' +
+        tabla('', ['Mes'], filas, function (r) { return [nombreMesCorto(r.mes)]; }, 'mes') + '</details>';
+    }
+
+    /** Desde el Informe, el Historial de un grupo y mes (el último mes del periodo, sin pasar del actual). */
+    function verEnHistorial(grupoId, mes) {
+      if (grupoId) {
+        if (!app.init.grupos.some(function (g) { return g.grupo_id === grupoId; })) return;
+        app.hist.grupo_id = grupoId;
+      }
+      const actual = app.init.hoy.substring(0, 7);
+      app.hist.mes = mes && mes < actual ? mes : actual;
+      irHistorial();
+    }
+    /** Desde el Informe, solo un taller (por su nombre, con los grupos que conoce el cliente). */
+    function verSoloTaller(nombre) {
+      const g = app.init.grupos.find(function (x) { return x.taller === nombre; });
+      if (g) elegirTallerInforme(g.taller_id);
     }
 
     /** Cifra del informe. valorHtml: ya escapado (cifraQueSube). extra: HTML que va junto a la cifra. */
@@ -3284,8 +3500,14 @@
       cifrasVistas[clave] = true;
       if (sinMovimiento && sinMovimiento.matches) return;
       const cifras = Array.prototype.slice.call($('vista').querySelectorAll('.cifra-sube'));
-      const barras = Array.prototype.slice.call($('vista').querySelectorAll('.kpi-destacado .pct-barra > span'));
-      if (!cifras.length && !barras.length) return;
+      const barras = Array.prototype.slice.call($('vista').querySelectorAll('.kpi-destacado .pct-barra > span, .tarjeta-informe .pct-barra > span'));
+      const columnas = Array.prototype.slice.call($('vista').querySelectorAll('.columnas-mes .col-barra'));
+      columnas.forEach(function (c, i) {
+        c.setAttribute('data-alto', c.style.height);
+        c.style.height = '0%';
+        c.style.transitionDelay = (i * 25) + 'ms';
+      });
+      if (!cifras.length && !barras.length && !columnas.length) return;
       const datos = cifras.map(function (el) {
         return { el: el, valor: Number(el.getAttribute('data-valor')), dec: Number(el.getAttribute('data-decimales')) || 0,
           pct: el.hasAttribute('data-pct'), final: el.textContent };
@@ -3305,13 +3527,15 @@
       };
       requestAnimationFrame(function (ahora) {
         barras.forEach(function (b) { b.classList.add('llenando'); b.style.width = b.getAttribute('data-ancho'); });
+        columnas.forEach(function (c) { c.classList.add('llenando'); c.style.height = c.getAttribute('data-alto'); });
         paso(ahora);
       });
       // Por si el navegador no da fotogramas (app en segundo plano): las cifras acaban siempre en su valor.
       setTimeout(function () {
         datos.forEach(function (d) { if (d.el.isConnected) d.el.textContent = d.final; });
         barras.forEach(function (b) { b.style.width = b.getAttribute('data-ancho'); });
-      }, MS_CIFRAS + 200);
+        columnas.forEach(function (c) { c.style.height = c.getAttribute('data-alto'); });
+      }, MS_CIFRAS + 200 + columnas.length * 25);
     }
 
     /** Panel del botón ⓘ del %: cómo se calcula. */
@@ -3337,8 +3561,9 @@
     }
 
     function tabla(titulo, primeras, filas, celdasIniciales, icono) {
-      if (!filas.length) return tituloInforme(titulo, icono) + '<p class="vacio">Sin datos en este periodo.</p>';
-      return tituloInforme(titulo, icono) + '<div class="tabla-scroll"><table class="datos"><thead><tr>' +
+      const cabeza = titulo ? tituloInforme(titulo, icono) : '';
+      if (!filas.length) return cabeza + '<p class="vacio">Sin datos en este periodo.</p>';
+      return cabeza + '<div class="tabla-scroll"><table class="datos"><thead><tr>' +
         primeras.map(function (p) { return '<th class="texto">' + esc(p) + '</th>'; }).join('') +
         '<th>Sesiones</th><th>Sin clase</th><th>Asistencias</th><th>Faltas</th><th>Otros</th><th>% asist.</th><th>Usuarios</th></tr></thead><tbody>' +
         filas.map(function (r) {
@@ -3352,19 +3577,36 @@
      * «Por taller» y «Por grupo» como tarjetas: el nombre arriba y tres cifras grandes (sesiones, % y usuarios).
      * Al tocar una, se despliega el desglose (sin clase, asistencias, faltas y otros). nombres(r): [nombre, detalle].
      */
+    /*
+     * 30-nov-2026 (como las barras de categoría de Contabilidapp): el nombre y el % a la derecha, una barra fina del
+     * color de su nivel y debajo las sesiones y usuarios y la comparación con el periodo anterior. Al tocarla, el
+     * desglose y un botón: el Historial del grupo o solo ese taller.
+     */
     function tarjetasInforme(titulo, filas, nombres, icono) {
       if (!filas.length) return tituloInforme(titulo, icono) + '<p class="vacio">Sin datos en este periodo.</p>';
-      const cifra = function (v, texto, clase) { return '<span class="cifra' + (clase ? ' ' + clase : '') + '"><strong>' + esc(v) + '</strong><span>' + esc(texto) + '</span></span>'; };
       const linea = function (texto, v) { return '<div><dt>' + esc(texto) + '</dt><dd>' + esc(v) + '</dd></div>'; };
+      const esGrupo = icono === 'grupo';
+      const mesFinal = app.inf.hasta.substring(0, 7);
       return tituloInforme(titulo, icono) + '<div class="lista">' + filas.map(function (r) {
         const n = nombres(r);
+        const hay = r.porcentaje !== null && r.porcentaje !== undefined;
+        const nivel = hay ? nivelPorcentaje(r.porcentaje) : '';
+        const clave = esGrupo ? 'g:' + r.grupo_id : 't:' + r.taller;
+        let accion = '';
+        if (esGrupo && app.init.grupos.some(function (g) { return g.grupo_id === r.grupo_id; })) {
+          accion = '<button type="button" class="boton compacto" data-accion="inf-historial" data-grupo="' + esc(r.grupo_id) + '" data-mes="' + esc(mesFinal) + '">Ver en el Historial</button>';
+        } else if (!esGrupo && !app.inf.taller_id && app.init.grupos.some(function (g) { return g.taller === r.taller; })) {
+          accion = '<button type="button" class="boton compacto" data-accion="inf-taller" data-taller="' + esc(r.taller) + '">Ver solo este taller</button>';
+        }
         return '<details class="tarjeta-informe"><summary>' +
-          '<span class="ti-nombre">' + esc(n[0]) + (n[1] ? '<small>' + esc(n[1]) + '</small>' : '') + '</span>' +
-          '<span class="ti-cifras">' + cifra(r.realizadas, r.realizadas === 1 ? 'sesión' : 'sesiones') +
-          cifra(porcentaje(r.porcentaje), 'asistencia', r.porcentaje === null || r.porcentaje === undefined ? '' : 'nivel-' + nivelPorcentaje(r.porcentaje)) + cifra(r.usuarios, r.usuarios === 1 ? 'usuario' : 'usuarios') + '</span>' +
+          '<span class="ti-fila"><span class="ti-nombre">' + esc(n[0]) + (n[1] ? '<small>' + esc(n[1]) + '</small>' : '') + '</span>' +
+          '<strong class="ti-pct' + (nivel ? ' nivel-' + nivel : '') + '">' + esc(porcentaje(r.porcentaje)) + '</strong></span>' +
+          (hay ? '<span class="pct-barra ti-barra ' + nivel + '"><span style="width:' + Math.max(0, Math.min(100, Math.round(r.porcentaje))) + '%"></span></span>' : '') +
+          '<span class="ti-pie"><span>' + r.realizadas + (r.realizadas === 1 ? ' sesión' : ' sesiones') + ' · ' + r.usuarios + (r.usuarios === 1 ? ' usuario' : ' usuarios') + '</span>' +
+          (hay ? '<span class="comparacion" data-comp="' + esc(clave) + '" data-pct="' + r.porcentaje + '"></span>' : '') + '</span>' +
           '</summary><dl class="ti-desglose">' +
           linea('Sin clase', r.canceladas) + linea('Asistencias', r.presentes) + linea('Faltas', r.ausentes) + linea('Otros (no cuentan)', r.neutros) +
-          '</dl></details>';
+          '</dl>' + (accion ? '<div class="ti-acciones">' + accion + '</div>' : '') + '</details>';
       }).join('') + '</div>';
     }
 
@@ -3505,6 +3747,7 @@
       cuenta: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-6.2-3c.9-1.8 3.9-2.8 6.2-2.8s5.3 1 6.2 2.8A8 8 0 0 1 12 20z"/>',
       contrasena: '<path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0z"/>',
       salir: '<path d="M10.1 15.6 11.5 17l5-5-5-5-1.4 1.4 2.6 2.6H3v2h9.7zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/>',
+      gestos: '<path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/>',
       importar: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm4 18H6V4h7v5h5zM8 15.4l1.4 1.4 1.6-1.6V19h2v-3.8l1.6 1.6 1.4-1.4-4-4z"/>'
     };
     function iconoGestion(nombre) {
@@ -3528,6 +3771,7 @@
         entradaGestion('g-usuarios', 'usuarios', 'Usuarios', g.totalUsuarios + ' en la base de datos') +
         entradaGestion('g-dias', 'dias', 'Días libres', textoProximos(proximos)) +
         entradaGestion('g-importar', 'importar', 'Importar asistencia y usuarios', 'Desde Excel') + '</div>' +
+        '<div class="lista separado">' + entradaGestion('g-gestos', 'gestos', 'Gestos', 'Atajos con el dedo') + '</div>' +
         // Solo en la app instalable (9-nov-2026), y no mientras el admin ve la app como otra monitora
         (window.PWA && !app.init.monitora.real ? '<div class="lista separado">' +
           entradaGestion('g-cuenta', 'cuenta', 'Tu cuenta', 'Usuario ' + usuarioCuenta()) + '</div>' : '')
@@ -3535,6 +3779,36 @@
     }
 
     function volverGestion() { irGestion(); }
+
+    /** Gestión › Gestos (30-nov-2026): los atajos con el dedo, para una monitora nueva o una sustituta. */
+    const GESTOS = [
+      ['Moverse por la app', [
+        ['Cambiar de pestaña', 'Desliza la pantalla hacia un lado. Después de la última viene la primera.'],
+        ['Día o mes anterior o siguiente', 'Desliza sobre la fecha de Inicio o el mes del Historial, o usa las flechas.'],
+        ['Elegir otra fecha', 'Toca la fecha de Inicio y se abre el calendario.'],
+        ['Actualizar Inicio', 'Arriba del todo, tira hacia abajo.'],
+        ['Volver', 'Usa el botón o el gesto atrás del móvil.']
+      ]],
+      ['Pasar lista', [
+        ['Asistido o Falta', 'Toca a un usuario para cambiar entre los dos.'],
+        ['Más rápido', 'Desliza la fila a la izquierda para Falta o a la derecha para Asistido.'],
+        ['Otros estados y observaciones', 'Mantén pulsado al usuario.']
+      ]],
+      ['Historial', [
+        ['Cambiar una casilla', 'Tócala para cambiar entre Asistido y Falta, o mantenla pulsada para ver todos los estados.']
+      ]],
+      ['Usuarios', [
+        ['Elegir varios a la vez', 'Mantén pulsada una fila en Gestión › Usuarios o en la lista de un grupo.']
+      ]]
+    ];
+    function irGestos() {
+      pantallaSecundaria('g-gestos', 'Gestos', 'Atajos con el dedo', volverGestion);
+      pintar(GESTOS.map(function (s) {
+        return '<h2 class="seccion">' + esc(s[0]) + '</h2><div class="lista">' + s[1].map(function (g) {
+          return '<div class="fila-gesto"><strong>' + esc(g[0]) + '</strong><span>' + esc(g[1]) + '</span></div>';
+        }).join('') + '</div>';
+      }).join(''));
+    }
 
     /** Pestaña Ajustes (solo admin): la pantalla se titula «Configuración». */
     function irConfiguracion() {
@@ -5066,7 +5340,7 @@
       if (seccionesVisibles().indexOf(app.vista) < 0) return '';
       if (ev.target.closest('.flecha-redonda')) return '';
       if (ev.target.closest('.titulo-grande.con-flechas')) return 'dia';
-      if (ev.target.closest('.marco-historial, .tabla-scroll, input, textarea, select')) return '';
+      if (ev.target.closest('.marco-historial, .tabla-scroll, .columnas, input, textarea, select')) return '';
       return 'pestana';
     }
     function puedeDeslizarPagina(ev) { return !!modoDeslizar(ev); }
@@ -5281,6 +5555,7 @@
       refrescando = true;
       pintarTirar(UMBRAL_TIRAR * 0.5, true);
       olvidar('api_inicio');
+      olvidar('api_vigilar');
       const n = app.nav;
       const fin = function () {
         refrescando = false;
@@ -5426,7 +5701,7 @@
           if (celda) ponerCelda(celda.nf, celda.i, dato('estado') || SIN_MARCAR);
           break;
         }
-        case 'ficha': abrirFicha(dato('usuario'), app.vista === 'historial' ? volverAHistorial : irUsuarios, dato('nombre')); break;
+        case 'ficha': abrirFicha(dato('usuario'), app.vista === 'historial' ? volverAHistorial : app.vista === 'inicio' ? irInicio : irUsuarios, dato('nombre')); break;
         // Informe
         case 'ver-informe': verInforme(); break;
         case 'abrir-periodo': abrirPanelPeriodo(); break;
@@ -5439,6 +5714,11 @@
         case 'exportar-descargar': descargarInforme(); break;
         case 'exportar-correo': enviarInforme(); break;
         case 'info-porcentaje': abrirInfoPorcentaje(); break;
+        case 'inf-mes': verEnHistorial('', dato('mes')); break;
+        case 'inf-historial': verEnHistorial(dato('grupo'), dato('mes')); break;
+        case 'inf-taller': verSoloTaller(dato('taller')); break;
+        case 'siguiente-lista': irSiguienteLista(); break;
+        case 'ver-resumen': verResumenPasado(); break;
         // Gestión
         case 'g-grupos': irGrupos(); break;
         case 'g-grupo-nuevo': formularioGrupo(''); break;
@@ -5507,6 +5787,7 @@
         case 'g-guardar-lista': guardarLista(dato('lista'), dato('campo')); break;
         // Importar desde Excel (9-nov-2026)
         case 'g-importar': irImportar(); break;
+        case 'g-gestos': irGestos(); break;
         case 'imp-otro': pie(''); pintarElegirArchivo(); break;
         case 'imp-grupo': abrirPanelGrupoImportar(dato('bloque')); break;
         case 'imp-elegir-grupo': elegirGrupoImportar(dato('bloque'), dato('grupo')); break;

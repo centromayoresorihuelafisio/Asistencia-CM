@@ -409,6 +409,54 @@ function faltasSeguidas_(registros) {
   return n;
 }
 
+/**
+ * «A vigilar» de Inicio (30-nov-2026): usuarios inscritos hoy en los grupos activos de la monitora que llevan tantas
+ * faltas seguidas como el aviso del pase de lista (Ajustes › Curso) o más, con las mismas reglas que el pase
+ * (faltasSeguidas_, sin las sesiones canceladas). Uno por usuario y grupo, de más faltas a menos.
+ */
+function usuariosAVigilar_(monitora) {
+  const hoy = hoy_();
+  const aviso = config_().faltasSeguidas;
+  const talleres = talleresPorId_();
+  const grupos = {};
+  gruposAccesibles_(monitora).forEach(function (g) { grupos[g.grupo_id] = g; });
+  const inscritos = {};   // grupo_id + '\n' + usuario_id → true
+  leerTabla_(HOJAS.INSCRIPCIONES).forEach(function (i) {
+    if (grupos[i.grupo_id] && i.fecha_alta && i.fecha_alta <= hoy && (!i.fecha_baja || hoy <= i.fecha_baja)) {
+      inscritos[i.grupo_id + '\n' + normalizarId_(i.usuario_id)] = true;
+    }
+  });
+  const canceladas = sesionesCanceladas_();
+  const tipos = {};
+  leerTabla_(HOJAS.ESTADOS).forEach(function (e) { tipos[e.codigo] = e.tipo; });
+  const registros = {};
+  leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) {
+    const clave = a.grupo_id + '\n' + normalizarId_(a.usuario_id);
+    if (!inscritos[clave] || !a.fecha || a.fecha > hoy || canceladas[a.fecha + '|' + a.grupo_id]) return;
+    (registros[clave] = registros[clave] || []).push({ fecha: a.fecha, tipo: tipos[a.estado] });
+  });
+  const usuarios = usuariosPorId_();
+  const lista = [];
+  Object.keys(registros).forEach(function (clave) {
+    const faltas = faltasSeguidas_(registros[clave]);
+    if (faltas < aviso) return;
+    const partes = clave.split('\n');
+    const g = grupoParaCliente_(grupos[partes[0]], talleres);
+    const u = usuarios[partes[1]] || {};
+    lista.push({
+      usuario_id: partes[1],
+      nombre: u.nombre || ('(ID ' + partes[1] + ' sin ficha)'),
+      telefono: u.telefono || '',
+      grupo_id: g.grupo_id,
+      grupo: g.nombre,
+      taller: g.taller,
+      faltas: faltas
+    });
+  });
+  lista.sort(function (a, b) { return b.faltas - a.faltas || compararNombres_(a, b); });
+  return { aviso: aviso, usuarios: lista };
+}
+
 /** Regla 4: guardar la sesión. */
 function guardarSesion_(monitora, payload) {
   if (!payload || typeof payload !== 'object') throw errorApp_('No se han recibido datos para guardar.');

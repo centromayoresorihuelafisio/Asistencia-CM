@@ -2087,17 +2087,115 @@
   .kpi-destacado.protagonista .pct-barra.bajo > span { background: var(--md-prota-bajo); }
   .protagonista :focus-visible { outline-color: var(--md-prota-texto); }
 
+  /* Bloque protagonista de Inicio tocable (30-nov-2026): lleva a la siguiente lista o a los pendientes */
+  button.protagonista { display: block; width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .protagonista .prota-cifra, .protagonista .prota-barra { display: block; }
+  .prota-ir { margin-left: auto; color: var(--md-prota-texto); font-weight: 600; white-space: nowrap; }
+
+  /* «A vigilar» en Inicio (30-nov-2026): como los pendientes, con el número en rojo (es un aviso) */
+  details.plegable.vigilar { margin-top: 8px; }
+  .numero-pendientes.numero-vigilar { background: var(--md-error); color: var(--md-on-primary); }
+  .faltas-vigilar { color: var(--md-error); font-weight: 600; }
+
+  /* Resumen de la semana o el mes pasado en Inicio (30-nov-2026); tocarlo abre el Informe de ese periodo */
+  .seccion-sub { margin-left: 4px; font-weight: 400; }
+  .resumen-pasado {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 14px 12px 14px 16px;
+    border: 0;
+    border-radius: var(--md-shape-lista);
+    background: var(--md-surface);
+    box-shadow: var(--md-sombra-suave);
+    color: var(--md-on-surface);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .resumen-pasado .ti-cifras { flex: 1; }
+
+  /* Pendientes: el día se queda pegado bajo la barra de arriba al bajar (30-nov-2026) */
+  .dia-pendientes > h3.subtitulo-lista {
+    position: sticky;
+    top: 64px;
+    z-index: 1;
+    margin: 0;
+    padding: 14px 8px 8px;
+    background: var(--md-bg);
+  }
+
+  /* Informe «Por taller» y «Por grupo» (30-nov-2026): nombre y %, barra fina y, debajo, sesiones y comparación */
+  .ti-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .ti-pct { font-size: var(--fs-title); font-weight: 600; color: var(--md-cifra); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ti-pct.nivel-alto { color: var(--md-success); }
+  .ti-pct.nivel-medio { color: var(--md-warning-text); }
+  .ti-pct.nivel-bajo { color: var(--md-error); }
+  .pct-barra.ti-barra { width: 100%; margin: 0; }
+  .tarjeta-informe .pct-barra > span.llenando { transition: width var(--dur-barra) var(--ease); }
+  .ti-pie { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-sm); color: var(--md-on-surface-med); }
+  .comparacion { white-space: nowrap; }
+  .kpi-destacado .comparacion { display: block; margin-top: 6px; font-size: var(--fs-sm); color: var(--md-prota-suave); white-space: normal; }
+  .ti-acciones { display: flex; justify-content: flex-end; padding: 0 16px 14px; }
+
+  /* Informe «Por mes» en columnas (30-nov-2026); la tabla, plegada debajo */
+  .bloque.columnas-mes { padding: 16px 12px 12px; margin-bottom: 8px; }
+  .columnas { display: flex; align-items: flex-end; gap: 6px; overflow-x: auto; }
+  .columnas .col {
+    flex: 1 0 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 0;
+    border: 0;
+    border-radius: var(--md-shape-xs);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .col-valor { font-size: var(--fs-xs); font-weight: 600; color: var(--md-on-surface-med); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .col-carril {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    max-width: 32px;
+    height: 120px;
+    border-radius: var(--md-shape-xs);
+    background: var(--md-surface-container-high);
+    overflow: hidden;
+  }
+  .col-barra { display: block; width: 100%; border-radius: inherit; background: var(--md-success); }
+  .col-barra.medio { background: var(--md-warning); }
+  .col-barra.bajo { background: var(--md-error); }
+  .col-barra.llenando { transition: height var(--dur-barra) var(--ease); }
+  .col-mes { font-size: var(--fs-xs); color: var(--md-on-surface-med); }
+  details.plegable.tabla-plegada { margin-bottom: 16px; }
+  .tabla-plegada .tabla-scroll { margin-bottom: 0; }
+
+  /* Gestión › Gestos (30-nov-2026) */
+  .fila-gesto { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; background: var(--md-surface); }
+  .fila-gesto strong { font-size: var(--fs-md); font-weight: 600; }
+  .fila-gesto span { font-size: var(--fs-sm); color: var(--md-on-surface-med); }
+
   /* Esqueleto del bloque protagonista */
   .esq-prota { height: 132px; border-radius: var(--md-shape-lista); margin-bottom: 16px; }
 
   /* Pulsación: todo lo pulsable encoge un poco al tocarlo (120 ms) */
-  .boton, .tarjeta, .tarjeta-abrir, .fab, .flecha-redonda, .opcion-menu, .opcion-radio, .pestana, details.plegable > summary, .resultado.tocable {
+  .boton, .tarjeta, .tarjeta-abrir, .fab, .flecha-redonda, .opcion-menu, .opcion-radio, .pestana, details.plegable > summary, .resultado.tocable,
+  button.protagonista, .resumen-pasado, .columnas .col {
     transition-property: transform, background-color, box-shadow, color;
     transition-duration: var(--dur-pulsar);
     transition-timing-function: var(--ease);
   }
   .boton:active:not(:disabled), .tarjeta:active, .tarjeta-abrir:active, .fab:active, .flecha-redonda:active:not(:disabled),
-  .opcion-menu:active, .opcion-radio:active, .pestana:active, details.plegable > summary:active, .resultado.tocable:active {
+  .opcion-menu:active, .opcion-radio:active, .pestana:active, details.plegable > summary:active, .resultado.tocable:active,
+  button.protagonista:active, .resumen-pasado:active, .columnas .col:active {
     transform: scale(.97);
   }
   /* Una tarjeta con botón propio encoge entera, no solo la parte que abre */
@@ -2109,7 +2207,8 @@
     :root { --dur-1: .01ms; --dur-2: .01ms; --dur-3: .01ms; --dur-pantalla: .01ms; --dur-seccion: .01ms; --dur-panel: .01ms; --dur-giro: 1.6s;
       --dur-cifras: .01ms; --dur-anillo: .01ms; --dur-vt: .01ms; --dur-pulsar: .01ms; --dur-rebote: .01ms; --dur-barra: .01ms; }
     .boton:active, .tarjeta:active, .tarjeta-abrir:active, .fab:active, .flecha-redonda:active, .opcion-menu:active, .opcion-radio:active,
-    .pestana:active, details.plegable > summary:active, .resultado.tocable:active, .tarjeta.con-accion:has(.tarjeta-abrir:active) { transform: none; }
+    .pestana:active, details.plegable > summary:active, .resultado.tocable:active, .tarjeta.con-accion:has(.tarjeta-abrir:active),
+    button.protagonista:active, .resumen-pasado:active, .columnas .col:active { transform: none; }
     .panel, .fondo-panel, .aviso, .fab, .vista[class*="anim-"] > *, .esq, .sale, .entra, .error-campo,
     .insignia { animation: none; }
     .vista[style*="--desliz"] > *, .vista.desliz-pestana[style*="--desliz"] > * { transform: none; opacity: 1; }

@@ -1,6 +1,6 @@
 # Análisis comparativo con Contabilidapp y la app de entrenamiento
 
-_30-nov-2026. Estado: análisis hecho; ninguna mejora aplicada todavía._
+_30-nov-2026. Estado: mejoras 1 a 6 hechas el 30-nov-2026 (sección 16 de `CLAUDE.md`); la 7 y la 8 esperan una decisión del dueño; la 9 y la 10, para más adelante._
 
 **Cómo se ha hecho:** lectura de la documentación y el historial de las tres apps (`Contabilidapp`: `CONTEXTO.md`, `docs/PROGRESS.md` y `docs/REDISENO2_ANALISIS.md`; `fabio-training-app`: `CLAUDE.md`, `docs/PROGRESS.md`, `docs/REDISENO3_ANALISIS.md` y `docs/ANALISIS_APP.md`) y del código de Asistencia (`Cliente.html`, `Estilos.html`, `Servicio.gs`, `Repo.gs`, `pwa/`). No se han abierto las otras dos apps con datos reales.
 
@@ -43,12 +43,12 @@ Ordenadas de más impacto y menos esfuerzo a menos. Cada una dice de qué app sa
 
 | # | Mejora | Inspirada en | Impacto | Esfuerzo |
 |---|---|---|---|---|
-| 1 | **Tocar lleva a lo que hay detrás.** En el Informe, tocar un mes, taller o grupo abre su Historial (grupo y mes); tocar el bloque protagonista de Inicio despliega los pendientes o lleva a la primera lista sin pasar. | Contabilidapp («App interconectada») | A | B |
-| 2 | **Informe con gráficos.** «Por mes» como columnas que crecen con el % de cada mes; por taller y grupo, barras finas de 4 px con el % y, debajo, la comparación con el periodo anterior («↑ 3 puntos que el trimestre pasado» o «como siempre»). Las tablas quedan debajo, plegadas, para el PDF y la memoria. | Contabilidapp (Análisis) | A | M |
-| 3 | **«A vigilar» en Inicio.** Sección plegable con los usuarios de tus grupos que llevan N faltas seguidas (el número de Ajustes › Curso), con el grupo y un toque para abrir su ficha y llamar. Hoy solo se ve dentro del pase de lista. | Contabilidapp (categorías cerca del límite) y entrenamiento (zona que va a peor) | A | M |
-| 4 | **Resumen de la semana pasada** los lunes en Inicio, plegado: clases hechas, % de asistencia, altas y bajas, y cuántas listas se pasaron tarde. El día 1, lo mismo del mes. | Entrenamiento (resumen semanal) | M | B |
-| 5 | **Pendientes con el día pegado arriba** al bajar, como los días de Movimientos. | Contabilidapp (lista continua) | B | B |
-| 6 | **Ayuda de gestos:** una pantalla corta en Gestión con los gestos (deslizar la fila, mantener pulsado, deslizar entre pestañas, deslizar sobre la fecha, tirar hacia abajo). Útil sobre todo para una monitora nueva o una sustituta. | Entrenamiento (U8, anotada) | B | B |
+| 1 | ~~hecho~~ **Tocar lleva a lo que hay detrás.** En el Informe, tocar un mes, taller o grupo abre su Historial (grupo y mes); tocar el bloque protagonista de Inicio despliega los pendientes o lleva a la primera lista sin pasar. | Contabilidapp («App interconectada») | A | B |
+| 2 | ~~hecho~~ **Informe con gráficos.** «Por mes» como columnas que crecen con el % de cada mes; por taller y grupo, barras finas de 4 px con el % y, debajo, la comparación con el periodo anterior («↑ 3 puntos que el trimestre pasado» o «como siempre»). Las tablas quedan debajo, plegadas, para el PDF y la memoria. | Contabilidapp (Análisis) | A | M |
+| 3 | ~~hecho~~ **«A vigilar» en Inicio.** Sección plegable con los usuarios de tus grupos que llevan N faltas seguidas (el número de Ajustes › Curso), con el grupo y un toque para abrir su ficha y llamar. Hoy solo se ve dentro del pase de lista. | Contabilidapp (categorías cerca del límite) y entrenamiento (zona que va a peor) | A | M |
+| 4 | ~~hecho~~ **Resumen de la semana pasada** los lunes en Inicio, plegado: clases hechas, % de asistencia, altas y bajas, y cuántas listas se pasaron tarde. El día 1, lo mismo del mes. | Entrenamiento (resumen semanal) | M | B |
+| 5 | ~~hecho~~ **Pendientes con el día pegado arriba** al bajar, como los días de Movimientos. | Contabilidapp (lista continua) | B | B |
+| 6 | ~~hecho~~ **Ayuda de gestos:** una pantalla corta en Gestión con los gestos (deslizar la fila, mantener pulsado, deslizar entre pestañas, deslizar sobre la fecha, tirar hacia abajo). Útil sobre todo para una monitora nueva o una sustituta. | Entrenamiento (U8, anotada) | B | B |
 | 7 | **Informe del mes por correo** el día 1 (PDF al administrador) y **recordatorio** a cada monitora con sus listas sin pasar (por ejemplo, el viernes). Necesita que el dueño autorice los activadores una vez. | Contabilidapp (correos automáticos y recordatorio del extracto) | M | M |
 | 8 | **Texto para la memoria con IA:** un párrafo redactado a partir de las cifras del Informe, sin nombres de usuarios, para copiar en la memoria anual. Con Gemini gratuito, como Contabilidapp. | Contabilidapp (resumen del mes con IA) | M | M |
 | 9 | **Pruebas automáticas de los cálculos** (% de asistencia, pendientes, faltas seguidas, días libres) con la simulación que ya existe. No se ve en pantalla, pero evita romper una cifra al tocar otra cosa. | Entrenamiento (fase 3 de su análisis) | M | M |
