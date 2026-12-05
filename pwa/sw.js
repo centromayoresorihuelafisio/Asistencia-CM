@@ -7,7 +7,8 @@
 
 const CACHE = 'asistencia-__VERSION__';
 const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'iconos/icono-192.png', 'iconos/icono-512.png',
-  'iconos/icono-maskable-512.png', 'iconos/icono.svg'];
+  'iconos/icono-maskable-512.png',
+  'iconos/apple-touch-icon.png', 'iconos/icono.svg'];
 
 self.addEventListener('install', function (ev) {
   ev.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

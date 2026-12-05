@@ -1,6 +1,6 @@
 // pwa/build.js — Monta la app instalable (PWA, 6-nov-2026) con el mismo código que la web app de Apps Script:
 // Index.html, Estilos.html y Cliente.html tal cual, más pwa/api.js (fetch en vez de google.script.run),
-// pwa/pwa.css, el manifiesto, el service worker y los iconos. No hay una segunda copia del cliente.
+// pwa/pwa.css, el manifiesto, el service worker y los iconos de pwa/iconos/. No hay una segunda copia del cliente.
 //
 // Uso (desde la raíz del repositorio):
 //   node pwa/build.js         → pwa/dist/  (lo que se publica; lo hace solo .github/workflows/pwa.yml)
@@ -10,7 +10,6 @@
 // Con la variable de entorno URL_SERVIDOR, la dirección /exec queda puesta en la PWA (la usa .github/workflows/pwa.yml).
 'use strict';
 const fs = require('fs'), p = require('path'), crypto = require('crypto');
-const iconos = require('./iconos');
 
 const PWA = __dirname, RAIZ = p.join(PWA, '..'), SIM = p.join(RAIZ, 'sim');
 const conSim = process.argv.indexOf('--sim') >= 0;
@@ -34,7 +33,7 @@ const cabeza = [
   '<link rel="manifest" href="manifest.json">',
   '<link rel="icon" href="iconos/icono.svg" type="image/svg+xml">',
   '<link rel="icon" href="iconos/icono-192.png" sizes="192x192" type="image/png">',
-  '<link rel="apple-touch-icon" href="iconos/icono-192.png">'
+  '<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">'
 ].join('\n    ');
 
 let codigoAntes = '';
@@ -64,17 +63,24 @@ if (pagina.indexOf('<?') >= 0) throw new Error('Queda alguna etiqueta de plantil
 
 // ---------- Iconos ----------
 
-// El SVG es el mismo de Main.gs (ICONO_APP_SVG), que se lee de allí para no copiarlo.
-const mainGs = leer(p.join(RAIZ, 'Main.gs'));
-const svg = (mainGs.match(/const ICONO_APP_SVG = ([\s\S]*?);\n/) || [])[1];
-if (!svg) throw new Error('No se encuentra ICONO_APP_SVG en Main.gs.');
-const iconoSvg = new Function('return ' + svg)();
-const pngs = iconos();
+// Los iconos están hechos en pwa/iconos/ (5-dic-2026, con la skill de iconos): icono.svg, icono-512.png e
+// icono-192.png con fondo transparente, e icono-maskable-512.png y apple-touch-icon.png con fondo liso del color
+// de fondo de la app (#f4f6f9, el background_color del manifiesto), así la pantalla de carga no enseña un recuadro.
+// Si cambia el fondo de la app, hay que regenerar esos dos y cambiar el manifiesto a la vez.
+const DIR_ICONOS = p.join(PWA, 'iconos');
+const ARCHIVOS_ICONOS = ['icono.svg', 'icono-512.png', 'icono-192.png', 'icono-maskable-512.png', 'apple-touch-icon.png'];
+const iconos = ARCHIVOS_ICONOS.map(function (n) { return fs.readFileSync(p.join(DIR_ICONOS, n)); });
+// El icono de la web app (/exec) es el mismo dibujo, dentro de Main.gs (ICONO_APP_SVG): tienen que ser iguales
+const svgMain = (leer(p.join(RAIZ, 'Main.gs')).match(/const ICONO_APP_SVG = ([\s\S]*?);\n/) || [])[1];
+if (!svgMain) throw new Error('No se encuentra ICONO_APP_SVG en Main.gs.');
+if (new Function('return ' + svgMain)() !== leer(p.join(DIR_ICONOS, 'icono.svg')).trim()) {
+  throw new Error('ICONO_APP_SVG de Main.gs no es igual que pwa/iconos/icono.svg.');
+}
 
 // ---------- Escribir ----------
 
 const manifiesto = leer(p.join(PWA, 'manifest.json'));
-const version = crypto.createHash('sha1').update(pagina + manifiesto + iconoSvg).digest('hex').slice(0, 10);
+const version = crypto.createHash('sha1').update(pagina + manifiesto).update(Buffer.concat(iconos)).digest('hex').slice(0, 10);
 const sw = leer(p.join(PWA, 'sw.js')).split('__VERSION__').join(version);
 if (sw.indexOf(version) < 0) throw new Error('Falta __VERSION__ en pwa/sw.js.');
 
@@ -83,8 +89,7 @@ fs.mkdirSync(p.join(SALIDA, 'iconos'), { recursive: true });
 fs.writeFileSync(p.join(SALIDA, 'index.html'), pagina);
 fs.writeFileSync(p.join(SALIDA, 'manifest.json'), manifiesto);
 fs.writeFileSync(p.join(SALIDA, 'sw.js'), sw);
-fs.writeFileSync(p.join(SALIDA, 'iconos', 'icono.svg'), iconoSvg);
-Object.keys(pngs).forEach(function (n) { fs.writeFileSync(p.join(SALIDA, 'iconos', n), pngs[n]); });
+ARCHIVOS_ICONOS.forEach(function (n, i) { fs.writeFileSync(p.join(SALIDA, 'iconos', n), iconos[i]); });
 fs.writeFileSync(p.join(SALIDA, '.nojekyll'), '');   // GitHub Pages: servir tal cual
 
 console.log(p.relative(RAIZ, SALIDA) + '/ listo · versión ' + version + ' · ' + pagina.length + ' caracteres');
