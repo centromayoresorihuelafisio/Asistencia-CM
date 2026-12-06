@@ -1,23 +1,26 @@
-// pwa/api.js — Cliente de la app instalable (PWA, 6-nov-2026; usuario y contraseña desde el 9-nov-2026).
+// pwa/api.js — Cliente de la app instalable (PWA, 6-nov-2026; entrada con la cuenta de Google desde el 6-dic-2026).
 // Sustituye a google.script.run: Cliente.html llama a window.PWA.llamar(funcion, args) y recibe lo mismo,
 // { ok, data | error }. Va con fetch a doPost de Apps Script (Main.gs), con POST en text/plain para que el
 // navegador no haga la consulta previa de CORS, y el token de la sesión en cada petición.
 // - Dirección del servidor (la que acaba en /exec): la pone pwa/build.js al publicar (variable URL_SERVIDOR de
-//   GitHub Actions). Si no la tiene, la trae el enlace de Ajustes › Monitoras (#conectar=…) o se escribe en la
-//   pantalla de entrada; entonces se guarda en el aparato. No está en el repositorio.
-// - Sesión: al entrar con usuario y contraseña, el servidor da un token que se guarda en el aparato (localStorage)
-//   y vale hasta que se cierra: «Cerrar sesión», cambio de contraseña o el admin desde Ajustes › Monitoras.
+//   GitHub Actions). Si no la tiene, la trae un enlace con #conectar=… o se escribe en la pantalla de entrada;
+//   entonces se guarda en el aparato. No está en el repositorio.
+// - Entrada: botón «Iniciar sesión con Google» (Google Identity Services, el script de accounts.google.com, que se
+//   carga solo en la pantalla de entrada; es la única dependencia externa de la app). El idToken va una sola vez al
+//   servidor, que comprueba el correo y da un token de sesión propio.
+// - Sesión: ese token se guarda en el aparato (localStorage) y vale hasta que se cierra: «Cerrar sesión», monitora
+//   desactivada o el admin desde Ajustes › Monitoras.
 // También da el historial del navegador para el botón y el gesto atrás (PWA.historia).
 (function () {
   'use strict';
 
   const URL_PUBLICADA = '__URL_SERVIDOR__';            // pwa/build.js la sustituye (vacía si no hay)
   const CLAVE_SERVIDOR = 'asistencia|servidorPWA';    // dirección /exec escrita o traída por el enlace
-  const CLAVE_SESION = 'asistencia|sesionPWA';        // { token, usuario, nombre }
+  const CLIENTE_GOOGLE = '__GOOGLE_CLIENT_ID__';     // pwa/build.js pone GOOGLE_CLIENT_ID de Config.gs
+  const CLAVE_SESION = 'asistencia|sesionPWA';        // { token, email, nombre }
   const CLAVE_ANTIGUA = 'asistencia|conexionPWA';     // { url, clave } de antes del 9-nov-2026: se aprovecha la dirección
   const CODIGO_SESION = 'sesion';                     // mismo valor que CODIGO_SESION_PWA de Config.gs
-  const CODIGO_CAMBIAR = 'cambiar';                   // mismo valor que CODIGO_CAMBIAR_PWA de Config.gs
-  const MIN_CONTRASENA = 4;                           // mismo valor que CONTRASENA_MIN de Config.gs
+  const CODIGO_SIN_ACCESO = 'sin_acceso';            // mismo valor que CODIGO_SIN_ACCESO_PWA de Config.gs
   const URL_VALIDA = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/;
   const NO_RESPONDE = 'La dirección no responde como la aplicación. Comprueba que es la de la implementación ' +
     '(acaba en /exec) y que la implementación tiene la última versión del código.';
@@ -43,7 +46,7 @@
   }
   function leerSesion() {
     const s = leer(CLAVE_SESION);
-    return s && s.token ? s : null;
+    return s && s.token && !s.usuario ? s : null;   // con «usuario», es de las contraseñas (hasta el 6-dic-2026): no vale
   }
 
   (function migrar() {
@@ -53,17 +56,14 @@
     guardar(CLAVE_ANTIGUA, null);
   })();
 
-  // ---------- Enlace de Ajustes › Monitoras ----------
-  // …/#conectar=<dirección /exec>&usuario=<usuario>. Lo que va detrás de «#» no llega a ningún servidor. Se lee, se
-  // quita de la dirección y sirve para guardar la dirección del servidor y dejar el usuario escrito en la entrada.
-  let usuarioDelEnlace = '';
+  // ---------- Enlace con la dirección del servidor ----------
+  // …/#conectar=<dirección /exec>. Lo que va detrás de «#» no llega a ningún servidor. Se lee, se guarda la dirección
+  // y se quita de la dirección de la página.
   (function leerEnlace() {
     const h = String(window.location.hash || '').replace(/^#/, '');
-    if (h.indexOf('conectar=') < 0 && h.indexOf('usuario=') < 0) return;
-    const p = new URLSearchParams(h);
-    const url = (p.get('conectar') || '').trim();
+    if (h.indexOf('conectar=') < 0) return;
+    const url = (new URLSearchParams(h).get('conectar') || '').trim();
     if (URL_VALIDA.test(url) && !urlPublicada()) guardar(CLAVE_SERVIDOR, url);
-    usuarioDelEnlace = (p.get('usuario') || '').trim();
     try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* se ignora */ }
   })();
 
@@ -112,15 +112,14 @@
     return enviar(url, funcion, args, s.token).then(function (r) {
       if (r && r.codigo === CODIGO_SESION) {
         guardar(CLAVE_SESION, null);
-        abrirEntrada(r.error, s.usuario);
+        abrirEntrada(r.error);
         return sinFin;
       }
-      if (r && r.codigo === CODIGO_CAMBIAR) { abrirCambio(true, ''); return sinFin; }
       return r;
     });
   }
 
-  /** Acción de la sesión (salir, cambiar la contraseña, ver como) con el token guardado. Se resuelve con data o se rechaza con un Error. */
+  /** Acción de la sesión (salir, ver como) con el token guardado. Se resuelve con data o se rechaza con un Error. */
   function accionSesion(accion, args) {
     const s = leerSesion();
     if (!s) return Promise.reject(new Error('No hay ninguna sesión abierta.'));
@@ -165,9 +164,8 @@
     }
   };
 
-  // ---------- Pantallas de entrada y de cambio de contraseña ----------
-  // Ocupan toda la pantalla, por encima de la app. La de entrada sale sin sesión o cuando el servidor la da por cerrada;
-  // la de cambio, tras entrar con una contraseña temporal (obligatoria) o desde Gestión › Tu cuenta (se puede cancelar).
+  // ---------- Pantalla de entrada ----------
+  // Ocupa toda la pantalla, por encima de la app. Sale sin sesión o cuando el servidor la da por cerrada.
 
   let pantalla = null;
 
@@ -192,197 +190,144 @@
     document.body.classList.remove('pwa-sin-scroll');
   }
 
-  function campo(id, etiqueta, atributos, valor, ayuda) {
-    return '<div class="campo"><label for="' + id + '">' + etiqueta + '</label>' +
-      '<input id="' + id + '" ' + atributos + ' value="' + String(valor || '').replace(/"/g, '&quot;') + '">' +
-      (ayuda ? '<p class="ayuda">' + ayuda + '</p>' : '') + '</div>';
+  function escapar(t) {
+    return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
   }
 
   function quitarErrores() {
+    if (!pantalla) return;
     pantalla.querySelectorAll('.error-campo').forEach(function (p) { p.remove(); });
     pantalla.querySelectorAll('.con-error').forEach(function (el) { el.classList.remove('con-error'); });
   }
 
+  /** Error bajo un campo (id) o, sin campo, bajo el botón de Google. */
   function mostrarError(id, texto) {
     quitarErrores();
-    const input = pantalla.querySelector('#' + id);
-    const c = input.closest('.campo');
+    const input = id && pantalla.querySelector('#' + id);
+    const c = input ? input.closest('.campo') : pantalla.querySelector('.pwa-google');
     c.classList.add('con-error');
     const p = document.createElement('p');
     p.className = 'error-campo';
     p.setAttribute('role', 'alert');
     p.textContent = texto;
     c.appendChild(p);
-    input.focus();
+    if (input) input.focus();
   }
 
-  function ocupar(boton, texto) {
-    boton.disabled = true;
-    boton.classList.add('ocupado');
-    const antes = boton.innerHTML;
-    boton.innerHTML = '<span class="girador-boton" aria-hidden="true"></span>' + texto;
-    return function () {
-      boton.disabled = false;
-      boton.classList.remove('ocupado');
-      boton.innerHTML = antes;
-    };
-  }
-
-  function valorDe(id) {
-    const el = pantalla.querySelector('#' + id);
-    return el ? el.value : '';
+  /** Explicación de arriba: la normal o un aviso (sesión cerrada, correo sin acceso…). */
+  function ponerTexto(texto, destacado) {
+    const p = pantalla && pantalla.querySelector('#pwaTexto');
+    if (!p) return;
+    p.textContent = texto;
+    p.classList.toggle('pwa-aviso', !!destacado);
   }
 
   const SIN_CONEXION = 'No se ha podido conectar. Comprueba la conexión a internet y vuelve a probar.';
+  const TEXTO_ENTRADA = 'Entra con tu cuenta de Google. La sesión se queda abierta en este móvil hasta que la cierres.';
 
-  /** Pantalla de entrada. aviso: texto de por qué sale (sesión cerrada…); usuario: el que se deja escrito. */
-  function abrirEntrada(aviso, usuario, pedirDireccion) {
+  let google = null;   // promesa de Google Identity Services
+
+  /** Carga el script de Google (una vez). En la simulación, sim/pwa-mock.js ya ha puesto window.google. */
+  function cargarGoogle() {
+    if (google) return google;
+    google = new Promise(function (resolver, rechazar) {
+      if (window.google && window.google.accounts && window.google.accounts.id) { resolver(window.google.accounts.id); return; }
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true;
+      s.onload = function () { resolver(window.google.accounts.id); };
+      s.onerror = function () { google = null; rechazar(new Error('sin Google')); };
+      document.head.appendChild(s);
+    });
+    return google;
+  }
+
+  /** Pantalla de entrada. aviso: texto de por qué sale (sesión cerrada…). */
+  function abrirEntrada(aviso, pedirDireccion) {
     if (pantalla && pantalla.getAttribute('data-tipo') === 'entrada') return;
     const conDireccion = pedirDireccion || !urlServidor();
     crearPantalla(
       '<h1 id="pwaTitulo">Asistencia talleres</h1>' +
-      '<p class="ayuda">' + (aviso ? escapar(aviso) : 'Entra con el usuario y la contraseña que te ha dado la administración. ' +
-        'La sesión se queda abierta en este móvil hasta que la cierres.') + '</p>' +
-      (conDireccion ? campo('pwaUrl', 'Dirección de la aplicación', 'type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"',
-        urlServidor(), 'La de la implementación de Apps Script (acaba en <b>/exec</b>). Solo hace falta una vez.') : '') +
-      campo('pwaUsuario', 'Usuario', 'type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next"',
-        usuario || usuarioDelEnlace || '') +
-      campo('pwaContrasena', 'Contraseña', 'type="password" name="password" autocomplete="current-password" enterkeyhint="go"', '') +
-      '<label class="check"><input type="checkbox" id="pwaMostrar"> Mostrar la contraseña</label>' +
-      '<div class="botones"><button type="submit" class="boton lleno" id="pwaEntrar">Entrar</button></div>' +
+      '<p class="ayuda" id="pwaTexto"></p>' +
+      (conDireccion ? '<div class="campo"><label for="pwaUrl">Dirección de la aplicación</label>' +
+        '<input id="pwaUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" ' +
+        'placeholder="https://script.google.com/macros/s/…/exec" value="' + escapar(urlServidor()) + '">' +
+        '<p class="ayuda">La de la implementación de Apps Script (acaba en <b>/exec</b>). Solo hace falta una vez.</p></div>' : '') +
+      '<div class="pwa-google"><div id="pwaGoogle" class="pwa-google-boton" aria-live="polite"><span class="girador-boton" aria-hidden="true"></span></div></div>' +
       (conDireccion || urlPublicada() ? '' : '<button type="button" class="boton-texto" id="pwaDireccion">Cambiar la dirección de la aplicación</button>'));
     pantalla.setAttribute('data-tipo', 'entrada');
-    pantalla.querySelector('#pwaMostrar').addEventListener('change', function () {
-      pantalla.querySelector('#pwaContrasena').type = this.checked ? 'text' : 'password';
-    });
+    ponerTexto(aviso || TEXTO_ENTRADA, !!aviso);
     const dir = pantalla.querySelector('#pwaDireccion');
-    if (dir) dir.addEventListener('click', function () { cerrarPantalla(); abrirEntrada(aviso, valorDe('pwaUsuario'), true); });
-    pantalla.querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); entrar(); });
-    pantalla.querySelector(conDireccion && !urlServidor() ? '#pwaUrl' : (valorDe('pwaUsuario') ? '#pwaContrasena' : '#pwaUsuario')).focus();
+    if (dir) dir.addEventListener('click', function () { cerrarPantalla(); abrirEntrada(aviso, true); });
+    pantalla.querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
+    pintarBotonGoogle();
   }
 
-  function escapar(t) {
-    return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  function pintarBotonGoogle() {
+    const caja = pantalla.querySelector('#pwaGoogle');
+    if (!/\.apps\.googleusercontent\.com$/.test(CLIENTE_GOOGLE)) {
+      caja.innerHTML = '';
+      mostrarError('', 'Falta el ID de cliente de Google (GOOGLE_CLIENT_ID en Config.gs). Avisa a la administración.');
+      return;
+    }
+    cargarGoogle().then(function (id) {
+      if (!pantalla) return;
+      id.initialize({ client_id: CLIENTE_GOOGLE, callback: function (resp) { entrar(resp && resp.credential); }, auto_select: false });
+      caja.innerHTML = '';
+      id.renderButton(caja, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'es',
+        width: Math.min(320, caja.clientWidth || 280) });
+    }, function () {
+      if (!pantalla) return;
+      caja.innerHTML = '<button type="button" class="boton lleno" id="pwaReintentar">Reintentar</button>';
+      caja.querySelector('#pwaReintentar').addEventListener('click', function () {
+        caja.innerHTML = '<span class="girador-boton" aria-hidden="true"></span>';
+        quitarErrores();
+        pintarBotonGoogle();
+      });
+      mostrarError('', SIN_CONEXION);
+    });
   }
 
-  function entrar() {
-    const boton = pantalla.querySelector('#pwaEntrar');
-    if (boton.disabled) return;
+  let entrando = false;
+
+  /** Google ha devuelto la cuenta (idToken): se manda al servidor, que abre la sesión. */
+  function entrar(idToken) {
+    if (entrando || !pantalla || !idToken) return;
     quitarErrores();
     const conDireccion = !!pantalla.querySelector('#pwaUrl');
-    const url = conDireccion ? valorDe('pwaUrl').trim() : urlServidor();
-    const usuario = valorDe('pwaUsuario').trim().toLowerCase();
-    const contrasena = valorDe('pwaContrasena');
+    const url = conDireccion ? pantalla.querySelector('#pwaUrl').value.trim() : urlServidor();
     if (conDireccion && !URL_VALIDA.test(url)) return mostrarError('pwaUrl', 'Pega la dirección completa: empieza por https://script.google.com/ y acaba en /exec.');
-    if (!usuario) return mostrarError('pwaUsuario', 'Escribe tu usuario.');
-    if (!contrasena) return mostrarError('pwaContrasena', 'Escribe tu contraseña.');
-    const soltar = ocupar(boton, 'Entrando…');
-    enviar(url, 'entrar', [usuario, contrasena, aparato()], '').then(function (r) {
+    entrando = true;
+    const caja = pantalla.querySelector('#pwaGoogle');
+    caja.classList.add('ocupado');
+    ponerTexto('Entrando…', false);
+    const soltar = function () { entrando = false; caja.classList.remove('ocupado'); };
+    enviar(url, 'entrar', [idToken, aparato()], '').then(function (r) {
       if (!r.ok) {
         soltar();
-        return mostrarError(r.error === NO_RESPONDE && conDireccion ? 'pwaUrl' : 'pwaContrasena', r.error || NO_RESPONDE);
+        if (r.codigo === CODIGO_SIN_ACCESO) { ponerTexto(r.error, true); return; }
+        ponerTexto(TEXTO_ENTRADA, false);
+        return mostrarError(r.error === NO_RESPONDE && conDireccion ? 'pwaUrl' : '', r.error || NO_RESPONDE);
       }
       if (conDireccion && !urlPublicada()) guardar(CLAVE_SERVIDOR, url);
-      if (!guardar(CLAVE_SESION, { token: r.data.token, usuario: usuario, nombre: r.data.nombre })) {
+      if (!guardar(CLAVE_SESION, { token: r.data.token, email: r.data.email, nombre: r.data.nombre })) {
         soltar();
-        return mostrarError('pwaContrasena', 'Este navegador no deja guardar datos. Sal del modo incógnito o revisa los permisos del sitio.');
+        ponerTexto(TEXTO_ENTRADA, false);
+        return mostrarError('', 'Este navegador no deja guardar datos. Sal del modo incógnito o revisa los permisos del sitio.');
       }
-      if (r.data.debeCambiar) { abrirCambio(true, contrasena); return; }
       window.location.reload();
     }, function () {
       soltar();
-      mostrarError(conDireccion ? 'pwaUrl' : 'pwaContrasena', navigator.onLine === false ? SIN_CONEXION
-        : conDireccion ? 'No se ha podido conectar con esa dirección. Comprueba que está bien copiada y que la implementación permite «Cualquier usuario, incluso anónimo».'
-          : SIN_CONEXION);
+      ponerTexto(TEXTO_ENTRADA, false);
+      mostrarError(conDireccion ? 'pwaUrl' : '', navigator.onLine === false || !conDireccion ? SIN_CONEXION
+        : 'No se ha podido conectar con esa dirección. Comprueba que está bien copiada y que la implementación permite «Cualquier usuario, incluso anónimo».');
     });
   }
 
-  let alCambiar = null;   // { resolver, rechazar } de cambiarContrasena (desde Gestión › Tu cuenta)
-
-  /**
-   * Pantalla de cambio de contraseña. obligatoria: tras una contraseña temporal (sin «Cancelar»; al terminar, recarga).
-   * actual: la temporal, si se acaba de escribir al entrar (así no se pide otra vez).
-   */
-  function abrirCambio(obligatoria, actual) {
-    if (pantalla && pantalla.getAttribute('data-tipo') === 'cambio') return;
-    const s = leerSesion() || {};
-    crearPantalla(
-      '<h1 id="pwaTitulo">' + (obligatoria ? 'Pon una contraseña tuya' : 'Cambiar mi contraseña') + '</h1>' +
-      '<p class="ayuda">' + (obligatoria ? 'Has entrado con una contraseña temporal. Elige una que recuerdes, de al menos '
-        : 'La contraseña nueva tiene que tener al menos ') +
-        MIN_CONTRASENA + ' caracteres (vale un número de 4 cifras). Se cerrará la sesión en tus otros aparatos.</p>' +
-      '<input type="text" name="username" autocomplete="username" value="' + escapar(s.usuario || '') + '" hidden>' +
-      (actual ? '' : campo('pwaActual', obligatoria ? 'Contraseña temporal' : 'Contraseña actual', 'type="password" autocomplete="current-password" enterkeyhint="next"', '')) +
-      campo('pwaNueva', 'Contraseña nueva', 'type="password" autocomplete="new-password" enterkeyhint="next"', '') +
-      campo('pwaRepetir', 'Repite la contraseña nueva', 'type="password" autocomplete="new-password" enterkeyhint="go"', '') +
-      '<label class="check"><input type="checkbox" id="pwaMostrar"> Mostrar las contraseñas</label>' +
-      '<div class="botones">' + (obligatoria ? '<button type="button" class="boton" id="pwaSalir">Salir</button>'
-        : '<button type="button" class="boton" id="pwaCancelar">Cancelar</button>') +
-      '<button type="submit" class="boton lleno" id="pwaGuardar">Guardar</button></div>');
-    pantalla.setAttribute('data-tipo', 'cambio');
-    pantalla.querySelector('#pwaMostrar').addEventListener('change', function () {
-      const tipo = this.checked ? 'text' : 'password';
-      pantalla.querySelectorAll('input[type="password"], input[data-contrasena]').forEach(function (i) {
-        i.setAttribute('data-contrasena', '1');
-        i.type = tipo;
-      });
-    });
-    const salirBoton = pantalla.querySelector('#pwaSalir');
-    if (salirBoton) salirBoton.addEventListener('click', salir);
-    const cancelar = pantalla.querySelector('#pwaCancelar');
-    if (cancelar) cancelar.addEventListener('click', function () {
-      cerrarPantalla();
-      if (alCambiar) { alCambiar.rechazar(null); alCambiar = null; }
-    });
-    pantalla.querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); guardarCambio(obligatoria, actual); });
-    pantalla.querySelector(actual ? '#pwaNueva' : '#pwaActual').focus();
-  }
-
-  function guardarCambio(obligatoria, actualDada) {
-    const boton = pantalla.querySelector('#pwaGuardar');
-    if (boton.disabled) return;
-    quitarErrores();
-    const actual = actualDada || valorDe('pwaActual');
-    const nueva = valorDe('pwaNueva');
-    if (!actualDada && !actual) return mostrarError('pwaActual', 'Escribe la contraseña que tienes ahora.');
-    if (nueva.length < MIN_CONTRASENA) return mostrarError('pwaNueva', 'Tiene que tener al menos ' + MIN_CONTRASENA + ' caracteres.');
-    if (nueva === actual) return mostrarError('pwaNueva', 'Tiene que ser distinta de la que tienes.');
-    if (valorDe('pwaRepetir') !== nueva) return mostrarError('pwaRepetir', 'No coincide con la contraseña nueva.');
-    const soltar = ocupar(boton, 'Guardando…');
-    accionSesion('cambiarContrasena', [actual, nueva]).then(function (d) {
-      if (obligatoria) { window.location.reload(); return; }
-      cerrarPantalla();
-      if (alCambiar) { alCambiar.resolver(d); alCambiar = null; }
-    }, function (e) {
-      soltar();
-      if (e.codigo === CODIGO_SESION) { guardar(CLAVE_SESION, null); abrirEntrada(e.message); return; }
-      mostrarError(!actualDada && /actual/.test(e.message) ? 'pwaActual' : 'pwaNueva', e.message);
-    });
-  }
-
-  /** Desde Gestión › Tu cuenta: abre la pantalla de cambio. Se resuelve al guardar y se rechaza (con null) al cancelar. */
-  function cambiarContrasena() {
-    return new Promise(function (resolver, rechazar) {
-      alCambiar = { resolver: resolver, rechazar: rechazar };
-      abrirCambio(false, '');
-    });
-  }
-
-  /**
-   * Botón atrás con la pantalla de cambiar la contraseña abierta desde Tu cuenta: la cierra como «Cancelar».
-   * Devuelve si la ha cerrado (la de entrada y la de cambio obligatorio no se cierran).
-   */
-  function cerrarCambio() {
-    const cancelar = pantalla && pantalla.querySelector('#pwaCancelar');
-    if (!cancelar) return false;
-    cancelar.click();
-    return true;
-  }
-
-  /** Quién tiene la sesión en este aparato: { usuario, nombre }. */
+  /** Quién tiene la sesión en este aparato: { email, nombre }. */
   function cuenta() {
     const s = leerSesion();
-    return s ? { usuario: s.usuario, nombre: s.nombre } : null;
+    return s ? { email: s.email, nombre: s.nombre } : null;
   }
 
   window.PWA = {
@@ -390,8 +335,6 @@
     historia: historia,
     salir: salir,
     verComo: verComo,
-    cambiarContrasena: cambiarContrasena,
-    cerrarCambio: cerrarCambio,
     cuenta: cuenta,
     urlServidor: urlServidor
   };

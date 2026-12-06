@@ -628,25 +628,24 @@ function guardarLista_(monitora, lista, valores) {
   });
 }
 
-// ---------- Monitoras y sus cuentas de la app (6-nov-2026; usuario y contraseña desde el 9-nov-2026) ----------
-// La monitora se identifica por su correo (solo como identificador: no hace falta que use Google; está en
-// Grupos.monitoras) y entra en la app instalable con su usuario y contraseña (Auth.gs). La contraseña nunca sale
-// del servidor salvo la temporal, que se enseña una vez.
+// ---------- Monitoras y su acceso a la app (6-nov-2026; con la cuenta de Google desde el 6-dic-2026) ----------
+// La monitora se identifica por su correo de Google (está en Grupos.monitoras) y entra en la app instalable con esa
+// cuenta (Auth.gs). Quien intenta entrar sin acceso queda apuntada como solicitud (activa = NO, solicitada = fecha).
 
 /**
- * Monitoras para Gestión y Configuración, sin la contraseña: { email, nombre, usuario, rol, activa, tieneContrasena,
- * debeCambiar, bloqueada, ultimoAcceso, grupos, sesiones: [{ aparato, creada, ultimo_uso, actual }] }.
+ * Monitoras para Gestión y Configuración: { email, nombre, rol, activa, solicitada, ultimoAcceso, propietaria
+ * (administradora fija: siempre admin y activa), grupos, sesiones: [{ aparato, creada, ultimo_uso, actual }] }.
  */
 function monitorasParaCliente_() {
   const grupos = leerTabla_(HOJAS.GRUPOS).filter(function (g) { return g.grupo_id && g.activo !== NO; });
   const accesos = existeHoja_(HOJAS.ACCESOS) ? leerTabla_(HOJAS.ACCESOS) : [];
   return leerTabla_(HOJAS.MONITORAS).filter(function (m) { return m.email; }).map(function (m) {
     const email = String(m.email).toLowerCase();
+    const fija = esAdminFijo_(email);
     return {
-      email: email, nombre: m.nombre || '', usuario: m.usuario || '', rol: m.rol === ROL.ADMIN ? ROL.ADMIN : ROL.MONITORA,
-      activa: m.activa === SI, tieneContrasena: tieneContrasena_(m), debeCambiar: m.debe_cambiar === SI,
-      bloqueada: Number(m.bloqueada_hasta) > Date.now(), ultimoAcceso: m.ultimo_acceso || '',
-      propietaria: email === correoPropietario_(),
+      email: email, nombre: m.nombre || '', rol: m.rol === ROL.ADMIN || fija ? ROL.ADMIN : ROL.MONITORA,
+      activa: m.activa === SI || fija, solicitada: m.activa === SI ? '' : m.solicitada || '', ultimoAcceso: m.ultimo_acceso || '',
+      propietaria: fija,
       grupos: grupos.filter(function (g) { return correosDeGrupo_(g).indexOf(email) >= 0; }).length,
       sesiones: sesionesDe_(email, accesos)
     };
@@ -654,71 +653,44 @@ function monitorasParaCliente_() {
 }
 
 /**
- * Crea o modifica una monitora. datos: { email, nombre, usuario, rol, activa }.
- * El correo es su identificador (está en Grupos.monitoras): no se cambia después. El usuario es único.
- * Desactivarla cierra sus sesiones en todos los aparatos.
+ * Crea o modifica una monitora. datos: { email, nombre, rol, activa }.
+ * El correo es su identificador (está en Grupos.monitoras): no se cambia después.
+ * Desactivarla cierra sus sesiones en todos los aparatos. Al darle acceso (crearla activa, o pasar de desactivada a
+ * activa) le llega un correo; devuelve { email, sesionesCerradas, avisada }.
  */
 function guardarMonitora_(monitora, datos, nuevo) {
   comprobarAdmin_(monitora);
   datos = datos || {};
   const email = String(datos.email || '').trim().toLowerCase();
   const nombre = String(datos.nombre || '').replace(/\s+/g, ' ').trim();
-  const usuario = usuarioNormal_(datos.usuario);
   if (!/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(email)) throw errorApp_('Escribe un correo como nombre@gmail.com.');
   if (!nombre) throw errorApp_('Escribe el nombre de la monitora.');
-  if (!PATRON_USUARIO.test(usuario)) {
-    throw errorApp_('El usuario tiene que tener de 3 a 30 letras sin tildes, números, puntos o guiones, sin espacios (ej.: lucia).');
-  }
   const rol = datos.rol === ROL.ADMIN ? ROL.ADMIN : ROL.MONITORA;
   const activa = datos.activa === false ? NO : SI;
-  if (email === correoPropietario_() && (rol !== ROL.ADMIN || activa === NO)) {
-    throw errorApp_('Es la cuenta propietaria de la aplicación: siempre es administración y está activa.');
+  if (esAdminFijo_(email) && (rol !== ROL.ADMIN || activa === NO)) {
+    throw errorApp_('Es una cuenta de administración fija: siempre es administración y está activa.');
   }
-  return conBloqueo_(function () {
+  const r = conBloqueo_(function () {
     completarCabeceras_(hoja_(HOJAS.MONITORAS), HOJAS.MONITORAS);
-    const filas = leerTabla_(HOJAS.MONITORAS);
-    const existente = filas.find(function (m) { return String(m.email).toLowerCase() === email; });
-    const otraConUsuario = filaPorUsuario_(filas, usuario);
-    if (otraConUsuario && otraConUsuario !== existente) throw errorApp_('El usuario «' + usuario + '» ya lo tiene ' + (otraConUsuario.nombre || otraConUsuario.email) + '.');
+    const existente = leerTabla_(HOJAS.MONITORAS).find(function (m) { return String(m.email).toLowerCase() === email; });
     let cerradas = 0;
+    let darAcceso = false;
     if (nuevo) {
       if (existente) throw errorApp_('Ya hay una monitora con el correo ' + email + '.');
-      anadirFilas_(HOJAS.MONITORAS, [{ email: email, nombre: nombre, usuario: usuario, rol: rol, activa: activa, clave_hash: '' }]);
+      anadirFilas_(HOJAS.MONITORAS, [{ email: email, nombre: nombre, rol: rol, activa: activa, solicitada: '' }]);
+      darAcceso = activa === SI;
     } else {
       if (!existente) throw errorApp_('No se encuentra la monitora. Vuelve a abrir la pantalla.');
-      Object.assign(existente, { nombre: nombre, usuario: usuario, rol: rol, activa: activa });
+      darAcceso = activa === SI && existente.activa !== SI;
+      Object.assign(existente, { nombre: nombre, rol: rol, activa: activa });
+      if (activa === SI) existente.solicitada = '';
       actualizarFilas_(HOJAS.MONITORAS, [existente]);
       if (activa === NO) cerradas = cerrarSesiones_(email, '');
     }
-    return { email: email, sesionesCerradas: cerradas };
+    return { email: email, sesionesCerradas: cerradas, darAcceso: darAcceso };
   });
-}
-
-/**
- * Contraseña temporal nueva para una monitora (la anterior deja de valer y se cierran sus sesiones; la de quien
- * lo hace, si es para sí misma, sigue abierta). Al entrar con ella tendrá que poner una suya.
- * Devuelve { email, usuario, contrasena, url, urlApp }: es la única vez que se ve la contraseña.
- */
-function nuevaContrasenaMonitora_(monitora, email) {
-  comprobarAdmin_(monitora);
-  const correo = String(email || '').trim().toLowerCase();
-  return conBloqueo_(function () {
-    completarCabeceras_(hoja_(HOJAS.MONITORAS), HOJAS.MONITORAS);
-    const fila = leerTabla_(HOJAS.MONITORAS).find(function (m) { return String(m.email).toLowerCase() === correo; });
-    if (!fila) throw errorApp_('No se encuentra la monitora. Vuelve a abrir la pantalla.');
-    if (fila.activa !== SI) throw errorApp_('La monitora está desactivada. Actívala antes de darle una contraseña.');
-    if (!fila.usuario) throw errorApp_('Ponle antes un nombre de usuario y guarda.');
-    const contrasena = contrasenaTemporal_();
-    ponerContrasena_(fila, contrasena);
-    fila.debe_cambiar = SI;
-    actualizarFilas_(HOJAS.MONITORAS, [fila]);
-    cerrarSesiones_(correo, sesionEnCurso_ ? sesionEnCurso_.huella : '');
-    // Para el enlace de la app (Cliente.html, enlaceApp): la PWA usa su propia dirección del servidor; desde la web
-    // app, esta (la de la implementación con la que se ha abierto) y la de la PWA.
-    let url = '';
-    try { url = ScriptApp.getService().getUrl() || ''; } catch (e) { url = ''; }
-    return { email: correo, usuario: fila.usuario, contrasena: contrasena, url: url, urlApp: URL_PWA };
-  });
+  const avisada = r.darAcceso && !esAdminFijo_(email) ? avisarAccesoDado_(email, nombre) : false;
+  return { email: email, sesionesCerradas: r.sesionesCerradas, avisada: avisada };
 }
 
 /** Cierra las sesiones de una monitora en todos sus aparatos (salvo la de quien lo hace). Devuelve { cerradas }. */

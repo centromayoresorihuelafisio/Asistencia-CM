@@ -1,9 +1,9 @@
 // Simulación del servidor para la app instalable (PWA, 6-nov-2026). La carga `node pwa/build.js --sim`, después de
 // mock.js, los .gs y datos.js. Hace que fetch a script.google.com llame a doPost (Main.gs) en el propio navegador,
 // como haría Google, y quita google.script para que la app use el camino de la PWA (pwa/api.js).
-// Cuentas de prueba (9-nov-2026): «carmen» y «lucia», las dos con la contraseña «prueba»; con ?temporal=lucia
-// (o carmen), esa cuenta tiene la contraseña temporal «123456» y tendrá que cambiarla al entrar.
-// En la consola: SIM.offline = true, SIM.peticiones (cuerpos enviados, sin token ni contraseñas).
+// Entrada con Google (6-dic-2026): hace de Google Identity Services (window.google.accounts.id) con un botón por
+// cuenta de prueba (las de la hoja Monitoras y «Rosa», que no está) y de tokeninfo (UrlFetchApp).
+// En la consola: SIM.offline = true, SIM.peticiones (cuerpos enviados, sin token ni idToken), SIM.correos.
 (function () {
   window.SIM.peticiones = [];
   window.ContentService = {
@@ -18,7 +18,7 @@
   // La app se recarga al entrar, al salir y con «ver como», y la simulación perdería las hojas (están en memoria).
   // Monitoras y Accesos se guardan en sessionStorage de la pestaña tras cada petición y se recuperan al cargar.
   const GUARDADAS = [HOJAS.MONITORAS, HOJAS.ACCESOS];
-  const CLAVE_SIM = 'SIM|hojasPWA|' + window.SIM.escenario + '|' + (new URLSearchParams(location.search).get('temporal') || '');
+  const CLAVE_SIM = 'SIM|hojasPWA|' + window.SIM.escenario;
   function guardarHojas() {
     try {
       const o = {};
@@ -30,20 +30,45 @@
   try { recuperadas = JSON.parse(sessionStorage.getItem(CLAVE_SIM) || 'null'); } catch (e) { recuperadas = null; }
   window.SIM.olvidarHojas = function () { sessionStorage.removeItem(CLAVE_SIM); };
 
-  // Usuario y contraseña para cada monitora de datos.js
-  const temporal = new URLSearchParams(location.search).get('temporal') || '';
   if (recuperadas) {
     GUARDADAS.forEach(function (n) { const h = window.SIM.libro.getSheetByName(n); if (h && recuperadas[n]) h.datos = recuperadas[n]; });
     invalidarTodo_();
-  } else if (existeHoja_(HOJAS.MONITORAS)) {
-    const filas = leerTabla_(HOJAS.MONITORAS);
-    filas.forEach(function (f) {
-      f.usuario = String(f.nombre).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-      ponerContrasena_(f, f.usuario === temporal ? '123456' : 'prueba');
-      f.debe_cambiar = f.usuario === temporal ? SI : NO;
-    });
-    actualizarFilas_(HOJAS.MONITORAS, filas);
   }
+
+  // tokeninfo de Google: el idToken de la simulación es «sim|correo|nombre»
+  const fetchUrl = window.UrlFetchApp.fetch;
+  window.UrlFetchApp.fetch = function (url, op) {
+    const m = String(url).match(/^https:\/\/oauth2\.googleapis\.com\/tokeninfo\?id_token=(.*)$/);
+    if (!m) return fetchUrl(url, op);
+    const partes = decodeURIComponent(m[1]).split('|');
+    const ok = partes[0] === 'sim';
+    return {
+      getResponseCode: function () { return ok ? 200 : 400; },
+      getContentText: function () {
+        return JSON.stringify(ok ? { aud: GOOGLE_CLIENT_ID, iss: 'https://accounts.google.com', email: partes[1], email_verified: 'true', name: partes[2] } : { error: 'invalid_token' });
+      }
+    };
+  };
+
+  // Google Identity Services: un botón por cuenta de prueba
+  function cuentasDePrueba() {
+    const filas = existeHoja_(HOJAS.MONITORAS) ? leerTabla_(HOJAS.MONITORAS) : [];
+    const lista = filas.filter(function (f) { return f.email; }).map(function (f) { return { email: String(f.email), nombre: f.nombre || '' }; });
+    if (!lista.some(function (c) { return c.email === 'rosa@ejemplo.test'; })) lista.push({ email: 'rosa@ejemplo.test', nombre: 'Rosa' });
+    return lista;
+  }
+  let alEntrar = null;
+  const googleSim = { accounts: { id: {
+    initialize: function (o) { alEntrar = o.callback; },
+    renderButton: function (caja) {
+      caja.innerHTML = '<div style="display:flex;flex-direction:column;gap:8px;width:100%">' + cuentasDePrueba().map(function (c) {
+        return '<button type="button" class="boton" data-sim-cuenta="' + c.email + '|' + c.nombre + '">Google (simulado): ' + c.email + '</button>';
+      }).join('') + '</div>';
+      caja.querySelectorAll('[data-sim-cuenta]').forEach(function (b) {
+        b.addEventListener('click', function () { if (alEntrar) alEntrar({ credential: 'sim|' + b.getAttribute('data-sim-cuenta') }); });
+      });
+    }
+  } } };
 
   const fetchReal = window.fetch.bind(window);
   window.fetch = function (url, op) {
@@ -58,7 +83,7 @@
         try {
           const c = JSON.parse(op.body);
           delete c.token;
-          if (c.action === 'entrar' || c.action === 'cambiarContrasena') c.args = ['…'];
+          if (c.action === 'entrar') c.args = ['…'];
           window.SIM.peticiones.push(c);
         } catch (e) { /* se ignora */ }
         if (!/\/exec$/.test(String(url))) {   // dirección equivocada: Google devuelve una página
@@ -72,5 +97,5 @@
     });
   };
 
-  delete window.google;   // la PWA no tiene google.script.run ni google.script.history
+  window.google = googleSim;   // la PWA no tiene google.script.run ni google.script.history; sí el botón de Google
 })();

@@ -37,10 +37,25 @@ const cabeza = [
 ].join('\n    ');
 
 let codigoAntes = '';
+// ID de cliente OAuth de Google (6-dic-2026): GOOGLE_CLIENT_ID de Config.gs, el mismo con el que el servidor comprueba
+// la cuenta. En la simulación, uno de prueba (sim/pwa-mock.js hace de Google).
+const ID_GOOGLE_SIM = 'simulacion.apps.googleusercontent.com';
+const configGs = leer(p.join(RAIZ, 'Config.gs'));
+const lineaIdGoogle = (configGs.match(/^const GOOGLE_CLIENT_ID = '([^']*)';$/m) || [])[0];
+if (!lineaIdGoogle) throw new Error("No se encuentra «const GOOGLE_CLIENT_ID = '…';» en Config.gs.");
+const idGoogle = conSim ? ID_GOOGLE_SIM : lineaIdGoogle.match(/'([^']*)'/)[1];
+if (!/\.apps\.googleusercontent\.com$/.test(idGoogle)) {
+  throw new Error('Falta GOOGLE_CLIENT_ID en Config.gs (el ID de cliente OAuth de Google Cloud, acaba en .apps.googleusercontent.com).');
+}
+
 if (conSim) {
   // La simulación de hojas y del servidor: el código real de los .gs, en el navegador
   const gs = ['Config', 'Repo', 'Auth', 'Servicio', 'Api', 'Admin', 'Informes', 'Importar', 'Setup', 'Main']
-    .map(function (n) { return script(leer(p.join(RAIZ, n + '.gs'))); }).join('\n');
+    .map(function (n) {
+      const codigo = n === 'Config' ? configGs.replace(lineaIdGoogle, () => "const GOOGLE_CLIENT_ID = '" + ID_GOOGLE_SIM + "';")
+        : leer(p.join(RAIZ, n + '.gs'));
+      return script(codigo);
+    }).join('\n');
   codigoAntes = '<script src="../mock.js"></script>\n' + gs + '\n<script src="../datos.js"></script>\n' +
     '<script src="../pwa-mock.js"></script>\n';
 }
@@ -57,8 +72,10 @@ if (urlServidor && !/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w
 }
 const apiJs = leer(p.join(PWA, 'api.js'));
 if (apiJs.split("'__URL_SERVIDOR__'").length !== 2) throw new Error("Falta '__URL_SERVIDOR__' en pwa/api.js.");
+if (apiJs.split("'__GOOGLE_CLIENT_ID__'").length !== 2) throw new Error("Falta '__GOOGLE_CLIENT_ID__' en pwa/api.js.");
 pagina = reemplazarUnaVez(pagina, "<?!= include('Cliente'); ?>",
-  codigoAntes + script(apiJs.replace("'__URL_SERVIDOR__'", () => JSON.stringify(urlServidor))) + '\n' + leer(p.join(RAIZ, 'Cliente.html')));
+  codigoAntes + script(apiJs.replace("'__URL_SERVIDOR__'", () => JSON.stringify(urlServidor))
+    .replace("'__GOOGLE_CLIENT_ID__'", () => JSON.stringify(idGoogle))) + '\n' + leer(p.join(RAIZ, 'Cliente.html')));
 if (pagina.indexOf('<?') >= 0) throw new Error('Queda alguna etiqueta de plantilla de Apps Script (<? … ?>) en la página.');
 
 // ---------- Iconos ----------
@@ -89,6 +106,7 @@ fs.mkdirSync(p.join(SALIDA, 'iconos'), { recursive: true });
 fs.writeFileSync(p.join(SALIDA, 'index.html'), pagina);
 fs.writeFileSync(p.join(SALIDA, 'manifest.json'), manifiesto);
 fs.writeFileSync(p.join(SALIDA, 'sw.js'), sw);
+fs.copyFileSync(p.join(PWA, 'privacidad.html'), p.join(SALIDA, 'privacidad.html'));   // política de privacidad (pantalla de Google)
 ARCHIVOS_ICONOS.forEach(function (n, i) { fs.writeFileSync(p.join(SALIDA, 'iconos', n), iconos[i]); });
 fs.writeFileSync(p.join(SALIDA, '.nojekyll'), '');   // GitHub Pages: servir tal cual
 

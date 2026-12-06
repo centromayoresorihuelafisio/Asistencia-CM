@@ -4,7 +4,7 @@
   /* Que el navegador no haga su propio «tirar para recargar» ni rebote: Inicio tiene el suyo */
   html, body { overscroll-behavior-y: contain; }
 
-  /* Pantallas de entrada y de cambio de contraseña (pwa/api.js) */
+  /* Pantalla de entrada con Google (pwa/api.js) */
   .pwa-conexion {
     position: fixed;
     inset: 0;
@@ -30,8 +30,19 @@
   .pwa-conexion .botones { margin-top: 8px; }
   .pwa-conexion .botones .boton { flex: 1; }
   body.pwa-sin-scroll { overflow: hidden; }
-  .pwa-conexion .check { margin: -4px 0 16px; }
-  /* «Cambiar la dirección de la aplicación»: enlace discreto bajo «Entrar» */
+  /* Botón de Google (lo dibuja Google en un marco) centrado; mientras se entra, apagado */
+  .pwa-google { display: flex; flex-direction: column; align-items: center; margin-top: 8px; }
+  .pwa-google-boton { display: flex; justify-content: center; align-items: center; width: 100%; min-height: 48px; }
+  .pwa-google-boton.ocupado { opacity: .5; pointer-events: none; }
+  .pwa-google .error-campo { text-align: center; }
+  /* Aviso en lugar de la explicación: sesión cerrada o correo sin acceso */
+  .pwa-conexion .ayuda.pwa-aviso {
+    padding: 12px 16px;
+    border-radius: var(--md-shape-md);
+    background: var(--md-surface-variant);
+    color: var(--md-on-surface);
+  }
+  /* «Cambiar la dirección de la aplicación»: enlace discreto bajo el botón de Google */
   .pwa-conexion .boton-texto {
     display: block;
     width: 100%;

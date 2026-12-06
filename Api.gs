@@ -7,7 +7,7 @@
 function responder_(fn) {
   const monitora = identificarMonitora_();
   if (!monitora) {
-    return { ok: false, error: 'No tienes acceso a esta aplicación. Úsala desde la app instalada con tu usuario y contraseña o pide acceso a la persona administradora.' };
+    return { ok: false, error: 'No tienes acceso a esta aplicación. Úsala desde la app instalada con tu cuenta de Google.' };
   }
   return sinIdentificar_(function () { return fn(monitora); });
 }
@@ -17,7 +17,7 @@ function sinIdentificar_(fn) {
   try {
     return { ok: true, data: fn() };
   } catch (e) {
-    if (e && e.paraUsuario) return { ok: false, error: e.message };
+    if (e && e.paraUsuario) return e.codigo ? { ok: false, error: e.message, codigo: e.codigo } : { ok: false, error: e.message };
     console.error(e && e.stack ? e.stack : String(e));
     return { ok: false, error: 'Ha ocurrido un error inesperado. Inténtalo de nuevo y, si se repite, avisa a la persona administradora.' };
   }
@@ -166,21 +166,17 @@ function api_importarExcel(libro, decisiones) {
   return responder_(function (m) { return importarExcel_(m, libro, decisiones); });
 }
 
-// Monitoras y sus cuentas de la app (6-nov-2026; usuario y contraseña desde el 9-nov-2026)
+// Monitoras y su acceso a la app (6-nov-2026; con la cuenta de Google desde el 6-dic-2026)
 
 function api_guardarMonitora(datos, nuevo) {
   return responder_(function (m) { return guardarMonitora_(m, datos, !!nuevo); });
-}
-
-function api_nuevaContrasenaMonitora(email) {
-  return responder_(function (m) { return nuevaContrasenaMonitora_(m, email); });
 }
 
 function api_cerrarSesionesMonitora(email) {
   return responder_(function (m) { return cerrarSesionesMonitora_(m, email); });
 }
 
-// ---------- App instalable (PWA, 6-nov-2026; usuario y contraseña desde el 9-nov-2026) ----------
+// ---------- App instalable (PWA, 6-nov-2026; con la cuenta de Google desde el 6-dic-2026) ----------
 // doPost (Main.gs) recibe { action, args, token }: action es el nombre de la función sin «api_» y args, sus
 // argumentos en el mismo orden. Solo se puede llamar a las funciones de esta lista, y solo con una sesión abierta.
 
@@ -195,17 +191,16 @@ function accionesPWA_() {
     usuariosGestion: api_usuariosGestion, usuario: api_usuario, guardarUsuario: api_guardarUsuario, usuariosEnBloque: api_usuariosEnBloque,
     guardarDiaEspecial: api_guardarDiaEspecial, borrarDiaEspecial: api_borrarDiaEspecial,
     guardarEstado: api_guardarEstado, guardarConfig: api_guardarConfig, guardarLista: api_guardarLista,
-    guardarMonitora: api_guardarMonitora, nuevaContrasenaMonitora: api_nuevaContrasenaMonitora,
-    cerrarSesionesMonitora: api_cerrarSesionesMonitora,
+    guardarMonitora: api_guardarMonitora, cerrarSesionesMonitora: api_cerrarSesionesMonitora,
     guardarCeldas: api_guardarCeldas, analizarImportacion: api_analizarImportacion, importarExcel: api_importarExcel
   };
 }
 
 /**
  * Atiende una petición de la PWA (el cuerpo del POST, en JSON). Devuelve { ok, data } o { ok: false, error[, codigo] }.
- * - «entrar» (usuario, contraseña, aparato) no lleva token: abre la sesión y devuelve { token, nombre, debeCambiar }.
+ * - «entrar» (idToken de Google, aparato) no lleva token: abre la sesión y devuelve { token, email, nombre }; a un
+ *   correo sin acceso le responde codigo 'sin_acceso' (y se avisa a la administración, Auth.gs).
  * - El resto necesita el token de una sesión abierta (si no, codigo 'sesion'). «salir» la cierra.
- * - Con una contraseña temporal solo se puede «cambiarContrasena» (actual, nueva); lo demás responde codigo 'cambiar'.
  * - «verComo» (email o vacío), solo admin: las peticiones siguientes se atienden como esa monitora.
  */
 function atenderPWA_(cuerpo) {
@@ -214,15 +209,11 @@ function atenderPWA_(cuerpo) {
   if (!peticion || typeof peticion !== 'object') return { ok: false, error: 'Petición no válida.' };
   const accion = String(peticion.action || '');
   const args = Array.isArray(peticion.args) ? peticion.args : [];
-  if (accion === 'entrar') return sinIdentificar_(function () { return entrarPWA_(args[0], args[1], args[2]); });
+  if (accion === 'entrar') return sinIdentificar_(function () { return entrarPWA_(args[0], args[1]); });
   const estado = comprobarSesionPWA_(peticion.token);
   if (accion === 'salir') return sinIdentificar_(salirPWA_);
   if (estado === 'mal') {
-    return { ok: false, codigo: CODIGO_SESION_PWA, error: 'La sesión se ha cerrado. Vuelve a entrar con tu usuario y tu contraseña.' };
-  }
-  if (accion === 'cambiarContrasena') return sinIdentificar_(function () { return cambiarContrasenaPWA_(args[0], args[1]); });
-  if (estado === 'cambiar') {
-    return { ok: false, codigo: CODIGO_CAMBIAR_PWA, error: 'Antes de seguir, cambia la contraseña temporal por una tuya.' };
+    return { ok: false, codigo: CODIGO_SESION_PWA, error: 'La sesión se ha cerrado. Vuelve a entrar con tu cuenta de Google.' };
   }
   if (accion === 'verComo') return sinIdentificar_(function () { return verComoPWA_(args[0]); });
   const acciones = accionesPWA_();

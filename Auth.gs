@@ -2,11 +2,14 @@
  * Auth.gs — Identifica a la monitora y calcula sus permisos.
  * Todo el sistema de identificación está aquí: cambiarlo no debe afectar al resto.
  *
- * Modo actual (9-nov-2026): una sola hoja para todas y una cuenta por monitora, como en la app de fisio.
- * - En la app instalable (PWA) cada monitora entra con su usuario y contraseña (hoja Monitoras: usuario, y la
- *   contraseña con sal e iteraciones en clave_hash). Al entrar se abre una sesión en ese aparato (hoja Accesos, solo
- *   la huella del token) que dura hasta que se cierra: «Cerrar sesión», cambio de contraseña, monitora desactivada o
- *   «Cerrar sus sesiones» en Ajustes › Monitoras. La PWA manda el token en cada petición (atenderPWA_ en Api.gs).
+ * Modo actual (6-dic-2026): una sola hoja para todas y entrada con la cuenta de Google.
+ * - En la app instalable (PWA) cada monitora entra con su cuenta de Google. El servidor comprueba el idToken con
+ *   Google una sola vez, al entrar, y abre una sesión en ese aparato (hoja Accesos, solo la huella del token) que
+ *   dura hasta que se cierra: «Cerrar sesión», monitora desactivada o «Cerrar sus sesiones» en Ajustes › Monitoras.
+ *   La PWA manda el token en cada petición (atenderPWA_ en Api.gs).
+ * - Solo entra un correo de la hoja Monitoras con activa = SI. Uno que no está se apunta como solicitud y se avisa
+ *   por correo a CORREO_AVISOS; al darle acceso en Ajustes › Monitoras, le llega un correo.
+ * - Las administradoras fijas (ADMINS_FIJOS en Config.gs) y la propietaria son siempre admin y activas.
  * - «Ver como» (solo admin, en la PWA): la sesión guarda a qué monitora está mirando (Accesos.ver_como) y cada
  *   petición se atiende como esa monitora, con sus grupos y su rol. Lo que se guarda lleva en registrada_por el
  *   correo de la persona real (emailRegistro_).
@@ -40,16 +43,15 @@ function filaMonitora_(email) {
 function monitoraDeFila_(fila) {
   const email = String(fila.email).toLowerCase();
   return {
-    email: email, nombre: fila.nombre || email, usuario: fila.usuario || '',
-    rol: fila.rol === ROL.ADMIN ? ROL.ADMIN : ROL.MONITORA
+    email: email, nombre: fila.nombre || email,
+    rol: fila.rol === ROL.ADMIN || esAdminFijo_(email) ? ROL.ADMIN : ROL.MONITORA
   };
 }
 
-/** La propietaria es siempre admin, esté o no en la hoja Monitoras. */
-function monitoraPropietaria_() {
-  const email = correoPropietario_();
+/** Una administradora fija (o la propietaria) es siempre admin, esté o no en la hoja Monitoras. */
+function monitoraAdminFija_(email) {
   const fila = filaMonitora_(email);
-  return { email: email, nombre: fila && fila.nombre ? fila.nombre : email, usuario: fila ? fila.usuario || '' : '', rol: ROL.ADMIN };
+  return { email: email, nombre: fila && fila.nombre ? fila.nombre : email, rol: ROL.ADMIN };
 }
 
 /**
@@ -60,7 +62,7 @@ function identificarMonitora_() {
   if (monitoraDeSesion_) return monitoraDeSesion_;
   const email = correoActivo_();
   if (!email) return null;
-  if (email === correoPropietario_()) return monitoraPropietaria_();
+  if (esAdminFijo_(email)) return monitoraAdminFija_(email);
   const fila = filaMonitora_(email);
   return fila ? monitoraDeFila_(fila) : null;
 }
@@ -92,70 +94,69 @@ function comprobarAccesoGrupo_(monitora, grupo) {
   if (!puedeGrupo_(monitora, grupo)) throw errorApp_('No tienes acceso a este grupo.');
 }
 
-// ---------- Cuentas: usuario y contraseña (9-nov-2026) ----------
+// ---------- Cuentas de Google (6-dic-2026) ----------
 
-function usuarioNormal_(usuario) {
-  return String(usuario || '').trim().toLowerCase();
+/** Las administradoras fijas (ADMINS_FIJOS en Config.gs) y la propietaria: siempre admin y activas. */
+function esAdminFijo_(email) {
+  const e = String(email || '').trim().toLowerCase();
+  return !!e && (ADMINS_FIJOS.indexOf(e) >= 0 || e === correoPropietario_());
 }
 
 function ahoraTexto_() {
   return Utilities.formatDate(new Date(), ZONA_HORARIA, 'yyyy-MM-dd HH:mm');
 }
 
-/** Resumen de una contraseña (como en la app de fisio): «iteraciones$base64», para poder cambiar las iteraciones sin invalidar cuentas. */
-function resumenContrasena_(contrasena, sal, iteraciones) {
-  const salBytes = Utilities.newBlob(sal).getBytes();
-  let d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sal + ':' + contrasena, Utilities.Charset.UTF_8);
-  for (let i = 0; i < iteraciones; i++) {
-    d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salBytes.concat(d));
-  }
-  return iteraciones + '$' + Utilities.base64Encode(d);
-}
-
-/** ¿Tiene contraseña? Las huellas de las claves antiguas (6-nov-2026, sin «$» ni sal) ya no valen. */
-function tieneContrasena_(fila) {
-  return /^\d+\$/.test(String(fila.clave_hash || '')) && !!fila.sal;
-}
-
-function contrasenaCorrecta_(contrasena, fila) {
-  if (!tieneContrasena_(fila)) return false;
-  const iteraciones = Number(String(fila.clave_hash).split('$')[0]);
-  return resumenContrasena_(String(contrasena), fila.sal, iteraciones) === fila.clave_hash;
-}
-
-/** Pone una contraseña nueva en la fila (sal nueva), sin escribirla en la hoja. */
-function ponerContrasena_(fila, contrasena) {
-  fila.sal = Utilities.getUuid();
-  fila.clave_hash = resumenContrasena_(String(contrasena), fila.sal, CONTRASENA_ITERACIONES);
-  fila.intentos = 0;
-  fila.bloqueada_hasta = '';
-}
-
-function comprobarContrasenaNueva_(contrasena) {
-  const c = String(contrasena || '');
-  if (c.length < CONTRASENA_MIN) throw errorApp_('La contraseña tiene que tener al menos ' + CONTRASENA_MIN + ' caracteres.');
-  if (c.length > CONTRASENA_MAX) throw errorApp_('La contraseña es demasiado larga.');
-}
-
-/** Contraseña temporal de 6 cifras, sacada de un UUID al azar. */
-function contrasenaTemporal_() {
-  return ('000000' + (parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000)).slice(-6);
-}
-
-function filaPorUsuario_(filas, usuario) {
-  const u = usuarioNormal_(usuario);
-  return u ? filas.find(function (m) { return usuarioNormal_(m.usuario) === u; }) || null : null;
-}
-
-/** Aviso a la propietaria cuando una cuenta se bloquea por intentos fallidos. Si el correo falla, se sigue. */
-function avisarBloqueo_(fila) {
+/**
+ * Comprueba con Google el idToken que manda la PWA al entrar y devuelve { email, nombre }. Solo se llama al entrar
+ * (una vez por aparato): después vale el token de sesión propio, así no se gasta UrlFetch en cada petición.
+ */
+function verificarCuentaGoogle_(idToken) {
+  if (!GOOGLE_CLIENT_ID) throw errorApp_('Falta el ID de cliente de Google (GOOGLE_CLIENT_ID en Config.gs).');
+  if (!idToken) throw errorApp_('No ha llegado la cuenta de Google. Vuelve a probar.');
+  let r;
   try {
-    MailApp.sendEmail(correoPropietario_(), 'Asistencia talleres: cuenta bloqueada',
-      'La cuenta «' + fila.usuario + '» (' + (fila.nombre || fila.email) + ') ha fallado la contraseña ' + MAX_FALLOS +
-      ' veces seguidas y queda bloqueada ' + BLOQUEO_MIN + ' minutos.\n\nSi no ha sido ella, puede ser alguien probando ' +
-      'contraseñas: cámbiale la contraseña en Ajustes › Monitoras.');
+    r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken), { muteHttpExceptions: true });
   } catch (e) {
-    console.warn('No se ha podido enviar el aviso de bloqueo: ' + e);
+    throw errorApp_('No se ha podido comprobar la cuenta con Google. Inténtalo de nuevo.');
+  }
+  if (r.getResponseCode() !== 200) throw errorApp_('Google no ha aceptado la cuenta. Vuelve a probar.');
+  let d;
+  try { d = JSON.parse(r.getContentText()); } catch (e) { d = {}; }
+  if (d.aud !== GOOGLE_CLIENT_ID || ['accounts.google.com', 'https://accounts.google.com'].indexOf(d.iss) < 0) {
+    throw errorApp_('Esa cuenta de Google no es para esta aplicación.');
+  }
+  if (String(d.email_verified) !== 'true' || !d.email) throw errorApp_('Tu correo de Google no está verificado.');
+  return { email: String(d.email).trim().toLowerCase(), nombre: String(d.name || '').trim() };
+}
+
+/** Correo a CORREO_AVISOS: alguien sin acceso ha intentado entrar. Si el correo falla, se sigue. */
+function avisarSolicitud_(cuenta) {
+  try {
+    MailApp.sendEmail({
+      to: CORREO_AVISOS,
+      subject: 'Asistencia talleres: ' + (cuenta.nombre || cuenta.email) + ' pide acceso',
+      body: (cuenta.nombre ? cuenta.nombre + ' (' + cuenta.email + ')' : cuenta.email) + ' ha intentado entrar en la app de asistencia ' +
+        'y todavía no tiene acceso.\n\nPara dárselo: en la app, Ajustes › Monitoras › «Piden acceso», tócala, elige qué puede hacer ' +
+        'y pulsa «Dar acceso». Le llegará un correo.\n\n' + URL_PWA
+    });
+  } catch (e) {
+    console.warn('No se ha podido enviar el aviso de solicitud: ' + e);
+  }
+}
+
+/** Correo a una monitora a la que se acaba de dar acceso. Devuelve si se ha enviado. */
+function avisarAccesoDado_(email, nombre) {
+  try {
+    MailApp.sendEmail({
+      to: email,
+      subject: 'Ya tienes acceso a la app de asistencia',
+      body: 'Hola' + (nombre ? ', ' + nombre : '') + ':\n\nYa puedes usar la app de asistencia a los talleres. Ábrela en el móvil con Chrome ' +
+        'y entra con tu cuenta de Google (' + email + '):\n\n' + URL_PWA + '\n\nPara tenerla como una app más, en el menú ⋮ de Chrome elige «Instalar app».'
+    });
+    return true;
+  } catch (e) {
+    console.warn('No se ha podido enviar el aviso de acceso: ' + e);
+    return false;
   }
 }
 
@@ -254,8 +255,8 @@ function sesionesDe_(email, accesos) {
 
 /**
  * Comprueba el token de una petición de la PWA y, si vale, deja identificada a su monitora para esta petición
- * (o a la de «ver como», con los datos de la persona real en .real). Devuelve 'ok', 'cambiar' (tiene que cambiar la
- * contraseña temporal antes de seguir) o 'mal' (sin sesión, cerrada o monitora desactivada).
+ * (o a la de «ver como», con los datos de la persona real en .real). Devuelve 'ok' o 'mal' (sin sesión, cerrada o
+ * monitora desactivada).
  */
 function comprobarSesionPWA_(token) {
   monitoraDeSesion_ = null;
@@ -267,7 +268,6 @@ function comprobarSesionPWA_(token) {
   const real = monitoraDeFila_(fila);
   s.real = real;
   sesionEnCurso_ = s;
-  if (fila.debe_cambiar === SI) return 'cambiar';
   tocarSesion_(s);
   let efectiva = real;
   if (s.ver_como && real.rol === ROL.ADMIN && s.ver_como !== real.email) {
@@ -278,46 +278,47 @@ function comprobarSesionPWA_(token) {
   return 'ok';
 }
 
-// ---------- Acciones de la sesión (PWA): entrar, salir, cambiar la contraseña y «ver como» ----------
+// ---------- Acciones de la sesión (PWA): entrar, salir y «ver como» ----------
 // Las llama atenderPWA_ (Api.gs) antes de las api_* de siempre. Lanzan errorApp_ con el mensaje para la pantalla.
 
-/** Entrar con usuario y contraseña. Devuelve { token, nombre, debeCambiar }. */
-function entrarPWA_(usuario, contrasena, aparato) {
-  if (!usuarioNormal_(usuario) || !String(contrasena || '')) throw errorApp_('Escribe tu usuario y tu contraseña.');
+/**
+ * Entrar con la cuenta de Google (6-dic-2026). Devuelve { token, email, nombre }.
+ * - Una administradora fija entra siempre (si no está en Monitoras, se añade como admin).
+ * - Un correo que no está en Monitoras o está desactivado no entra: se apunta como solicitud (activa = NO,
+ *   solicitada = fecha) y, la primera vez, se avisa por correo a CORREO_AVISOS. Responde con codigo 'sin_acceso'.
+ */
+function entrarPWA_(idToken, aparato) {
+  const cuenta = verificarCuentaGoogle_(idToken);
   const r = conBloqueo_(function () {
     if (!existeHoja_(HOJAS.ACCESOS)) throw errorApp_('Falta la hoja «' + HOJAS.ACCESOS + '». Ejecuta «Configuración inicial» desde el menú de la hoja.');
     completarCabeceras_(hoja_(HOJAS.MONITORAS), HOJAS.MONITORAS);
-    const filas = leerTabla_(HOJAS.MONITORAS);
-    if (!filas.some(tieneContrasena_)) return { sinCuentas: true };
-    const fila = filaPorUsuario_(filas, usuario);
-    if (!fila || fila.activa !== SI || !tieneContrasena_(fila)) return { mal: true };
-    if (Number(fila.bloqueada_hasta) > Date.now()) return { bloqueada: true };
-    if (!contrasenaCorrecta_(contrasena, fila)) {
-      fila.intentos = (Number(fila.intentos) || 0) + 1;
-      let bloqueo = false;
-      if (fila.intentos >= MAX_FALLOS) {
-        fila.intentos = 0;
-        fila.bloqueada_hasta = String(Date.now() + BLOQUEO_MIN * 60000);
-        bloqueo = true;
-      }
+    let fila = leerTabla_(HOJAS.MONITORAS).find(function (m) { return String(m.email).toLowerCase() === cuenta.email; });
+    const fija = esAdminFijo_(cuenta.email);
+    if (!fila) {
+      fila = { email: cuenta.email, nombre: cuenta.nombre || cuenta.email, rol: fija ? ROL.ADMIN : ROL.MONITORA,
+        activa: fija ? SI : NO, solicitada: fija ? '' : ahoraTexto_(), ultimo_acceso: fija ? ahoraTexto_() : '' };
+      anadirFilas_(HOJAS.MONITORAS, [fila]);
+      if (!fija) return { solicitud: true, avisar: true };
+    } else if (fija) {
+      Object.assign(fila, { rol: ROL.ADMIN, activa: SI });
+    } else if (fila.activa !== SI) {
+      if (fila.solicitada) return { solicitud: true };
+      fila.solicitada = ahoraTexto_();
       actualizarFilas_(HOJAS.MONITORAS, [fila]);
-      return { mal: true, bloqueo: bloqueo ? fila : null };
+      return { solicitud: true, avisar: true };
     }
-    fila.intentos = 0;
-    fila.bloqueada_hasta = '';
+    if (!fila._fila) fila = leerTabla_(HOJAS.MONITORAS).find(function (m) { return String(m.email).toLowerCase() === cuenta.email; });
+    if (!fila.nombre && cuenta.nombre) fila.nombre = cuenta.nombre;
     fila.ultimo_acceso = ahoraTexto_();
     actualizarFilas_(HOJAS.MONITORAS, [fila]);
-    const email = String(fila.email).toLowerCase();
-    return { token: abrirSesion_(email, aparato), nombre: fila.nombre || email, debeCambiar: fila.debe_cambiar === SI };
+    return { token: abrirSesion_(cuenta.email, aparato), email: cuenta.email, nombre: fila.nombre || cuenta.email };
   });
-  if (r.sinCuentas) {
-    throw errorApp_('La aplicación todavía no tiene ninguna cuenta con contraseña. En la hoja de cálculo, menú Asistencia › «Crear o recuperar el acceso de administración».');
-  }
-  if (r.bloqueada) throw errorApp_('Demasiados intentos. Espera ' + BLOQUEO_MIN + ' minutos y vuelve a probar.');
-  if (r.mal) {
-    if (r.bloqueo) avisarBloqueo_(r.bloqueo);
-    Utilities.sleep(ESPERA_CLAVE_MAL_MS);
-    throw errorApp_('Usuario o contraseña incorrectos.');
+  if (r.solicitud) {
+    if (r.avisar) avisarSolicitud_(cuenta);
+    const e = errorApp_('Tu correo ' + cuenta.email + ' todavía no tiene acceso. Ya se ha avisado a la administración: ' +
+      'cuando te lo dé, te llegará un correo y podrás entrar.');
+    e.codigo = CODIGO_SIN_ACCESO_PWA;
+    throw e;
   }
   return r;
 }
@@ -332,22 +333,6 @@ function salirPWA_() {
   });
   CacheService.getScriptCache().remove(claveCacheSesion_(s.huella));
   return { hecho: true };
-}
-
-/** Cambia la contraseña de quien tiene la sesión (también la temporal). Cierra sus sesiones en otros aparatos. */
-function cambiarContrasenaPWA_(actual, nueva) {
-  const s = sesionEnCurso_;
-  comprobarContrasenaNueva_(nueva);
-  if (String(nueva) === String(actual)) throw errorApp_('La contraseña nueva tiene que ser distinta de la que tienes.');
-  return conBloqueo_(function () {
-    const fila = leerTabla_(HOJAS.MONITORAS).find(function (m) { return String(m.email).toLowerCase() === s.email; });
-    if (!fila || fila.activa !== SI) throw errorApp_('Tu cuenta ya no está activa.');
-    if (!contrasenaCorrecta_(actual, fila)) throw errorApp_('La contraseña actual no es correcta.');
-    ponerContrasena_(fila, nueva);
-    fila.debe_cambiar = NO;
-    actualizarFilas_(HOJAS.MONITORAS, [fila]);
-    return { hecho: true, otrasCerradas: cerrarSesiones_(s.email, s.huella) };
-  });
 }
 
 /** «Ver como» (solo admin): email de una monitora activa para ver la app como ella, o vacío para volver a la cuenta propia. */
@@ -368,32 +353,4 @@ function verComoPWA_(email) {
   s.ver_como = correo;
   guardarSesionEnCache_(s);
   return { verComo: correo, nombre: nombre };
-}
-
-// ---------- Recuperar el acceso (menú de la hoja) ----------
-
-/**
- * Para quien ejecuta el menú (admin identificada por Google): le pone usuario (si no tenía; «admin» por defecto) y una
- * contraseña temporal, la activa y la desbloquea. Si no está en la hoja Monitoras (la propietaria), la añade como admin.
- * Sirve para la primera cuenta y para recuperar el acceso. Devuelve { usuario, contrasena }.
- */
-function recuperarAccesoAdmin_(admin) {
-  return conBloqueo_(function () {
-    completarCabeceras_(hoja_(HOJAS.MONITORAS), HOJAS.MONITORAS);
-    const filas = leerTabla_(HOJAS.MONITORAS);
-    let fila = filas.find(function (m) { return String(m.email).toLowerCase() === admin.email; });
-    const nueva = !fila;
-    if (nueva) fila = { email: admin.email, nombre: admin.nombre && admin.nombre !== admin.email ? admin.nombre : 'Administración', rol: ROL.ADMIN };
-    if (!fila.usuario) {
-      let usuario = 'admin';
-      for (let n = 2; filaPorUsuario_(filas, usuario); n++) usuario = 'admin' + n;
-      fila.usuario = usuario;
-    }
-    const contrasena = contrasenaTemporal_();
-    ponerContrasena_(fila, contrasena);
-    fila.activa = SI;
-    fila.debe_cambiar = SI;
-    if (nueva) anadirFilas_(HOJAS.MONITORAS, [fila]); else actualizarFilas_(HOJAS.MONITORAS, [fila]);
-    return { usuario: fila.usuario, contrasena: contrasena };
-  });
 }

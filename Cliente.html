@@ -351,7 +351,6 @@
     const ICONO_ANTERIOR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4-4.6-4.6z"/></svg>';
     const ICONO_SIGUIENTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 7.4 10 6l6 6-6 6-1.4-1.4 4.6-4.6z"/></svg>';
     const ICONO_DESCARGAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5zm14-11h-4V3H9v6H5l7 7z"/></svg>';
-    const ICONO_COMPARTIR = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M18 16.1c-.8 0-1.4.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7L16 7.2c.5.5 1.2.8 2 .8a3 3 0 1 0-3-3c0 .2 0 .5.1.7L8 9.8A3 3 0 1 0 8 14.2l7.1 4.2c-.1.2-.1.4-.1.6a2.9 2.9 0 1 0 3-2.9z"/></svg>';
     const ICONO_GUARDAR ='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
 
     /**
@@ -1147,7 +1146,6 @@
     }
     function atras() {
       if (!app.init) return;
-      if (window.PWA && window.PWA.cerrarCambio && window.PWA.cerrarCambio()) sincronizarHistorial();   // pantalla de cambiar la contraseña
       else if (panelAbierto()) cerrarPanelComoFondo();
       else if (seleccionandoUsuarios()) salirSeleccion();
       else if (seleccionandoLista()) salirSeleccionLista();
@@ -3745,7 +3743,6 @@
       listas: '<path d="M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z"/>',
       monitoras: '<path d="M20 6h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zM10 4h4v2h-4zm2 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm4 8H8v-1c0-1.3 2.7-2 4-2s4 .7 4 2z"/>',
       cuenta: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-6.2-3c.9-1.8 3.9-2.8 6.2-2.8s5.3 1 6.2 2.8A8 8 0 0 1 12 20z"/>',
-      contrasena: '<path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0z"/>',
       salir: '<path d="M10.1 15.6 11.5 17l5-5-5-5-1.4 1.4 2.6 2.6H3v2h9.7zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/>',
       gestos: '<path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/>',
       importar: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm4 18H6V4h7v5h5zM8 15.4l1.4 1.4 1.6-1.6V19h2v-3.8l1.6 1.6 1.4-1.4-4-4z"/>'
@@ -3774,7 +3771,7 @@
         '<div class="lista separado">' + entradaGestion('g-gestos', 'gestos', 'Gestos', 'Atajos con el dedo') + '</div>' +
         // Solo en la app instalable (9-nov-2026), y no mientras el admin ve la app como otra monitora
         (window.PWA && !app.init.monitora.real ? '<div class="lista separado">' +
-          entradaGestion('g-cuenta', 'cuenta', 'Tu cuenta', 'Usuario ' + usuarioCuenta()) + '</div>' : '')
+          entradaGestion('g-cuenta', 'cuenta', 'Tu cuenta', app.init.monitora.email) + '</div>' : '')
       );
     }
 
@@ -4477,17 +4474,14 @@
       }).then(siSigue(irEstados)).catch(avisoError);
     }
 
-    // --- Monitoras y sus cuentas de la app (6-nov-2026; usuario y contraseña desde el 9-nov-2026) ---
-    // Cada monitora entra en la app instalable con su usuario y contraseña y ve solo sus grupos. Aquí se le da una
-    // contraseña temporal (se enseña una sola vez y se le envía con el enlace de la app; al entrar pondrá una suya),
-    // se ven los aparatos con la sesión abierta y se cierran, y el admin puede ver la app como ella («ver como»).
+    // --- Monitoras y su acceso a la app (6-nov-2026; con la cuenta de Google desde el 6-dic-2026) ---
+    // Cada monitora entra en la app instalable con su cuenta de Google y ve solo sus grupos. Quien intenta entrar sin
+    // acceso sale arriba, en «Piden acceso»: al darle acceso le llega un correo. Aquí también se ven los aparatos con
+    // la sesión abierta y se cierran, y el admin puede ver la app como ella («ver como»).
 
     function textoMonitora(m) {
       return [m.rol === 'admin' ? 'Administración' : 'Monitora',
         m.grupos === 1 ? '1 grupo' : m.grupos + ' grupos',
-        m.usuario ? 'usuario ' + m.usuario : 'sin usuario',
-        !m.tieneContrasena ? 'sin contraseña' : m.debeCambiar ? 'contraseña temporal' : '',
-        m.bloqueada ? 'bloqueada unos minutos' : '',
         m.sesiones.length ? (m.sesiones.length === 1 ? '1 aparato' : m.sesiones.length + ' aparatos') : ''
       ].filter(Boolean).join(' · ');
     }
@@ -4496,31 +4490,28 @@
       return app.conf.monitoras.find(function (x) { return x.email === email; }) || null;
     }
 
-    function irMonitoras() {
-      const lista = app.conf.monitoras;
-      pantallaSecundaria('g-monitoras', 'Monitoras', lista.filter(function (m) { return m.activa; }).length + ' activas', volverConfiguracion);
-      pintar('<p class="ayuda">Cada monitora entra en la app con su usuario y su contraseña y solo ve sus grupos (los que la tienen en Gestión › Grupos). ' +
-        'La sesión se queda abierta en su móvil hasta que la cierre. Toca una para darle una contraseña, ver sus aparatos o ver la app como ella.</p>' +
-        (lista.length ? '<div class="lista">' + lista.map(function (m) {
-          return filaPersona({
-            boton: true, clase: m.activa ? '' : 'inactiva', nombre: m.nombre || m.email,
-            atributos: ' data-accion="g-monitora" data-email="' + esc(m.email) + '"',
-            detalle: esc(textoMonitora(m)) + (m.activa ? '' : ' · <b>desactivada</b>'),
-            derecha: FLECHA
-          });
-        }).join('') + '</div>' : '<p class="vacio">Todavía no hay monitoras.</p>') +
-        fab('g-monitora-nueva', 'Nueva monitora'));
+    function filaMonitora(m) {
+      const pide = !m.activa && m.solicitada;
+      return filaPersona({
+        boton: true, clase: m.activa || pide ? '' : 'inactiva', nombre: m.nombre || m.email,
+        atributos: ' data-accion="g-monitora" data-email="' + esc(m.email) + '"',
+        detalle: pide ? esc(m.email) + ' · desde el ' + esc(fechaHoraCorta(m.solicitada))
+          : esc(textoMonitora(m)) + (m.activa ? '' : ' · <b>desactivada</b>'),
+        derecha: FLECHA
+      });
     }
 
-    /** Usuario propuesto a partir del nombre: la primera palabra, en minúsculas y sin tildes («Lucía Pérez» → «lucia»). */
-    function usuarioDesdeNombre(nombre) {
-      const base = String(nombre || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-        .replace(/ñ/g, 'n').split(/\s+/)[0].replace(/[^a-z0-9._-]/g, '');
-      let u = base.length >= 3 ? base : '';
-      if (!u) return '';
-      const usados = app.conf.monitoras.map(function (m) { return m.usuario; });
-      for (let n = 2; usados.indexOf(u) >= 0; n++) u = base + n;
-      return u;
+    function irMonitoras() {
+      const lista = app.conf.monitoras;
+      const piden = lista.filter(function (m) { return !m.activa && m.solicitada; });
+      const resto = lista.filter(function (m) { return m.activa || !m.solicitada; });
+      pantallaSecundaria('g-monitoras', 'Monitoras', lista.filter(function (m) { return m.activa; }).length + ' activas', volverConfiguracion);
+      pintar('<p class="ayuda">Cada monitora entra en la app con su cuenta de Google y solo ve sus grupos. ' +
+        'Si alguien sin acceso intenta entrar, sale en «Piden acceso» y te llega un correo.</p>' +
+        (piden.length ? '<h2 class="seccion">Piden acceso</h2><div class="lista">' + piden.map(filaMonitora).join('') + '</div>' +
+          '<h2 class="seccion">Monitoras</h2>' : '') +
+        (resto.length ? '<div class="lista">' + resto.map(filaMonitora).join('') + '</div>' : '<p class="vacio">Todavía no hay monitoras.</p>') +
+        fab('g-monitora-nueva', 'Nueva monitora'));
     }
 
     /** Fecha y hora de la hoja («2026-11-09 10:30») para leer: «9/11 10:30». */
@@ -4529,31 +4520,31 @@
       return m ? Number(m[3]) + '/' + Number(m[2]) + (m[4] ? ' ' + m[4] : '') : '';
     }
 
-    /** Panel de una monitora (email vacío = nueva). */
+    /** Panel de una monitora (email vacío = nueva). A quien pide acceso, «Dar acceso» la activa. */
     function abrirPanelMonitora(email) {
       const m = email ? monitoraConf(email)
-        : { email: '', nombre: '', usuario: '', rol: 'monitora', activa: true, tieneContrasena: false, grupos: 0, sesiones: [] };
+        : { email: '', nombre: '', rol: 'monitora', activa: true, solicitada: '', grupos: 0, sesiones: [] };
       if (!m) return;
       const nueva = !m.email;
+      const pide = !m.activa && !!m.solicitada;
       const yo = m.email === (app.init.monitora.real || app.init.monitora).email;
       const otrosAparatos = m.sesiones.filter(function (s) { return !s.actual; }).length;
       abrirPanel('<div><h3>' + (nueva ? 'Nueva monitora' : esc(m.nombre || m.email)) + '</h3>' +
-        (nueva ? '' : '<p class="ayuda">' + esc(m.email) + ' · ' + esc(textoMonitora(m)) + '</p>') +
+        (nueva ? '' : '<p class="ayuda">' + esc(m.email) + ' · ' + (pide ? 'pide acceso desde el ' + esc(fechaHoraCorta(m.solicitada)) +
+          '. Elige qué puede hacer y pulsa «Dar acceso»: le llegará un correo.' : esc(textoMonitora(m)) +
+          (m.ultimoAcceso ? ' · entró el ' + esc(fechaHoraCorta(m.ultimoAcceso)) : '')) + '</p>') +
         '<div class="campo"><label for="mNombre">Nombre</label><input type="text" id="mNombre" autocomplete="off" enterkeyhint="next" value="' + esc(m.nombre) + '" placeholder="Ej.: Carmen"></div>' +
-        (nueva ? '<div class="campo"><label for="mEmail">Correo</label><input type="email" id="mEmail" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="nombre@gmail.com">' +
-          '<p class="ayuda">Sirve para reconocerla y asignarle grupos; no hace falta que use Google. No se puede cambiar después.</p></div>' : '') +
-        '<div class="campo"><label for="mUsuario">Usuario</label><input type="text" id="mUsuario" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" value="' + esc(m.usuario) + '" placeholder="Ej.: lucia">' +
-          '<p class="ayuda">Con el que entra en la app: minúsculas sin tildes, sin espacios.</p></div>' +
+        (nueva ? '<div class="campo"><label for="mEmail">Correo de Google</label><input type="email" id="mEmail" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="nombre@gmail.com">' +
+          '<p class="ayuda">Con esa cuenta entrará en la app. Le llegará un correo con el enlace. No se puede cambiar después.</p></div>' : '') +
         opcionesRadio('mRol', 'Qué puede hacer', [
           { valor: 'monitora', texto: 'Monitora', sub: 'Pasa lista, altas y bajas, historial e informe de sus grupos' },
           { valor: 'admin', texto: 'Administración', sub: 'Todo, con todos los grupos y la pestaña Ajustes' }
         ], m.rol) +
-        (nueva || m.propietaria ? '' : '<label class="check"><input type="checkbox" id="mActiva"' + (m.activa ? ' checked' : '') + '> Activa (si la desactivas, se cierra su sesión en todos sus aparatos)</label>') +
+        (nueva || pide || m.propietaria ? '' : '<label class="check"><input type="checkbox" id="mActiva"' + (m.activa ? ' checked' : '') + '> Activa (si la desactivas, se cierra su sesión en todos sus aparatos; si la activas, le llega un correo)</label>') +
         '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Cancelar</button>' +
-        '<button type="button" class="boton primario" data-accion="g-guardar-monitora" data-email="' + esc(m.email) + '">' + (nueva ? 'Crear' : 'Guardar') + '</button></div>' +
+        '<button type="button" class="boton primario" data-accion="g-guardar-monitora" data-email="' + esc(m.email) + '"' +
+          (pide ? ' data-dar-acceso="1" data-en-curso="Dando acceso…">Dar acceso' : '>' + (nueva ? 'Crear' : 'Guardar')) + '</button></div>' +
         (nueva || !m.activa ? '' :
-          '<button type="button" class="boton ancho separado" data-accion="g-contrasena-monitora" data-email="' + esc(m.email) + '" data-en-curso="Creando la contraseña…">' +
-            (m.tieneContrasena ? 'Darle una contraseña nueva…' : 'Crear contraseña y enviar enlace') + '</button>' +
           (window.PWA && !yo && !m.propietaria ? '<button type="button" class="boton ancho separado" data-accion="g-ver-como" data-email="' + esc(m.email) + '" data-en-curso="Cambiando…">' +
             'Ver la app como ' + esc(m.nombre || m.email) + '</button>' : '') +
           (m.sesiones.length ? '<h4 class="subtitulo-panel">Sesión abierta en</h4><div class="lista">' + m.sesiones.map(function (s) {
@@ -4563,123 +4554,25 @@
           (otrosAparatos ? '<button type="button" class="boton peligro ancho separado" data-accion="g-cerrar-sesiones" data-email="' + esc(m.email) + '" data-en-curso="Cerrando…">' +
             (yo ? 'Cerrar mi sesión en los demás aparatos' : 'Cerrar su sesión en ' + (otrosAparatos === 1 ? 'su aparato' : 'sus ' + otrosAparatos + ' aparatos')) + '</button>' : '') : '')) +
         '</div>');
-      if (nueva) {
-        // Mientras se escribe el nombre se propone el usuario, si no se ha tocado a mano
-        const u = $('mUsuario');
-        $('mNombre').addEventListener('input', function () {
-          if (u.dataset.aMano) return;
-          u.value = usuarioDesdeNombre(this.value);
-        });
-        u.addEventListener('input', function () { u.dataset.aMano = '1'; });
-      }
     }
 
-    function guardarMonitora(email) {
+    function guardarMonitora(email, darAcceso) {
       const nueva = !email;
       const m = nueva ? null : monitoraConf(email);
       const datos = {
         email: nueva ? valor('mEmail').toLowerCase() : email,
         nombre: valor('mNombre'),
-        usuario: valor('mUsuario').toLowerCase(),
         rol: elegido('mRol'),
-        activa: nueva || (m && m.propietaria) ? true : marcado('mActiva')
+        activa: nueva || darAcceso || (m && m.propietaria) ? true : marcado('mActiva')
       };
       if (!datos.nombre) return errorCampo('mNombre', 'Escribe el nombre de la monitora.');
       if (nueva && !/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(datos.email)) return errorCampo('mEmail', 'Escribe un correo como nombre@gmail.com.');
-      if (!/^[a-z0-9._-]{3,30}$/.test(datos.usuario)) return errorCampo('mUsuario', 'De 3 a 30 letras sin tildes, números, puntos o guiones, sin espacios.');
-      const otra = app.conf.monitoras.find(function (x) { return x.usuario === datos.usuario && x.email !== datos.email; });
-      if (otra) return errorCampo('mUsuario', 'Ese usuario ya lo tiene ' + (otra.nombre || otra.email) + '.');
       llamar('api_guardarMonitora', datos, nueva).then(function (r) {
         cerrarPanel();
-        aviso(nueva ? 'Monitora creada · ahora créale la contraseña' : r.sesionesCerradas ? 'Monitora guardada · sesión cerrada en sus aparatos' : 'Monitora guardada');
+        aviso(r.avisada ? (nueva ? 'Monitora creada' : 'Acceso dado') + ' · le llega un correo'
+          : nueva ? 'Monitora creada' : r.sesionesCerradas ? 'Monitora guardada · sesión cerrada en sus aparatos' : 'Monitora guardada');
         return recargarDatos('gestion');
-      }).then(siSigue(function () {
-        irMonitoras();
-        if (nueva) abrirPanelMonitora(datos.email);
-      })).catch(avisoError);
-    }
-
-    /** Contraseña temporal (si ya tenía una, pregunta antes: la anterior deja de valer y se cierran sus sesiones). */
-    function pedirContrasenaMonitora(email) {
-      const m = monitoraConf(email);
-      if (!m) return;
-      const crear = function () {
-        llamar('api_nuevaContrasenaMonitora', email).then(function (r) {
-          app.contrasenaCreada = { email: email, nombre: m.nombre || email, usuario: r.usuario, contrasena: r.contrasena, url: r.url, urlApp: r.urlApp };
-          // La lista se pinta ya con los datos nuevos y después se abre el panel con la contraseña (volver a pintar
-          // la pantalla cerraría el panel). Los datos de Configuración y Gestión se vuelven a pedir en segundo plano.
-          m.tieneContrasena = true;
-          m.debeCambiar = true;
-          m.sesiones = m.sesiones.filter(function (s) { return s.actual; });
-          if (app.vista === 'g-monitoras') irMonitoras();
-          mostrarContrasenaMonitora();
-          anticuar('gestion');
-          pedir('api_configuracion').then(function (d) { app.conf = d; }).catch(function () { /* se verá al volver */ });
-          pedir('api_gestion').then(function (d) { app.gest = d; }).catch(function () { /* se verá al volver */ });
-        }).catch(avisoError);
-      };
-      if (m.tieneContrasena) {
-        confirmar('¿Darle una contraseña nueva a ' + (m.nombre || email) + '?', 'La que tiene ahora dejará de funcionar y se cerrará su sesión en sus aparatos: tendrá que entrar con la nueva.',
-          'Crear contraseña nueva', true, crear, 'Creando la contraseña…');
-      } else {
-        crear();
-      }
-    }
-
-    /** Enlace a la app instalable, con la dirección del servidor y el usuario tras «#» (pwa/api.js lo lee). */
-    function enlaceApp(c) {
-      const servidor = window.PWA ? window.PWA.urlServidor() : c.url;
-      const base = window.PWA ? window.location.origin + window.location.pathname : c.urlApp;
-      return base + '#conectar=' + encodeURIComponent(servidor || '') + '&usuario=' + encodeURIComponent(c.usuario);
-    }
-    function textoEnlace(c) {
-      return 'Hola, ' + c.nombre + ': abre este enlace en tu móvil con Chrome para usar la app de asistencia. ' +
-        'Cuando se abra, en el menú ⋮ elige «Instalar app».\n' + enlaceApp(c) +
-        '\nUsuario: ' + c.usuario + '\nContraseña temporal: ' + c.contrasena + ' (al entrar te pedirá una tuya)';
-    }
-
-    function mostrarContrasenaMonitora() {
-      const c = app.contrasenaCreada;
-      if (!c) return;
-      abrirPanel('<div><h3>Contraseña de ' + esc(c.nombre) + '</h3>' +
-        '<p class="ayuda">Envíale el enlace con su usuario y esta contraseña temporal. Al entrar tendrá que poner una suya. ' +
-        'La contraseña solo se enseña ahora; si se pierde, crea otra.</p>' +
-        '<p class="clave-grande" aria-label="Usuario y contraseña temporal">' + esc(c.usuario) + '<br>' + esc(c.contrasena) + '</p>' +
-        '<button type="button" class="boton lleno ancho" data-accion="clave-enviar">' + ICONO_COMPARTIR + 'Enviar enlace y contraseña</button>' +
-        '<div class="botones separado"><button type="button" class="boton" data-accion="clave-copiar">Copiar el texto</button>' +
-        '<button type="button" class="boton" data-accion="cerrar-panel">Hecho</button></div></div>');
-    }
-
-    function enviarEnlaceClave() {
-      const c = app.contrasenaCreada;
-      if (!c) return;
-      if (navigator.share) {
-        navigator.share({ title: 'App de asistencia', text: textoEnlace(c) }).catch(function (e) {
-          if (e && e.name === 'AbortError') return;   // se cerró el menú de compartir
-          copiarEnlaceClave();
-        });
-      } else {
-        copiarEnlaceClave();
-      }
-    }
-
-    function copiarEnlaceClave() {
-      const c = app.contrasenaCreada;
-      if (!c) return;
-      const texto = textoEnlace(c);
-      const aMano = function () {
-        // Sin portapapeles (marco de Apps Script o navegador antiguo): el texto, seleccionado, para copiarlo a mano.
-        abrirPanel('<div><h3>Copia el texto</h3><p class="ayuda">Mantén pulsado el texto para copiarlo.</p>' +
-          '<textarea id="claveTexto" rows="7" readonly>' + esc(texto) + '</textarea>' +
-          '<div class="botones separado"><button type="button" class="boton" data-accion="clave-volver">Volver</button></div></div>');
-        const t = $('claveTexto');
-        if (t) { t.focus(); t.select(); }
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(texto).then(function () { aviso('Texto copiado'); }, aMano);
-      } else {
-        aMano();
-      }
+      }).then(siSigue(irMonitoras)).catch(avisoError);
     }
 
     function cerrarSesionesMonitora(email) {
@@ -4725,30 +4618,17 @@
       document.body.classList.add('viendo-como');
     }
 
-    /** Gestión › Tu cuenta: cambiar la contraseña y cerrar la sesión (9-nov-2026: arriba solo «Usuario …»). */
+    /** Gestión › Tu cuenta: con qué cuenta de Google se ha entrado y cerrar la sesión (6-dic-2026). */
     function irCuenta() {
-      pantallaSecundaria('g-cuenta', 'Tu cuenta', 'Usuario ' + usuarioCuenta(), volverGestion);
+      pantallaSecundaria('g-cuenta', 'Tu cuenta', app.init.monitora.email, volverGestion);
       pintar('<div class="lista">' +
-        '<button type="button" class="tarjeta" data-accion="cuenta-contrasena">' + iconoGestion('contrasena') +
-        '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">Cambiar contraseña</div></div>' + FLECHA + '</button>' +
         '<button type="button" class="tarjeta" data-accion="cuenta-salir">' + iconoGestion('salir') +
         '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">Cerrar sesión</div></div>' + FLECHA + '</button></div>');
     }
 
-    /** Usuario con el que se ha entrado en la app instalable. */
-    function usuarioCuenta() {
-      return app.init.monitora.usuario || (window.PWA.cuenta() || {}).usuario || '';
-    }
-
-    function cambiarMiContrasena() {
-      window.PWA.cambiarContrasena().then(function (d) {
-        aviso(d && d.otrasCerradas ? 'Contraseña cambiada · sesión cerrada en tus otros aparatos' : 'Contraseña cambiada');
-      }, function () { /* cancelado */ });
-    }
-
     function pedirSalir() {
       if (hayListasSinEnviar()) return;
-      confirmar('¿Cerrar sesión en este móvil?', 'Para volver a usar la app tendrás que escribir tu usuario y tu contraseña.',
+      confirmar('¿Cerrar sesión en este móvil?', 'Para volver a usar la app tendrás que entrar otra vez con tu cuenta de Google.',
         'Cerrar sesión', true, function () { window.PWA.salir(); }, 'Cerrando…');
     }
 
@@ -5773,16 +5653,11 @@
         case 'g-monitoras': irMonitoras(); break;
         case 'g-monitora': abrirPanelMonitora(dato('email')); break;
         case 'g-monitora-nueva': abrirPanelMonitora(''); break;
-        case 'g-guardar-monitora': guardarMonitora(dato('email')); break;
-        case 'g-contrasena-monitora': pedirContrasenaMonitora(dato('email')); break;
+        case 'g-guardar-monitora': guardarMonitora(dato('email'), !!dato('dar-acceso')); break;
         case 'g-cerrar-sesiones': cerrarSesionesMonitora(dato('email')); break;
         case 'g-ver-como': verComo(dato('email')); break;
         case 'ver-como-volver': verComo(''); break;
-        case 'clave-enviar': enviarEnlaceClave(); break;
-        case 'clave-copiar': copiarEnlaceClave(); break;
-        case 'clave-volver': mostrarContrasenaMonitora(); break;
         case 'g-cuenta': irCuenta(); break;
-        case 'cuenta-contrasena': cambiarMiContrasena(); break;
         case 'cuenta-salir': pedirSalir(); break;
         case 'g-guardar-lista': guardarLista(dato('lista'), dato('campo')); break;
         // Importar desde Excel (9-nov-2026)
