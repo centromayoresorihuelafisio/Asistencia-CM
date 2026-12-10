@@ -16,13 +16,17 @@ self.addEventListener('install', function (ev) {
 
 self.addEventListener('activate', function (ev) {
   ev.waitUntil(caches.keys().then(function (claves) {
-    return Promise.all(claves.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    // Solo las cachés de esta app: el mismo sitio (centromayoresorihuelafisio.github.io) aloja también la de Fisioterapia,
+    // cuyas cachés empiezan por «fisioterapia-» y no se tocan.
+    return Promise.all(claves.filter(function (k) { return k.indexOf('asistencia-') === 0 && k !== CACHE; })
+      .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
 self.addEventListener('fetch', function (ev) {
   const pet = ev.request;
   if (pet.method !== 'GET' || new URL(pet.url).origin !== self.location.origin) return;
+  if (pet.url.indexOf(self.registration.scope) !== 0) return;   // solo lo de esta app (no lo de Fisioterapia)
   if (pet.mode === 'navigate') {
     // Primero la red; sin red, la página guardada
     ev.respondWith(fetch(pet).then(function (r) {
