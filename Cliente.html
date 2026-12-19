@@ -963,6 +963,7 @@
       $('btnVolver').classList.toggle('oculto', !alVolver);
       // El menú «⋮» de la barra solo lo usa el pase de lista (pintarPase lo vuelve a mostrar).
       $('btnMenuBarra').classList.add('oculto');
+      $('btnBuscarBarra').classList.add('oculto');   // y la lupa, solo Inicio
       // En las pantallas secundarias el título puede ocupar dos líneas (nombres de grupo largos).
       $('barra').classList.toggle('secundaria', !!alVolver);
     }
@@ -1235,6 +1236,7 @@
     function irInicio() {
       const t = tituloInicio(app.fecha, app.init.hoy);
       pantallaPrincipal('inicio', t.titulo, t.sub);
+      $('btnBuscarBarra').classList.remove('oculto');
       app.tituloGrande.flechas = { accion: 'dia', anterior: 'Día anterior', siguiente: 'Día siguiente',
         sinSiguiente: app.fecha >= app.init.hoy, fecha: app.fecha, max: app.init.hoy };
       cargarPantalla('api_inicio', [app.fecha], function () {
@@ -1246,6 +1248,81 @@
         // La flecha ‹ suele ser lo siguiente: el día anterior se pide ya en segundo plano.
         enCola('api_inicio', [sumarDias(app.fecha, -1)]);
       }, irInicio);
+    }
+
+    // --- Buscar a una persona (19-dic-2026) ---
+    // La lupa de Inicio. Busca en la lista precargada de todos los usuarios (api_usuariosAlta, sin teléfonos); al
+    // tocar a alguien, un panel con sus grupos, su teléfono y la última vez que vino (api_usuario). Los permisos son
+    // los de la ficha: si no es de sus grupos, el servidor no da nada y el panel lo dice.
+
+    const MAX_PERSONAS = 25;
+
+    function irBuscarPersona() {
+      pantallaSecundaria('buscar-persona', 'Buscar a una persona', '', irInicio);
+      pintar('<div class="campo buscador"><label for="textoPersona">Nombre o ID</label>' +
+        '<input type="search" id="textoPersona" autocomplete="off" enterkeyhint="search" value="' + esc(app.textoPersona || '') + '"></div>' +
+        '<div id="resultadosPersona" aria-live="polite"></div>');
+      if (!app.textoPersona) $('textoPersona').focus();
+      buscarPersona();
+    }
+
+    /** Todas las palabras, en cualquier orden: «Ana López» encuentra a LOPEZ NAVARRO ANA. O el principio del ID. */
+    function filtrarPersonas(lista, texto) {
+      const palabras = paraBuscar(texto).split(/\s+/).filter(Boolean);
+      const id = palabras.join('');
+      return lista.filter(function (u) {
+        const nombre = paraBuscar(u.nombre);
+        return paraBuscar(u.usuario_id).indexOf(id) === 0 || palabras.every(function (p) { return nombre.indexOf(p) >= 0; });
+      });
+    }
+
+    function buscarPersona() {
+      const caja = $('textoPersona');
+      if (!caja) return;
+      const texto = app.textoPersona = caja.value.trim();
+      const numero = ++app.busqueda;
+      const poner = function (html) {
+        if (numero === app.busqueda && $('resultadosPersona')) $('resultadosPersona').innerHTML = html;
+      };
+      if (texto.length < 2) { poner(''); return; }
+      if (!tieneMemoria('api_usuariosAlta', [])) poner('<p class="vacio">Cargando la lista de usuarios…</p>');
+      pedirCon(false, 'api_usuariosAlta', []).then(function (todos) {
+        const r = filtrarPersonas(todos, texto);
+        if (!r.length) { poner('<p class="vacio">No se ha encontrado a nadie.</p>'); return; }
+        poner((r.length > MAX_PERSONAS ? '<p class="ayuda">Se muestran ' + MAX_PERSONAS + ' de ' + r.length + '. Escribe más para afinar.</p>' : '') +
+          '<div class="lista">' + r.slice(0, MAX_PERSONAS).map(function (u) {
+            return filaPersona({ nombre: u.nombre, boton: true, detalle: 'ID ' + esc(u.usuario_id), derecha: FLECHA,
+              atributos: ' data-accion="ver-persona" data-usuario="' + esc(u.usuario_id) + '" data-nombre="' + esc(u.nombre) + '"' });
+          }).join('') + '</div>');
+      }).catch(function (e) { poner('<p class="vacio">' + esc(e.message) + '</p>'); });
+    }
+
+    function abrirPersona(usuarioId, nombre) {
+      const numero = app.personaAbierta = (app.personaAbierta || 0) + 1;
+      const poner = function (cuerpo, botones) {
+        abrirPanel('<div><h3>' + esc(nombreVisible(nombre)) + '</h3><p>ID ' + esc(usuarioId) + '</p><div id="cuerpoPersona">' + cuerpo + '</div>' +
+          '<div class="pila">' + (botones || '') + '<button type="button" class="boton ancho" data-accion="cerrar-panel">Cerrar</button></div></div>');
+      };
+      const sigue = function () { return numero === app.personaAbierta && app.vista === 'buscar-persona' && panelAbierto() && $('cuerpoPersona'); };
+      if (!tieneMemoria('api_usuario', [usuarioId])) poner('<p class="vacio">Cargando…</p>');
+      else poner('');
+      pedirCon(false, 'api_usuario', [usuarioId]).then(function (d) {
+        if (!sigue()) return;
+        const u = d.usuario;
+        const hoy = app.init.hoy;
+        const grupos = d.inscripciones.filter(function (i) { return !i.fecha_baja || i.fecha_baja >= hoy; });
+        poner((u.activo ? '' : '<p><span class="etiqueta cancelada">Inactivo</span></p>') +
+          (grupos.length ? grupos.map(function (i) {
+            const nota = i.fecha_alta > hoy ? 'Empieza el ' + fechaCorta(i.fecha_alta) : i.fecha_baja ? 'Hasta el ' + fechaCorta(i.fecha_baja) : '';
+            return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(tallerYGrupo(i.taller, i.grupo)) + '</strong></div>' +
+              '<div class="sub">' + esc([horario(i), nota].filter(Boolean).join(' · ')) + '</div></div></div>';
+          }).join('') : '<p>Ahora no está en ningún grupo' + (esAdmin() ? '' : ' tuyo') + '.</p>') +
+          '<p>' + (d.ultima ? 'Última vez que vino: <strong>' + esc(fechaCorta(d.ultima.fecha)) +
+            (d.ultima.fecha.substring(0, 4) !== hoy.substring(0, 4) ? ' de ' + d.ultima.fecha.substring(0, 4) : '') + '</strong>, ' + esc(d.ultima.grupo)
+            : 'Todavía no consta que haya venido') + '.</p>' + (u.telefono ? '' : '<p>Sin teléfono.</p>'),
+          (u.telefono ? '<a class="boton primario ancho" href="tel:' + esc(u.telefono) + '">' + ICONO_TELEFONO + ' Llamar al ' + esc(formatoTelefono(u.telefono)) + '</a>' : '') +
+          '<button type="button" class="boton ancho" data-accion="ficha" data-usuario="' + esc(usuarioId) + '" data-nombre="' + esc(nombre) + '">Abrir ficha</button>');
+      }).catch(function (e) { if (sigue()) $('cuerpoPersona').innerHTML = '<p class="vacio">' + esc(e.message) + '</p>'; });
     }
 
     /** Flechas y deslizar de Inicio: un día antes o después, sin pasar de hoy. Devuelve si ha cambiado. */
@@ -3814,6 +3891,7 @@
         ['Cambiar de pestaña', 'Desliza la pantalla hacia un lado. Después de la última viene la primera.'],
         ['Día o mes anterior o siguiente', 'Desliza sobre la fecha de Inicio o el mes del Historial, o usa las flechas.'],
         ['Elegir otra fecha', 'Toca la fecha de Inicio y se abre el calendario.'],
+        ['Buscar a una persona', 'Toca la lupa de Inicio: verás sus grupos, su teléfono y cuándo vino por última vez.'],
         ['Actualizar Inicio', 'Arriba del todo, tira hacia abajo.'],
         ['Volver', 'Usa el botón o el gesto atrás del móvil.']
       ]],
@@ -5606,6 +5684,8 @@
           break;
         case 'aplicar-estado': aplicarATodos(dato('estado')); break;
         case 'menu-pase': abrirMenuPase(); break;
+        case 'buscar-persona': app.textoPersona = ''; irBuscarPersona(); break;
+        case 'ver-persona': abrirPersona(dato('usuario'), dato('nombre')); break;
         case 'nota-sesion': abrirNotaSesion(); break;
         case 'nota-hecho': cerrarNotaSesion(); break;
         case 'pase-inscribir': {
@@ -5675,7 +5755,7 @@
           if (celda) ponerCelda(celda.nf, celda.i, dato('estado') || SIN_MARCAR);
           break;
         }
-        case 'ficha': abrirFicha(dato('usuario'), app.vista === 'historial' ? volverAHistorial : app.vista === 'inicio' ? irInicio : irUsuarios, dato('nombre')); break;
+        case 'ficha': abrirFicha(dato('usuario'), app.vista === 'historial' ? volverAHistorial : app.vista === 'inicio' ? irInicio : app.vista === 'buscar-persona' ? irBuscarPersona : irUsuarios, dato('nombre')); break;
         // Informe
         case 'ver-informe': verInforme(); break;
         case 'abrir-periodo': abrirPanelPeriodo(); break;
@@ -5777,6 +5857,7 @@
     document.addEventListener('input', function (ev) {
       quitarError(ev.target);
       if (ev.target.id === 'textoBuscar') buscar();
+      if (ev.target.id === 'textoPersona') buscarPersona();
       if (ev.target.id === 'gBuscarUsuario') programar(buscarUsuariosGestion);
       if (ev.target.id === 'notaSesion' && app.pase) { app.pase.nota = ev.target.value.trim(); guardarBorrador(); pintarNotaPase(); }
       // Campos de texto de la vista previa de importar (las casillas y desplegables, en «change»)

@@ -137,6 +137,21 @@ const pruebas = {
     assert.strictEqual(c.faltasSeguidas_([f('1', 'presente'), f('2', 'ausente'), f('3', 'neutro'), f('4', 'ausente')]), 2);
     assert.strictEqual(c.faltasSeguidas_([f('1', 'ausente'), f('2', 'presente')]), 0);
     const t = c.bien(CARMEN, 'api_informe', '2026-10-01', '2026-10-31', '').total;
+    // Ficha: el horario de cada grupo y la última vez que vino (no la última falta)
+    const todos = c.bien(CARMEN, 'api_sesion', 'YOGA-SILLA', '2026-11-05');
+    const id = todos.usuarios[0].usuario_id;
+    const guardar = (fecha, estado) => {
+      const d = c.bien(CARMEN, 'api_sesion', 'YOGA-SILLA', fecha);
+      c.bien(CARMEN, 'api_guardarSesion', payload(d, { registros: d.usuarios.map(u => ({ usuario_id: u.usuario_id, estado, observaciones: '' })) }));
+    };
+    const presente = c.bien(CARMEN, 'api_init').estados.find(e => e.tipo === 'presente').codigo;
+    guardar('2026-11-03', presente); guardar('2026-11-05', 'NOJ');
+    const ficha = c.bien(CARMEN, 'api_usuario', id);
+    assert.strictEqual(ficha.ultima.fecha, '2026-11-03');
+    assert.strictEqual(ficha.inscripciones.find(i => i.grupo_id === 'YOGA-SILLA').dias, 'M,J');
+    const suyos = c.bien(LUCIA, 'api_usuariosGestion', '').usuarios;
+    const ajeno = suyos.find(u => !u.propio);
+    assert.ok(ajeno && !c.como(LUCIA, 'api_usuario', ajeno.usuario_id).ok);
     assert.ok(Math.abs(t.porcentaje - 100 * t.presentes / (t.presentes + t.ausentes)) < 0.1 || Math.abs(t.porcentaje - t.presentes / (t.presentes + t.ausentes)) < 0.001);
   }
 };

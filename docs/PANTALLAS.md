@@ -44,6 +44,8 @@ Diseño pensado para el móvil y para uso con una mano: botones de al menos 52 p
 - **Pendientes con el día pegado arriba** (30-nov-2026): cada día de los pendientes va en su bloque (`.dia-pendientes`) y su título («Mié 18 nov») se queda pegado bajo la barra de arriba al bajar, hasta que llega el del día siguiente.
 - **Mis grupos**: todos los grupos activos de la monitora, plegable, para abrir cualquier fecha, con sus días y hora («Mié y vie · 18:30»). Desde el 9-nov-2026 cada grupo es una tarjeta: tocarla abre el pase de la fecha de Inicio y su «⋮» (`abrirMenuGrupo`) ofrece «Pasar lista» y «Altas y bajas» (antes, dos botones por grupo).
 
+- **Buscar a una persona** (19-dic-2026): lupa arriba a la derecha, solo en Inicio. Por nombre (las palabras en cualquier orden) o principio del ID, en la lista precargada `api_usuariosAlta`. Al tocar a alguien, un panel con sus grupos actuales y su horario, la última vez que vino (la última marca presente, de cualquier curso), «Llamar» y «Abrir ficha». Salen todos los usuarios, pero de quien no es de sus grupos una monitora solo ve nombre e ID: el servidor rechaza `api_usuario` y el panel lo dice. Al volver de la ficha se conserva la búsqueda.
+
 ### 7.2 Pase de lista (grupo + fecha)
 - Lista de usuarios inscritos en esa fecha, **por orden alfabético**.
 - Si la sesión no existe, todos empiezan como `ASI`. Si existe, se muestran los estados guardados (también si está cancelada: los que se conservan; quien no tenga marca, `ASI`). En una sesión hecha, quien no tiene marca sale **«Sin marcar»** (chip gris con «?», 9-nov-2026), con una banda arriba que dice cuántos hay; un toque en su fila lo pone en Asistido, y se puede guardar dejando a alguien sin marcar.

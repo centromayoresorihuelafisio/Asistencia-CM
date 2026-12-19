@@ -252,7 +252,9 @@ function fichaUsuario_(monitora, usuarioId) {
     .filter(function (i) { return normalizarId_(i.usuario_id) === id && visible(i.grupo_id); })
     .map(function (i) {
       const g = grupos[i.grupo_id];
+      const h = g ? horarioEn_(g, hoy_()) : { dias: '', hora: '' };
       return {
+        dias: h.dias, hora: h.hora,
         inscripcion_id: i.inscripcion_id, grupo_id: i.grupo_id,
         grupo: g ? (g.nombre || g.grupo_id) : i.grupo_id, taller: g ? nombreTaller_(g, talleres) : '',
         fecha_alta: i.fecha_alta, fecha_baja: i.fecha_baja, motivo_baja: i.motivo_baja
@@ -262,8 +264,13 @@ function fichaUsuario_(monitora, usuarioId) {
 
   // Resumen de asistencia del curso actual, por grupo.
   const porGrupo = {};
+  let ultima = null;   // última vez que vino, de cualquier curso
   asistenciaQueCuenta_().forEach(function (a) {   // sin las de sesiones canceladas (regla 5)
     if (normalizarId_(a.usuario_id) !== id || !visible(a.grupo_id)) return;
+    if (tipos[a.estado] && tipos[a.estado].tipo === TIPO_ESTADO.PRESENTE && (!ultima || a.fecha > ultima.fecha)) {
+      const g = grupos[a.grupo_id];
+      ultima = { fecha: a.fecha, grupo: g ? (g.nombre || g.grupo_id) : a.grupo };
+    }
     if (cfg.inicio && a.fecha < cfg.inicio) return;
     if (cfg.fin && a.fecha > cfg.fin) return;
     const r = porGrupo[a.grupo_id] = porGrupo[a.grupo_id] || { grupo: a.grupo, taller: a.taller, presentes: 0, ausentes: 0, neutros: 0 };
@@ -280,7 +287,8 @@ function fichaUsuario_(monitora, usuarioId) {
   return {
     usuario: { usuario_id: id, nombre: u.nombre, telefono: u.telefono, activo: u.activo !== NO },
     inscripciones: inscripciones,
-    asistencia: asistencia
+    asistencia: asistencia,
+    ultima: ultima
   };
 }
 

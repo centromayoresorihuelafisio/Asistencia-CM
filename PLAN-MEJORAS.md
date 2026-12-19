@@ -2,7 +2,7 @@
 
 _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no hace. Nada de la lista está aplicado._
 
-**Ya hecho el 19-dic-2026:** horario de un grupo desde una fecha, no pisar la lista de otra persona, copia de seguridad semanal, primeras pruebas automáticas y `CLAUDE.md` corto.
+**Ya hecho el 19-dic-2026:** horario de un grupo desde una fecha, no pisar la lista de otra persona, copia de seguridad semanal, buscar a una persona desde Inicio, primeras pruebas automáticas y `CLAUDE.md` corto.
 
 **Esfuerzo:** pequeño = cambio suelto; medio = una conversación; grande = varias.
 
@@ -13,7 +13,6 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 | 1 | Seguimiento de quien falta: «Ya he hablado» | Tareas, Fisioterapia | Alto | Medio |
 | 2 | Asistente de un día (prueba o visita) | Propia | Alto | Pequeño |
 | 3 | WhatsApp junto a «Llamar» | Fisioterapia | Medio | Pequeño |
-| 4 | Buscar a una persona desde Inicio | Tareas | Medio | Pequeño |
 | 5 | Plazas por grupo y lista de espera | Propia | Alto | Grande |
 | 6 | Sustituciones con fecha de inicio y fin | Pendiente de la Fase 3 | Medio | Medio |
 | 7 | Recados del grupo | Tareas, Alimentación | Medio | Pequeño |
@@ -44,10 +43,6 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 - Una nota fija del grupo que se ve al abrir el pase: «La llave está en recepción», «Traer esterillas el jueves». Con fecha opcional para que desaparezca sola. Útil sobre todo para una sustituta.
 
 ## 3. Personas y grupos
-
-### 4. Buscar a una persona desde Inicio
-- Una lupa en Inicio: escribes un nombre y ves sus grupos, días, teléfono y cuándo vino por última vez. Hoy hay que entrar en Gestión › Usuarios y abrir la ficha.
-- Cada monitora, con los mismos permisos que ahora.
 
 ### 5. Plazas y lista de espera
 - Plazas máximas por grupo («18 de 20»), aviso al inscribir en uno lleno y lista de espera por orden. Al dar una baja: «Hay una plaza libre. ¿Inscribir a Ana Pérez, la primera?».
@@ -84,7 +79,7 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 
 ## 6. Orden recomendado
 
-1. **2 + 3 + 4:** pequeñas y se notan desde el primer día.
+1. **2 + 3:** pequeñas y se notan desde el primer día.
 2. **1:** completa «A vigilar».
 3. **7 + 6:** para cuando haya sustituciones.
 4. **9 + 10:** limpiar la base de usuarios.

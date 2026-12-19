@@ -16,7 +16,7 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | `api_copiaAhora()` | Admin. Copia de seguridad a mano; devuelve `{ ultima, carpetaUrl, guardar }`, que también va en `api_configuracion` como `copia` |
 | `api_cancelarSesion(grupo_id, fecha, nota)` | Cancela la sesión (regla 5). `nota` (motivo) es opcional |
 | `api_grupo(grupo_id)` | Inscripciones activas del grupo |
-| `api_usuariosAlta()` | Todos los usuarios, solo `{ usuario_id, nombre }` (sin teléfonos), para buscar en el móvil en la pestaña Alta |
+| `api_usuariosAlta()` | Todos los usuarios, solo `{ usuario_id, nombre }` (sin teléfonos), para buscar en el móvil en la pestaña Alta y con la lupa de Inicio |
 | `api_altaUsuario(grupo_id, datos)` | Crea el usuario si no existe e inscribe; devuelve `{ creado, nombre, inscripcion_id }`. Con un nombre parecido a otro devuelve `{ parecidos }` sin crear, salvo `datos.crear_aunque_parecido` |
 | `api_baja(inscripcion_id, fecha_baja, motivo)` | Da de baja |
 | `api_cambiarGrupo(inscripcion_id, grupo_destino, fecha)` | Cambio de grupo (regla 8) |
@@ -34,7 +34,7 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | `api_configuracion()` | Admin (6-nov-2026). Estados, config (con `trimestre2` y `trimestre3`), listas, `motivoReservado`, periodos no lectivos (`periodos`: días libres de todos los grupos) y monitoras (con `solicitada`, `ultimoAcceso`, `propietaria` —administradora fija— y `sesiones`) |
 | `api_guardarGrupo(datos)` | Crea (sin `grupo_id`) o modifica un grupo; `taller_nuevo` crea el taller. Si cambia el horario, `desde` = primer día del nuevo o `siempre` (hoy, si no viene). Monitora: solo sus grupos; el nuevo, a su nombre; no cambia `monitoras` (regla 10) |
 | `api_usuariosGestion(texto)` | Busca usuarios (máx. 100). Cada uno con `propio`; a la monitora, el teléfono solo de los suyos (regla 10) |
-| `api_usuario(usuario_id)` | Ficha: datos, inscripciones y asistencia del curso. Monitora: solo usuarios de sus grupos, y solo con sus grupos |
+| `api_usuario(usuario_id)` | Ficha: datos, inscripciones (con `dias` y `hora` de hoy), asistencia del curso y `ultima: { fecha, grupo }` (última vez que vino, o `null`). Monitora: solo usuarios de sus grupos, y solo con sus grupos |
 | `api_guardarUsuario(datos, nuevo)` | Crea o modifica un usuario. Al crear, igual que `api_altaUsuario` con los parecidos. Monitora: modifica solo los de sus grupos |
 | `api_usuariosEnBloque(ids, accion, datos)` | 9-nov-2026. Selección múltiple de Gestión › Usuarios (máx. 500). `accion`: `inscribir` (`{ grupo_id, fecha_alta }`; si estaba inactivo, vuelve a activo), `baja` (`{ fecha_baja, motivo, grupo_id }`, `grupo_id` vacío = todos sus grupos visibles; solo inscripciones sin baja que empiecen ese día o antes), `cambiar` (`{ grupo_id, grupo_destino, fecha }`: cambio de grupo, regla 8, de quien sigue en `grupo_id`), `inactivo` o `activo`. Monitora: inscribe solo en sus grupos, da de baja solo de ellos y cambia activo solo a usuarios de sus grupos. Devuelve `{ hechos, saltados: [{ usuario_id, nombre, motivo }] }` |
 | `api_guardarDiaEspecial(datos)` / `api_borrarDiaEspecial(fecha, grupo_id)` | Días libres. Monitora: solo los de sus grupos; los de todos los grupos (`grupo_id` vacío), solo admin |
