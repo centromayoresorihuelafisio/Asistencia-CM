@@ -1,0 +1,60 @@
+# API del servidor
+
+_Detalle que antes estaba en `CLAUDE.md`, con los mismos números de sección (19-dic-2026). Se consulta con búsqueda cuando hace falta, no entero._
+
+## 8. API (funciones llamadas desde el cliente con `google.script.run`)
+
+Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en español" }`. Nunca lanzan excepciones al cliente. Cada una comprueba la identidad y los permisos.
+
+| Función | Descripción |
+|---|---|
+| `api_init()` | Monitora (email, nombre, rol), fecha de hoy, curso (con `trimestre2` y `trimestre3`, 6-nov-2026), estados, motivos de baja, observaciones rápidas (`obsRapidas`) y grupos accesibles |
+| `api_inicio(fecha)` | Pendientes y grupos de la fecha con el estado de su sesión |
+| `api_vigilar()` | «A vigilar» de Inicio (30-nov-2026, `usuariosAVigilar_`): `{ aviso, usuarios }`, los inscritos hoy en los grupos activos de la monitora con `aviso` faltas seguidas o más (las mismas reglas que el pase), con grupo, teléfono y nº de faltas, de más a menos |
+| `api_sesion(grupo_id, fecha)` | Usuarios inscritos en esa fecha y estados guardados (o por defecto). Cada usuario lleva también `inscripcion_id`, `fecha_baja` y `faltasSeguidas` (0 si no llega al aviso) |
+| `api_guardarSesion(payload)` | Guarda la sesión (regla 4). Con `visto` (la `version` de `api_sesion`) puede devolver `{ conflicto }`; `forzar` guarda igualmente. Después, la copia semanal si toca |
+| `api_copiaAhora()` | Admin. Copia de seguridad a mano; devuelve `{ ultima, carpetaUrl, guardar }`, que también va en `api_configuracion` como `copia` |
+| `api_cancelarSesion(grupo_id, fecha, nota)` | Cancela la sesión (regla 5). `nota` (motivo) es opcional |
+| `api_grupo(grupo_id)` | Inscripciones activas del grupo |
+| `api_usuariosAlta()` | Todos los usuarios, solo `{ usuario_id, nombre }` (sin teléfonos), para buscar en el móvil en la pestaña Alta |
+| `api_altaUsuario(grupo_id, datos)` | Crea el usuario si no existe e inscribe; devuelve `{ creado, nombre, inscripcion_id }`. Con un nombre parecido a otro devuelve `{ parecidos }` sin crear, salvo `datos.crear_aunque_parecido` |
+| `api_baja(inscripcion_id, fecha_baja, motivo)` | Da de baja |
+| `api_cambiarGrupo(inscripcion_id, grupo_destino, fecha)` | Cambio de grupo (regla 8) |
+| `api_deshacerBaja(inscripcion_id)` | Quita la baja (regla 7, «Deshacer»). No sirve para un cambio de grupo |
+| `api_deshacerAlta(inscripcion_id)` | Borra una inscripción recién hecha, si nada depende de ella (regla 7, «Deshacer») |
+| `api_deshacerCancelar(grupo_id, fecha)` | Deshace un «No hubo clase»: `realizada` si tiene marcas; si no, vuelve a pendiente (regla 7, «Deshacer») |
+| `api_historial(grupo_id, mes)` | Cuadrícula del grupo en el mes `yyyy-MM` (7.4) |
+| `api_guardarCeldas(grupo_id, cambios)` | 9-nov-2026. Casillas cambiadas en la cuadrícula del Historial, `[{ fecha, usuario_id, estado }]` (estado vacío = sin marcar; máx. 1.000). Cada usuario inscrito ese día; un día sin sesión pasa a hecha; un día sin clase se rechaza. Conserva las observaciones |
+| `api_analizarImportacion(libro)` | 9-nov-2026. `libro = { nombre, hojas: [{ nombre, filas: [[texto]] }] }` (lo lee el navegador). Vista previa sin escribir nada: grupos encontrados con sus usuarios, días, marcas, palabras y avisos, grupo sugerido, y los grupos de la monitora, talleres y (admin) monitoras |
+| `api_importarExcel(libro, decisiones)` | 9-nov-2026. Importa lo elegido en la vista previa (sección 10): `modo` (`ambos`, `usuarios` o `asistencia`) y, por grupo, `sustituir` para reescribir días que ya tienen lista; con `asistencia` devuelve `saltados` (`[{ usuario_id, nombre }]`). Vuelve a analizar el libro; devuelve un resumen por grupo |
+| `api_informe(desde, hasta, taller_id)` | Tablas del informe (7.5); solo grupos visibles para la monitora |
+| `api_exportarInforme(desde, hasta, taller_id, formato)` | Admin y monitoras (con sus grupos). `formato`: `pdf` o `xlsx`. Devuelve el archivo del informe, `{ nombre, tipo, base64 }`, para descargarlo (7.5) |
+| `api_enviarInforme(desde, hasta, taller_id, formato, correo)` | Admin y monitoras (con sus grupos). Envía el archivo del informe por correo como adjunto; devuelve `{ correo }` |
+| `api_gestion()` | Todas (6-nov-2026), con lo suyo: sus grupos (el admin, todos), todos los talleres (para elegir), `listas.tipo_dia`, sus días libres y los de todos los grupos, total de usuarios y, solo al admin, `monitoras` (para las casillas del grupo) |
+| `api_configuracion()` | Admin (6-nov-2026). Estados, config (con `trimestre2` y `trimestre3`), listas, `motivoReservado`, periodos no lectivos (`periodos`: días libres de todos los grupos) y monitoras (con `solicitada`, `ultimoAcceso`, `propietaria` —administradora fija— y `sesiones`) |
+| `api_guardarGrupo(datos)` | Crea (sin `grupo_id`) o modifica un grupo; `taller_nuevo` crea el taller. Si cambia el horario, `desde` = primer día del nuevo o `siempre` (hoy, si no viene). Monitora: solo sus grupos; el nuevo, a su nombre; no cambia `monitoras` (regla 10) |
+| `api_usuariosGestion(texto)` | Busca usuarios (máx. 100). Cada uno con `propio`; a la monitora, el teléfono solo de los suyos (regla 10) |
+| `api_usuario(usuario_id)` | Ficha: datos, inscripciones y asistencia del curso. Monitora: solo usuarios de sus grupos, y solo con sus grupos |
+| `api_guardarUsuario(datos, nuevo)` | Crea o modifica un usuario. Al crear, igual que `api_altaUsuario` con los parecidos. Monitora: modifica solo los de sus grupos |
+| `api_usuariosEnBloque(ids, accion, datos)` | 9-nov-2026. Selección múltiple de Gestión › Usuarios (máx. 500). `accion`: `inscribir` (`{ grupo_id, fecha_alta }`; si estaba inactivo, vuelve a activo), `baja` (`{ fecha_baja, motivo, grupo_id }`, `grupo_id` vacío = todos sus grupos visibles; solo inscripciones sin baja que empiecen ese día o antes), `cambiar` (`{ grupo_id, grupo_destino, fecha }`: cambio de grupo, regla 8, de quien sigue en `grupo_id`), `inactivo` o `activo`. Monitora: inscribe solo en sus grupos, da de baja solo de ellos y cambia activo solo a usuarios de sus grupos. Devuelve `{ hechos, saltados: [{ usuario_id, nombre, motivo }] }` |
+| `api_guardarDiaEspecial(datos)` / `api_borrarDiaEspecial(fecha, grupo_id)` | Días libres. Monitora: solo los de sus grupos; los de todos los grupos (`grupo_id` vacío), solo admin |
+| `api_guardarEstado(datos, nuevo)` | Admin. Crea o modifica un estado |
+| `api_guardarConfig(datos)` | Admin. Curso, fechas, inicio del 2.º y 3.º trimestre (`trimestre2`, `trimestre3`), días de pendientes y faltas seguidas (`faltasSeguidas`) |
+| `api_guardarLista(lista, valores)` | Admin. Sustituye los valores de `motivo_baja`, `tipo_dia` u `obs_rapida` |
+| `api_guardarMonitora(datos, nuevo)` | Admin. Crea o modifica una monitora: `{ email, nombre, rol, activa }`. Desactivarla cierra sus sesiones (devuelve `sesionesCerradas`); darle acceso (crearla activa o activarla) le envía un correo (devuelve `avisada`). `api_gestion` lleva `monitoras` |
+| `api_cerrarSesionesMonitora(email)` | Admin (9-nov-2026). Cierra sus sesiones en todos los aparatos (salvo la de quien lo hace); devuelve `{ cerradas }` |
+
+Contrato del payload de guardado:
+
+```json
+{
+  "grupo_id": "YOGA-SUELO-LX",
+  "fecha": "2026-11-04",
+  "nota": "",
+  "registros": [
+    { "usuario_id": "1498", "estado": "ASI", "observaciones": "" }
+  ]
+}
+```
+
+Los nombres de campos del contrato se mantienen idénticos en cliente y servidor. Cualquier cambio se aplica en ambos lados a la vez.

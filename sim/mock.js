@@ -132,7 +132,31 @@
     if (op && op.method === 'delete') window.SIM.borrados.push(url);
     return { getResponseCode: function () { return op && op.method === 'delete' ? 204 : 200; }, getBlob: function () { return new Blob_('xlsx simulado de ' + url, 'xlsx'); } };
   } };
-  window.DriveApp = { getFileById: function () { return { setTrashed: function () { window.SIM.papelera = (window.SIM.papelera || 0) + 1; } }; } };
+  // Copias de seguridad (19-dic-2026): una sola carpeta en memoria (SIM.copias) y las propiedades del script.
+  window.SIM.copias = [];
+  window.SIM.propiedades = {};
+  const carpeta = {
+    getId: function () { return 'carpeta'; }, isTrashed: function () { return false; },
+    getFiles: function () { let i = 0; const l = window.SIM.copias.slice(); return { hasNext: function () { return i < l.length; }, next: function () { return l[i++]; } }; }
+  };
+  window.DriveApp = {
+    getFileById: function () {
+      return {
+        setTrashed: function () { window.SIM.papelera = (window.SIM.papelera || 0) + 1; },
+        makeCopy: function (nombre) {
+          if (window.SIM.fallaCopia) throw new Error('Drive lleno');
+          const a = { nombre: nombre, basura: false, getName: function () { return a.nombre; }, isTrashed: function () { return a.basura; }, setTrashed: function (b) { a.basura = b; } };
+          window.SIM.copias.push(a);
+        }
+      };
+    },
+    getFolderById: function () { return carpeta; },
+    createFolder: function () { return carpeta; }
+  };
+  window.PropertiesService = { getScriptProperties: function () { return {
+    getProperty: function (k) { return k in window.SIM.propiedades ? window.SIM.propiedades[k] : null; },
+    setProperty: function (k, v) { window.SIM.propiedades[k] = String(v); }
+  }; } };
   window.Drive = { Files: { remove: function (id) { window.SIM.borrados.push(id); } } };
   window.MailApp = { getRemainingDailyQuota: function () { return 100; }, sendEmail: function (o) { window.SIM.correos.push(o); } };
   // Quien abre la app (activo) y la propietaria de la copia (efectivo). Con ?e=monitora la propietaria es otra cuenta,

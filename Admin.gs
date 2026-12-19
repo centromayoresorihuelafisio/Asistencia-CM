@@ -70,6 +70,8 @@ function datosGestion_(monitora) {
   const datos = {
     grupos: grupos.map(function (g) {
       return Object.assign(grupoParaCliente_(g, talleres), {
+        // Último horario (puede empezar más adelante) y los anteriores, para el formulario del grupo.
+        ultimoHorario: { dias: diasDeGrupo_(g).join(','), hora: g.hora }, horariosAntes: horariosAntes_(g),
         monitoras: g.monitoras, curso: g.curso, activo: g.activo !== NO,
         inscritos: inscritosEn_(g.grupo_id, hoy_()).length
       });
@@ -105,6 +107,7 @@ function datosConfiguracion_(monitora) {
       obs_rapida: valoresLista_(LISTA_OBS_RAPIDA)
     },
     motivoReservado: MOTIVO_CAMBIO_GRUPO,
+    copia: estadoCopias_(),
     periodos: diasParaCliente_(leerTabla_(HOJAS.DIAS_ESPECIALES).filter(function (d) { return !d.grupo_id; })),
     monitoras: monitorasParaCliente_()
   };
@@ -115,6 +118,7 @@ function datosConfiguracion_(monitora) {
 /**
  * Crea o modifica un grupo.
  * datos: { grupo_id (vacío = nuevo), nombre, taller_id, taller_nuevo, dias: ['L','X'], hora, monitoras, activo }
+ * Si cambian los días o la hora de un grupo, desde = primer día del horario nuevo (hoy, si no viene) o DESDE_SIEMPRE.
  * Una monitora solo modifica sus grupos y no cambia sus monitoras (se conservan las que tenía); el grupo que crea
  * queda a su nombre. El admin, todo.
  */
@@ -143,6 +147,7 @@ function validarGrupo_(monitora, datos) {
     if (!correos.length) correos.push(monitora.email);
   }
   const tallerNuevo = String(datos.taller_nuevo || '').replace(/\s+/g, ' ').trim();
+  if (datos.desde && datos.desde !== DESDE_SIEMPRE) comprobarFecha_(datos.desde, 'del cambio de horario');
   return { nombre: nombre, dias: dias, hora: hora, correos: correos, tallerNuevo: tallerNuevo };
 }
 
@@ -184,6 +189,10 @@ function escribirGrupo_(monitora, datos, v) {
     if (!g) throw errorApp_('No se encuentra el grupo. Vuelve a abrir la pantalla.');
     if (!puedeGrupo_(monitora, g)) throw errorApp_('No tienes acceso a este grupo.');
     if (!admin) campos.monitoras = g.monitoras;   // la monitora no cambia las monitoras del grupo
+    if (!mismoHorario_(g, campos)) {
+      campos.horarios_antes = cambiarHorario_(g, campos.dias, campos.hora, datos.desde || hoy_());
+      completarCabeceras_(hoja_(HOJAS.GRUPOS), HOJAS.GRUPOS);   // hojas de antes del 19-dic-2026
+    }
     Object.assign(g, campos);
     actualizarFilas_(HOJAS.GRUPOS, [g]);
     return { grupo_id: g.grupo_id };

@@ -215,15 +215,53 @@ function nombreTaller_(grupo, talleres) {
   return t ? (t.nombre || t.taller_id) : (grupo.taller_id || '');
 }
 
-/** Resumen de un grupo para el cliente (sin datos personales). */
-function grupoParaCliente_(grupo, talleres) {
+/** Horarios anteriores de un grupo, del más antiguo al más reciente: [{ dias: 'L,X', hora, hasta }]. */
+function horariosAntes_(grupo) {
+  return String(grupo.horarios_antes || '').split(';').map(function (t) {
+    const p = t.trim().split('|');
+    return { dias: (p[0] || '').trim(), hora: (p[1] || '').trim(), hasta: (p[2] || '').trim() };
+  }).filter(function (h) { return h.dias && esFechaValida_(h.hasta); })
+    .sort(function (a, b) { return a.hasta < b.hasta ? -1 : 1; });
+}
+
+/** Horario que valía en una fecha (19-dic-2026): { dias, hora }. */
+function horarioEn_(grupo, fecha) {
+  return horariosAntes_(grupo).find(function (h) { return fecha <= h.hasta; }) || grupo;
+}
+
+/**
+ * Horarios anteriores que quedan al poner uno nuevo desde una fecha (texto para horarios_antes). Lo que hubiera
+ * previsto a partir de esa fecha se sustituye. desde = DESDE_SIEMPRE corrige el horario entero, también hacia atrás.
+ */
+function cambiarHorario_(grupo, dias, hora, desde) {
+  if (desde === DESDE_SIEMPRE) return '';
+  const hasta = sumarDias_(desde, -1);
+  const quedan = [];
+  let anterior = '';   // último día del tramo anterior
+  horariosAntes_(grupo).concat([{ dias: grupo.dias, hora: grupo.hora, hasta: '' }]).forEach(function (h) {
+    if (anterior && anterior >= hasta) return;   // empieza en la fecha nueva o después
+    quedan.push({ dias: h.dias, hora: h.hora, hasta: h.hasta && h.hasta < hasta ? h.hasta : hasta });
+    anterior = h.hasta || hasta;
+  });
+  const ultimo = quedan[quedan.length - 1];
+  if (ultimo && mismoHorario_(ultimo, { dias: dias, hora: hora })) quedan.pop();   // se vuelve al que había
+  return quedan.map(function (h) { return [h.dias, h.hora, h.hasta].join('|'); }).join('; ');
+}
+
+function mismoHorario_(a, b) {
+  return ordenarDias_(diasDeGrupo_(a)).join() === ordenarDias_(diasDeGrupo_(b)).join() && claveHora_(a.hora) === claveHora_(b.hora);
+}
+
+/** Resumen de un grupo para el cliente (sin datos personales), con su horario de esa fecha (por defecto, hoy). */
+function grupoParaCliente_(grupo, talleres, fecha) {
+  const h = horarioEn_(grupo, fecha || hoy_());
   return {
     grupo_id: grupo.grupo_id,
     nombre: grupo.nombre || grupo.grupo_id,
     taller_id: grupo.taller_id,
     taller: nombreTaller_(grupo, talleres),
-    dias: diasDeGrupo_(grupo).join(','),
-    hora: grupo.hora
+    dias: diasDeGrupo_(h).join(','),
+    hora: h.hora
   };
 }
 
@@ -238,7 +276,7 @@ function diaEspecial_(grupoId, fecha) {
 }
 
 function tocaClase_(grupo, fecha) {
-  return diasDeGrupo_(grupo).indexOf(letraDia_(fecha)) >= 0;
+  return diasDeGrupo_(horarioEn_(grupo, fecha)).indexOf(letraDia_(fecha)) >= 0;
 }
 
 /** Regla 2: sesión esperada. */
@@ -317,7 +355,7 @@ function datosInicio_(monitora, fecha) {
   for (let f = desde; f < hoy; f = sumarDias_(f, 1)) {
     grupos.forEach(function (g) {
       if (sesionEsperada_(g, f, cfg) && !sesiones[f + '|' + g.grupo_id] && inscritosEn_(g.grupo_id, f).length) {
-        const c = grupoParaCliente_(g, talleres);
+        const c = grupoParaCliente_(g, talleres, f);
         c.fecha = f;
         pendientes.push(c);
       }
@@ -326,7 +364,7 @@ function datosInicio_(monitora, fecha) {
 
   const delDia = grupos.filter(function (g) { return tocaClase_(g, fecha) || sesiones[fecha + '|' + g.grupo_id]; })
     .map(function (g) {
-      const c = grupoParaCliente_(g, talleres);
+      const c = grupoParaCliente_(g, talleres, fecha);
       const s = sesiones[fecha + '|' + g.grupo_id];
       c.inscritos = inscritosEn_(g.grupo_id, fecha).length;
       c.estadoSesion = s ? s.estado : 'pendiente';
@@ -354,6 +392,7 @@ function datosSesion_(monitora, grupoId, fecha) {
   const tipos = {};
   leerTabla_(HOJAS.ESTADOS).forEach(function (e) { tipos[e.codigo] = e.tipo; });
   const guardados = {};
+  let version = sesion ? sesion.timestamp : '';   // último cambio de la lista: al guardar se compara (cambioDeOtra_)
   const anteriores = {};   // usuario_id → registros de este grupo anteriores a la fecha (sin los de sesiones canceladas)
   leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) {
     if (a.grupo_id !== grupoId) return;
@@ -361,6 +400,7 @@ function datosSesion_(monitora, grupoId, fecha) {
     if (a.fecha === fecha) {
       // Si la sesión está cancelada, se muestran las marcas que se conservan, por si se vuelve a guardar.
       if (sesion) guardados[id] = a;
+      if (sesion && a.timestamp > version) version = a.timestamp;
     } else if (a.fecha < fecha && !canceladas[a.fecha + '|' + grupoId]) {
       (anteriores[id] = anteriores[id] || []).push({ fecha: a.fecha, tipo: tipos[a.estado] });
     }
@@ -387,8 +427,9 @@ function datosSesion_(monitora, grupoId, fecha) {
   }).sort(compararNombres_);
 
   return {
-    grupo: grupoParaCliente_(grupo, talleresPorId_()),
+    grupo: grupoParaCliente_(grupo, talleresPorId_(), fecha),
     fecha: fecha,
+    version: version,
     sesion: sesion ? { estado: sesion.estado, nota: sesion.nota, registrada_por: sesion.registrada_por, timestamp: sesion.timestamp } : null,
     diaEspecial: diaEspecial_(grupoId, fecha),
     usuarios: lista
@@ -457,7 +498,25 @@ function usuariosAVigilar_(monitora) {
   return { aviso: aviso, usuarios: lista };
 }
 
-/** Regla 4: guardar la sesión. */
+/**
+ * ¿Ha cambiado esta lista otra persona después de abrirla (19-dic-2026)? visto = version de api_sesion al abrirla
+ * ('' si no había lista). Devuelve { nombre, cuando } o null. Mira también las filas de Asistencia porque el
+ * Historial cambia casillas sin tocar la de Sesiones. Los cambios propios no cuentan (un reenvío, por ejemplo).
+ */
+function cambioDeOtra_(sesion, filas, visto, email) {
+  if (!sesion) return null;
+  const ultimo = [sesion].concat(filas).filter(function (f) {
+    return f.timestamp > visto && f.registrada_por && String(f.registrada_por).toLowerCase() !== email;
+  }).sort(function (a, b) { return a.timestamp < b.timestamp ? 1 : -1; })[0];
+  if (!ultimo) return null;
+  const quien = filaMonitora_(ultimo.registrada_por);
+  return { nombre: (quien && quien.nombre) || String(ultimo.registrada_por).split('@')[0], cuando: ultimo.timestamp };
+}
+
+/**
+ * Regla 4: guardar la sesión. payload.visto: version que tenía la lista al abrirla; si otra persona la ha cambiado
+ * después y no dice lo mismo, no se escribe nada y se devuelve { conflicto }, salvo con payload.forzar.
+ */
 function guardarSesion_(monitora, payload) {
   if (!payload || typeof payload !== 'object') throw errorApp_('No se han recibido datos para guardar.');
   const grupoId = String(payload.grupo_id || '');
@@ -489,6 +548,23 @@ function guardarSesion_(monitora, payload) {
       throw errorApp_('La lista de usuarios del grupo ha cambiado (alguien ha dado un alta o una baja). Vuelve a abrir el pase de lista; tus marcas se conservan en el borrador.');
     }
 
+    const filasDia = leerTabla_(HOJAS.ASISTENCIA).filter(function (a) { return a.fecha === fecha && a.grupo_id === grupoId; });
+    const nota = String(payload.nota || '').trim();
+    if (typeof payload.visto === 'string' && !payload.forzar) {
+      const sesion = sesionesPorClave_()[fecha + '|' + grupoId];
+      const conflicto = cambioDeOtra_(sesion, filasDia, payload.visto, emailRegistro_(monitora).toLowerCase());
+      if (conflicto) {
+        const marcas = {};
+        filasDia.forEach(function (a) { marcas[normalizarId_(a.usuario_id)] = a; });
+        const igual = sesion.estado === ESTADO_SESION.REALIZADA && String(sesion.nota || '').trim() === nota &&
+          Object.keys(recibidos).every(function (id) {
+            const a = marcas[id] || { estado: ESTADO_SIN_MARCAR, observaciones: '' };
+            return a.estado === recibidos[id].estado && a.observaciones === recibidos[id].observaciones;
+          });
+        return igual ? { guardados: 0 } : { conflicto: conflicto };
+      }
+    }
+
     const talleres = talleresPorId_();
     const taller = nombreTaller_(grupo, talleres);
     const nombreGrupo = grupo.nombre || grupo.grupo_id;
@@ -496,8 +572,7 @@ function guardarSesion_(monitora, payload) {
 
     const existentes = {};
     const sobrantes = [];
-    leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) {
-      if (a.fecha !== fecha || a.grupo_id !== grupoId) return;
+    filasDia.forEach(function (a) {
       const id = normalizarId_(a.usuario_id);
       if (recibidos[id] && recibidos[id].estado !== ESTADO_SIN_MARCAR && !existentes[id]) existentes[id] = a;
       else sobrantes.push(a._fila);
@@ -527,7 +602,7 @@ function guardarSesion_(monitora, payload) {
     // Se borra al final: las filas sobrantes están por encima de las añadidas y no se descolocan.
     borrarFilas_(HOJAS.ASISTENCIA, sobrantes);
 
-    guardarFilaSesion_(grupoId, fecha, ESTADO_SESION.REALIZADA, String(payload.nota || '').trim(), emailRegistro_(monitora), ahora);
+    guardarFilaSesion_(grupoId, fecha, ESTADO_SESION.REALIZADA, nota, emailRegistro_(monitora), ahora);
     return { guardados: actualizar.length + nuevas.length };
   });
 }

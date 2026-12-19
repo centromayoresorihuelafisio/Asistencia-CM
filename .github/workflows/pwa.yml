@@ -7,7 +7,7 @@ name: Publicar PWA
 on:
   push:
     branches: [main]
-    paths: ['Index.html', 'Estilos.html', 'Cliente.html', 'Main.gs', 'pwa/**', '.github/workflows/pwa.yml']
+    paths: ['Index.html', 'Estilos.html', 'Cliente.html', 'Main.gs', 'Config.gs', 'pwa/**', '.github/workflows/pwa.yml']
   workflow_dispatch:
 
 permissions:

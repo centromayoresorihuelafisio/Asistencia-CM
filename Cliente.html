@@ -1565,7 +1565,7 @@
       const usuarios = {};
       p.usuarios.forEach(function (u) { usuarios[u.usuario_id] = { estado: u.estado, observaciones: u.observaciones }; });
       try {
-        window.localStorage.setItem(claveBorrador(p.grupo.grupo_id, p.fecha), JSON.stringify({ usuarios: usuarios, nota: p.nota }));
+        window.localStorage.setItem(claveBorrador(p.grupo.grupo_id, p.fecha), JSON.stringify({ usuarios: usuarios, nota: p.nota, visto: p.visto }));
       } catch (e) { /* sin localStorage: se ignora */ }
     }
     function borrarBorrador(grupoId, fecha) {
@@ -1587,6 +1587,7 @@
         d.nota = d.sesion ? (d.sesion.nota || '') : '';
         d.borradorRecuperado = false;
         d.volver = vuelta;
+        d.visto = d.version || '';   // al guardar, el servidor avisa si otra persona la ha cambiado desde entonces
         // Observaciones tal como están guardadas, para saber al guardar si se han escrito nuevas (motivosResumen).
         d.usuarios.forEach(function (u) { u.obsGuardada = u.observaciones || ''; });
         const b = leerBorrador(claveBorrador(grupoId, fecha));
@@ -1596,6 +1597,7 @@
             if (g) { u.estado = g.estado; u.observaciones = g.observaciones || ''; }
           });
           if (typeof b.nota === 'string') d.nota = b.nota;
+          if (typeof b.visto === 'string') d.visto = b.visto;   // las marcas del borrador son de entonces
           d.borradorRecuperado = !sinAvisoBorrador;
         }
         // Con esqueleto, la pantalla ya está abierta: solo se pone el nombre que manda el servidor.
@@ -1669,7 +1671,10 @@
       else if (guardado === 'error') {
         const t = app.porGuardar[claveBorrador(p.grupo.grupo_id, p.fecha)];
         // En rojo solo si el servidor la rechazó; sin conexión, en tono neutro.
-        html += t && t.rechazo
+        html += t && t.conflicto
+          ? '<div class="banda error"><div class="por-guardar-cuerpo"><span>' + esc(t.rechazo) + ' Abajo ves tus marcas: si pulsas Guardar, quedan las tuyas.</span>' +
+            '<button type="button" class="boton compacto" data-accion="conflicto-suya">Ver la otra lista</button></div></div>'
+          : t && t.rechazo
           ? '<div class="banda error">No se pudo guardar esta lista: ' + esc(t.rechazo) + ' Tus marcas se conservan: revísalas y pulsa Guardar otra vez.</div>'
           : '<div class="banda neutra">' + (t && !t.recuperada
             ? 'Lista pendiente de enviar · se enviará sola. Tus marcas se conservan.'
@@ -1998,6 +2003,9 @@
         grupo_id: grupoId,
         fecha: p.fecha,
         nota: p.nota,
+        visto: p.visto,
+        // Ya se le ha dicho que otra persona la cambió, y ha decidido guardar la suya.
+        forzar: !!(app.porGuardar[clave] && app.porGuardar[clave].conflicto),
         registros: p.usuarios.map(function (u) {
           return { usuario_id: u.usuario_id, estado: u.estado, observaciones: u.observaciones };
         })
@@ -2043,12 +2051,24 @@
       });
     }
 
+    /** «Ver la otra lista»: se descartan las marcas propias y se abre la que guardó la otra persona. */
+    function verListaDeOtra() {
+      const p = app.pase;
+      const clave = claveBorrador(p.grupo.grupo_id, p.fecha);
+      olvidarPorGuardar(clave);
+      borrarBorrador(p.grupo.grupo_id, p.fecha);
+      anticuar('sesion', p.grupo.grupo_id, p.fecha);
+      actualizarInsignia();
+      abrirPase(p.grupo.grupo_id, p.fecha, p.volver);
+    }
+
     /** Envía (o reenvía) una lista: t = { clave, payload, nombre, borrador }. */
     function enviarGuardado(t) {
       const anterior = app.porGuardar[t.clave];
       if (anterior) clearTimeout(anterior.temporizador);
       t.intentos = t.intentos || 0;
       t.rechazo = '';
+      t.conflicto = null;
       t.recuperada = false;
       app.porGuardar[t.clave] = t;
       app.guardando[t.clave] = 'guardando';
@@ -2056,8 +2076,18 @@
       const grupoId = t.payload.grupo_id;
       const fecha = t.payload.fecha;
 
-      llamarSinCarga(false, 'api_guardarSesion', [t.payload]).then(function () {
+      llamarSinCarga(false, 'api_guardarSesion', [t.payload]).then(function (d) {
         if (app.porGuardar[t.clave] !== t) return;   // se ha vuelto a guardar después: manda la última
+        if (d && d.conflicto) {
+          // Otra persona la ha cambiado mientras tanto (19-dic-2026): no se ha escrito nada; se elige al abrirla.
+          t.conflicto = d.conflicto;
+          t.rechazo = d.conflicto.nombre + ' cambió esta lista el ' + fechaHora(d.conflicto.cuando) + '.';
+          app.guardando[t.clave] = 'error';
+          anticuar('sesion', grupoId, fecha);
+          if (app.vista !== 'inicio') aviso('No se ha guardado ' + textoConFecha(t.nombre, fecha) + '. ' + t.rechazo, true);
+          trasGuardarEnFondo(t.clave);
+          return;
+        }
         delete app.porGuardar[t.clave];
         recordarPorGuardar();
         delete app.guardando[t.clave];
@@ -3735,6 +3765,7 @@
 
     // Iconos de 24 px de las entradas de Gestión (SVG propios, sin descargas)
     const ICONOS_GESTION = {
+      copias: '<path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/>',
       grupos: '<path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/>',
       usuarios: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/>',
       dias: '<path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14zM7 12h5v5H7z"/>',
@@ -3827,11 +3858,34 @@
         entradaGestion('g-periodos', 'dias', 'Periodos no lectivos', textoProximos(proximos)) +
         entradaGestion('g-estados', 'estados', 'Estados de asistencia', c.estados.map(function (e) { return e.etiqueta; }).join(', ')) +
         entradaGestion('g-listas', 'listas', 'Listas', 'Motivos de baja, días libres y observaciones') +
-        entradaGestion('g-monitoras', 'monitoras', 'Monitoras', c.monitoras.filter(function (m) { return m.activa; }).length + ' activas') + '</div>'
+        entradaGestion('g-monitoras', 'monitoras', 'Monitoras', c.monitoras.filter(function (m) { return m.activa; }).length + ' activas') +
+        entradaGestion('g-copias', 'copias', 'Copias de seguridad', textoUltimaCopia(c.copia)) + '</div>'
       );
     }
 
     function volverConfiguracion() { irConfiguracion(); }
+
+    // --- Copias de seguridad (19-dic-2026, Copias.gs) ---
+
+    function textoUltimaCopia(c) { return c.ultima ? 'Última: ' + fechaHora(c.ultima) : 'Todavía no hay ninguna'; }
+
+    function irCopias() {
+      const c = app.conf.copia;
+      pantallaSecundaria('g-copias', 'Copias de seguridad', '', volverConfiguracion);
+      pintar('<div class="bloque"><h3>' + esc(textoUltimaCopia(c)) + '</h3>' +
+        '<p class="ayuda">Cada semana se copia sola la hoja con todos los datos, al guardar una lista. Se conservan las ' + c.guardar +
+        ' últimas en el Drive de la cuenta propietaria. Llevan nombres y teléfonos: no compartas la carpeta.</p>' +
+        '<button type="button" class="boton primario ancho" data-accion="g-copia-ahora">Hacer una copia ahora</button>' +
+        (c.carpetaUrl ? '<a class="boton ancho" href="' + esc(c.carpetaUrl) + '" target="_blank" rel="noopener">Abrir la carpeta</a>' : '') + '</div>');
+    }
+    function hacerCopia() {
+      llamar('api_copiaAhora').then(function (d) {
+        app.conf.copia = d;
+        anticuar('lista');
+        aviso('Copia hecha.');
+        if (app.vista === 'g-copias') irCopias();
+      }).catch(avisoError);
+    }
 
     // --- Grupos ---
 
@@ -3860,7 +3914,11 @@
       const g = app.gest.grupos.find(function (x) { return x.grupo_id === grupoId; }) ||
         { grupo_id: '', nombre: '', taller_id: '', dias: '', hora: '', monitoras: app.gest.correo, activo: true };
       const nuevo = !g.grupo_id;
-      const dias = String(g.dias).split(',');
+      // Se edita el último horario, que puede empezar más adelante (19-dic-2026).
+      const ultimo = g.ultimoHorario || g;
+      const dias = String(ultimo.dias).split(',');
+      const horaCampo = /^\d:/.test(ultimo.hora) ? '0' + ultimo.hora : ultimo.hora;   // type="time" pide dos cifras
+      const antes = g.horariosAntes || [];
       pantallaSecundaria('g-grupo', nuevo ? 'Nuevo grupo' : g.nombre, nuevo ? '' : g.taller, irGrupos);
       let html = '<div class="bloque">' +
         '<div class="campo"><label for="gTaller">Taller</label><select id="gTaller">' +
@@ -3875,7 +3933,10 @@
           return '<label class="dia"><input type="checkbox" name="gDia" value="' + d[0] + '"' + (dias.indexOf(d[0]) >= 0 ? ' checked' : '') +
             '><span>' + d[1] + '</span></label>';
         }).join('') + '</div></div>' +
-        '<div class="campo"><label for="gHora">Hora</label><input type="time" id="gHora" value="' + esc(g.hora) + '"></div>' +
+        '<div class="campo"><label for="gHora">Hora</label><input type="time" id="gHora" value="' + esc(horaCampo) + '"></div>' +
+        (antes.length ? antes.map(function (h) {
+          return '<p class="ayuda">Hasta el ' + esc(fechaCorta(h.hasta)) + ': ' + esc(horario(h)) + '</p>';
+        }).join('') : '') +
         // Las monitoras del grupo solo las cambia el admin; el grupo que crea una monitora queda a su nombre.
         (esAdmin() ? casillasMonitoras(g.monitoras) : (nuevo ? '<p class="ayuda">El grupo quedará a tu nombre. Para añadir otra monitora, pídeselo a la persona administradora.</p>' : '')) +
         (nuevo ? '' : '<label class="check"><input type="checkbox" id="gActivo"' + (g.activo ? ' checked' : '') + '> Grupo activo (si lo desactivas, deja de aparecer para pasar lista; su historial se conserva)</label>') +
@@ -3925,7 +3986,39 @@
       if (!datos.nombre) return errorCampo('gNombre', 'Escribe el nombre del grupo.');
       if (!datos.dias.length) return errorCampo('gDias', 'Elige al menos un día de clase.');
       if (esAdmin() && !datos.monitoras) return errorCampo('gMonitoras', 'Elige al menos una monitora.');
+      const g = grupoId && app.gest.grupos.find(function (x) { return x.grupo_id === grupoId; });
+      if (g && !mismoHorario(g.ultimoHorario, { dias: datos.dias.join(','), hora: datos.hora })) return pedirDesdeHorario(datos);
+      enviarGrupo(datos);
+    }
+
+    function mismoHorario(a, b) {
+      const clave = function (h) { return String(h.dias).split(',').sort().join() + ' ' + String(h.hora || '').replace(/^(\d):/, '0$1:'); };
+      return clave(a) === clave(b);
+    }
+
+    /** Cambian los días o la hora: ¿desde cuándo? Así los días de antes conservan su horario (19-dic-2026). */
+    function pedirDesdeHorario(datos) {
+      app.grupoPorGuardar = datos;
+      abrirPanel('<div><h3>¿Desde cuándo?</h3><p class="ayuda">Nuevo horario: ' + esc(horario({ dias: datos.dias.join(','), hora: datos.hora })) + '</p>' +
+        opcionesRadio('gDesdeModo', 'El cambio vale', [
+          { valor: 'fecha', texto: 'Desde una fecha', sub: 'Los días de antes conservan su horario' },
+          { valor: 'siempre', texto: 'Siempre', sub: 'Para corregir un horario mal puesto' }], 'fecha') +
+        '<div class="campo" id="campoDesdeHorario"><label for="gDesde">Primer día</label><input type="date" id="gDesde" value="' + esc(app.init.hoy) + '"></div>' +
+        '<button type="button" class="boton primario ancho" data-accion="g-guardar-horario">Guardar cambios</button></div>');
+    }
+    function guardarConHorario() {
+      const datos = app.grupoPorGuardar;
+      if (!datos) return;
+      const siempre = elegido('gDesdeModo') === 'siempre';
+      if (!siempre && !valor('gDesde')) return errorCampo('gDesde', 'Elige el primer día con el horario nuevo.');
+      datos.desde = siempre ? 'siempre' : valor('gDesde');
+      enviarGrupo(datos);
+    }
+
+    function enviarGrupo(datos) {
+      const grupoId = datos.grupo_id;
       llamar('api_guardarGrupo', datos).then(function () {
+        if (panelAbierto()) cerrarPanel();
         aviso(grupoId ? 'Grupo guardado.' : 'Grupo creado.');
         return recargarDatos('gestion');
       }).then(siSigue(irGrupos)).catch(avisoError);
@@ -5535,6 +5628,7 @@
         case 'dia': saltarDia(Number(dato('salto'))); break;
         case 'no-hubo-clase': abrirNoHuboClase(dato('grupo'), dato('fecha')); break;
         case 'confirmar-no-hubo': cancelarDesdeInicio(); break;
+        case 'conflicto-suya': verListaDeOtra(); break;
         case 'reintentar-guardados': reintentarGuardados(true); break;
         case 'cerrar-panel': cerrarPanel(); break;
         case 'fecha-atajo': elegirAtajoFecha(el); break;
@@ -5604,6 +5698,7 @@
         case 'g-grupo-nuevo': formularioGrupo(''); break;
         case 'g-grupo': formularioGrupo(dato('grupo')); break;
         case 'g-guardar-grupo': guardarGrupo(dato('grupo')); break;
+        case 'g-guardar-horario': guardarConHorario(); break;
         case 'g-inscritos': {
           const id = dato('grupo');
           abrirGrupo(id, 'lista', function () { formularioGrupo(id); });
@@ -5648,6 +5743,8 @@
         case 'g-periodo-nuevo': abrirPanelDia(true); break;
         case 'g-guardar-estado': guardarEstado(dato('codigo')); break;
         case 'g-curso': irCurso(); break;
+        case 'g-copias': irCopias(); break;
+        case 'g-copia-ahora': hacerCopia(); break;
         case 'g-guardar-curso': guardarCurso(); break;
         case 'g-listas': irListas(); break;
         case 'g-monitoras': irMonitoras(); break;
@@ -5700,6 +5797,7 @@
       if (ev.target.id === 'gTaller') {
         $('campoTallerNuevo').classList.toggle('oculto', ev.target.value !== '__nuevo__');
       }
+      if (ev.target.name === 'gDesdeModo') $('campoDesdeHorario').classList.toggle('oculto', ev.target.value === 'siempre');
       if (ev.target.name === 'impModo') app.impModo = ev.target.value;
       if (ev.target.id === 'archivoImportar') { app.impModo = elegido('impModo') || app.impModo; leerArchivoImportar(ev.target.files && ev.target.files[0]); }
       if (ev.target.getAttribute && ev.target.getAttribute('data-imp') && (ev.target.type === 'checkbox' || ev.target.tagName === 'SELECT')) cambioImportar(ev.target);

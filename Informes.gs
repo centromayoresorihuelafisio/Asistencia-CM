@@ -122,7 +122,7 @@ function historialGrupo_(monitora, grupoId, mes) {
   resumen.porcentaje = porcentaje_(resumen.presentes, resumen.ausentes);
 
   return {
-    grupo: grupoParaCliente_(grupo, talleresPorId_()),
+    grupo: grupoParaCliente_(grupo, talleresPorId_(), finMes < hoy ? finMes : hoy),
     mes: mes,
     columnas: columnas,
     filas: filas,
@@ -345,8 +345,9 @@ function nombreLegible_(texto) {
   }).join(' ');
 }
 
-/** «Mié y vie · 18:30». */
-function horarioLegible_(g) {
+/** «Mié y vie · 18:30»: el horario del grupo en esa fecha. */
+function horarioLegible_(grupo, fecha) {
+  const g = horarioEn_(grupo, fecha);
   const letras = diasDeGrupo_(g);
   const nombres = DIAS_LEGIBLES_.filter(function (d) { return letras.indexOf(d[0]) >= 0; })
     .map(function (d, i) { return i ? d[1].toLowerCase() : d[1]; });
@@ -446,7 +447,7 @@ function hojaAsistenciaPorGrupo_(r, desde, hasta, usuarios, tipos) {
     const nombre = resumen.grupo;
     const conTaller = resumen.taller && sinTildes_(nombre).indexOf(sinTildes_(resumen.taller)) !== 0
       ? nombre + ' (' + resumen.taller + ')' : nombre;
-    const horario = horarioLegible_(g);
+    const horario = horarioLegible_(g, hasta);
     filas.push(conTexto(conTaller + (horario ? ' · ' + horario : '')));
     formatos.push({ fila: filas.length, tipo: 'grupo' });
     filas.push(conTexto('Clases hechas: ' + resumen.realizadas + ' · Sin clase: ' + resumen.canceladas +
@@ -597,7 +598,7 @@ function hojaHistorial_(r, desde, hasta, usuarios, tipos) {
       return [{ v: nombre ? nombreLegible_(nombre) : '(ID ' + id + ' sin ficha)' }, { v: id },
         { v: presentes + ausentes ? presentes / (presentes + ausentes) : '' }].concat(celdas);
     });
-    const horario = horarioLegible_(grupo);
+    const horario = horarioLegible_(grupo, fin);
     const nombre = resumen.grupo;
     const conTaller = resumen.taller && sinTildes_(nombre).indexOf(sinTildes_(resumen.taller)) !== 0
       ? nombre + ' (' + resumen.taller + ')' : nombre;

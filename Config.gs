@@ -49,8 +49,10 @@ const ESQUEMA = {
     texto: ['taller_id']
   },
   [HOJAS.GRUPOS]: {
-    columnas: ['grupo_id', 'taller_id', 'nombre', 'monitoras', 'dias', 'hora', 'curso', 'activo'],
-    texto: ['grupo_id', 'taller_id', 'dias', 'hora', 'curso']
+    // dias y hora son el último horario. horarios_antes (19-dic-2026): los anteriores, «L,X|10:00|2027-01-10; …»
+    // (días, hora y último día en que valió), para que cambiar el horario no toque los días ya pasados.
+    columnas: ['grupo_id', 'taller_id', 'nombre', 'monitoras', 'dias', 'hora', 'curso', 'activo', 'horarios_antes'],
+    texto: ['grupo_id', 'taller_id', 'dias', 'hora', 'curso', 'horarios_antes']
   },
   [HOJAS.USUARIOS]: {
     columnas: ['usuario_id', 'nombre', 'telefono', 'activo'],
@@ -128,6 +130,9 @@ const ACCION_BLOQUE = { INSCRIBIR: 'inscribir', BAJA: 'baja', CAMBIAR: 'cambiar'
 const LETRAS_DIAS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 // Orden en que se muestran y guardan los días de un grupo.
 const ORDEN_DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
+// Al cambiar el horario de un grupo: en vez de una fecha, corregirlo entero, también hacia atrás (cambiarHorario_).
+const DESDE_SIEMPRE = 'siempre';
 
 // Listas que se pueden editar desde la app (Gestión › Listas).
 const LISTAS_EDITABLES = [LISTA_MOTIVO_BAJA, LISTA_TIPO_DIA, LISTA_OBS_RAPIDA];

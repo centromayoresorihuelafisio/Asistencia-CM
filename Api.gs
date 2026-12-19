@@ -41,7 +41,13 @@ function api_sesion(grupo_id, fecha) {
 }
 
 function api_guardarSesion(payload) {
-  return responder_(function (m) { return guardarSesion_(m, payload); });
+  const r = responder_(function (m) { return guardarSesion_(m, payload); });
+  if (r.ok) copiaSiToca_();   // una vez por semana, al guardar una lista (Copias.gs)
+  return r;
+}
+
+function api_copiaAhora() {
+  return responder_(function (monitora) { return copiaAhora_(monitora); });
 }
 
 function api_cancelarSesion(grupo_id, fecha, nota) {
@@ -191,7 +197,7 @@ function accionesPWA_() {
     usuariosGestion: api_usuariosGestion, usuario: api_usuario, guardarUsuario: api_guardarUsuario, usuariosEnBloque: api_usuariosEnBloque,
     guardarDiaEspecial: api_guardarDiaEspecial, borrarDiaEspecial: api_borrarDiaEspecial,
     guardarEstado: api_guardarEstado, guardarConfig: api_guardarConfig, guardarLista: api_guardarLista,
-    guardarMonitora: api_guardarMonitora, cerrarSesionesMonitora: api_cerrarSesionesMonitora,
+    guardarMonitora: api_guardarMonitora, cerrarSesionesMonitora: api_cerrarSesionesMonitora, copiaAhora: api_copiaAhora,
     guardarCeldas: api_guardarCeldas, analizarImportacion: api_analizarImportacion, importarExcel: api_importarExcel
   };
 }

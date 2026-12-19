@@ -50,7 +50,7 @@ if (!/\.apps\.googleusercontent\.com$/.test(idGoogle)) {
 
 if (conSim) {
   // La simulación de hojas y del servidor: el código real de los .gs, en el navegador
-  const gs = ['Config', 'Repo', 'Auth', 'Servicio', 'Api', 'Admin', 'Informes', 'Importar', 'Setup', 'Main']
+  const gs = ['Config', 'Repo', 'Auth', 'Servicio', 'Api', 'Admin', 'Informes', 'Importar', 'Copias', 'Setup', 'Main']
     .map(function (n) {
       const codigo = n === 'Config' ? configGs.replace(lineaIdGoogle, () => "const GOOGLE_CLIENT_ID = '" + ID_GOOGLE_SIM + "';")
         : leer(p.join(RAIZ, n + '.gs'));

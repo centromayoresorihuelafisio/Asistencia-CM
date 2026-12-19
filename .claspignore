@@ -3,5 +3,6 @@
 !*.html
 !appsscript.json
 sim/**
+comprobar/**
 pwa/**
 .github/**
