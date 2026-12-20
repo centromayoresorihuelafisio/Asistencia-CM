@@ -1131,7 +1131,10 @@
 
     const historia = window.google && google.script && google.script.history ? google.script.history
       : (window.PWA && window.PWA.historia) || null;
-    let entradas = 0;   // entradas añadidas por la app por encima de la de partida
+    // Entradas añadidas por la app por encima de la de partida. Al recargar con algo abierto («Ver como», por ejemplo) el
+    // navegador conserva las de antes: se sigue contando desde ahí; si no, el primer atrás no haría nada (20-dic-2026).
+    const alAbrir = historia && historia.estado ? historia.estado() : null;
+    let entradas = alAbrir && typeof alAbrir.n === 'number' ? alAbrir.n : 0;
 
     function entradasNecesarias() {
       const pila = app.pila || [];

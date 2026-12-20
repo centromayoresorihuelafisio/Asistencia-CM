@@ -161,7 +161,9 @@
     replace: function (estado) { history.replaceState(estado === undefined ? null : estado, ''); },
     setChangeHandler: function (fn) {
       window.addEventListener('popstate', function (e) { fn({ state: e.state }); });
-    }
+    },
+    // Solo en la PWA: la entrada en la que está el navegador (al recargar la página, se conserva)
+    estado: function () { return history.state; }
   };
 
   // ---------- Pantalla de entrada ----------
