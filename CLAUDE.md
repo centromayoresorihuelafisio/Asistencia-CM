@@ -47,7 +47,8 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `Copias.gs` | Copia de seguridad semanal, al guardar una lista |
 | `Repo.gs` | Única capa que toca las hojas: fechas, bloqueo, caché |
 | `Setup.gs` | «Configuración inicial» y «Validar datos» |
-| `Index.html`, `Estilos.html`, `Cliente.html` | El cliente, igual en la web app y en la PWA |
+| `Index.html`, `Estilos.html`, `Cliente.html` | El cliente, igual en la web app y en la PWA. `Cliente.html` lleva lo común y une los trozos con líneas `// @incluir ClienteX` (los montan `include` de `Main.gs` y `pwa/cliente.js`): código sin etiquetas, todo dentro de la misma función |
+| `ClienteHistorial.html` | Pantalla Historial y sus casillas editables |
 | `pwa/` | Montaje de la PWA (`build.js`), `api.js`, service worker, iconos |
 | `sim/` | Simulación en el navegador con hojas en memoria |
 | `comprobar/` | Pruebas de las reglas en Node |

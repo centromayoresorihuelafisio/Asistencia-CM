@@ -144,8 +144,16 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(respuesta)).setMimeType(ContentService.MimeType.JSON);
 }
 
+/**
+ * Contenido de un archivo HTML para Index.html. Cada línea «// @incluir ClienteX» de Cliente.html se cambia por el
+ * contenido de ClienteX.html (20-dic-2026). Esos trozos son código suelto, sin etiquetas: se leen con getRawContent,
+ * que los da tal cual (createHtmlOutputFromFile los trataría como HTML). En la PWA y en sim/ lo hace pwa/cliente.js.
+ */
 function include(nombre) {
-  return HtmlService.createHtmlOutputFromFile(nombre).getContent();
+  return HtmlService.createHtmlOutputFromFile(nombre).getContent()
+    .replace(/^ *\/\/ @incluir (\w+)$/gm, function (linea, trozo) {
+      return HtmlService.createTemplateFromFile(trozo).getRawContent().replace(/\n$/, '');
+    });
 }
 
 function onOpen() {

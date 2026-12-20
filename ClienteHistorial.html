@@ -1,0 +1,347 @@
+    // ---------- Historial ----------
+
+    function irHistorial() {
+      if (!app.hist.mes) app.hist.mes = app.init.hoy.substring(0, 7);
+      pantallaPrincipal('historial', 'Historial', '');
+      tituloHistorial();
+      const grupos = app.init.grupos;
+      if (!grupos.length) { pintar('<p class="vacio">No tienes grupos todavía.</p>'); return; }
+      if (!grupos.some(function (g) { return g.grupo_id === app.hist.grupo_id; })) app.hist.grupo_id = grupoInicialHistorial(app.hist.mes);
+      cargarHistorial();
+    }
+
+    /**
+     * Grupo que abre el Historial la primera vez: el primero con usuarios en el mes (si su cuadrícula ya está en
+     * memoria) y, si no se sabe, el primero de Inicio con alguien inscrito (Hoy, por hora; luego los pendientes).
+     * Así no se abre un grupo vacío (Costura) por ir primero por orden alfabético.
+     */
+    function grupoInicialHistorial(mes) {
+      const grupos = app.init.grupos;
+      const existe = function (id) { return grupos.some(function (g) { return g.grupo_id === id; }); };
+      for (let k = 0; k < grupos.length; k++) {
+        const e = memoria[claveMemoria('api_historial', [grupos[k].grupo_id, mes])];
+        if (e && e.listo && e.datos.filas.length && e.datos.columnas.length) return grupos[k].grupo_id;
+      }
+      const d = app.ultimoInicio;
+      if (d) {
+        const hoy = d.grupos.filter(function (g) { return g.inscritos > 0 && existe(g.grupo_id); });
+        if (hoy.length) return hoy[0].grupo_id;
+        const pend = d.pendientes.filter(function (p) { return existe(p.grupo_id); });
+        if (pend.length) return pend[0].grupo_id;
+      }
+      return grupos[0].grupo_id;
+    }
+
+    /**
+     * Pide la cuadrícula del grupo y mes elegidos. Si no está en memoria, se pinta al momento la cabecera nueva
+     * (grupo y mes) con la cuadrícula vacía, para no enseñar los datos del grupo o mes anterior mientras llega.
+     */
+    function cargarHistorial() {
+      guardarCeldasYa();   // los cambios de la cuadrícula anterior se guardan antes de cambiar de grupo o de mes
+      const grupoId = app.hist.grupo_id;
+      const mes = app.hist.mes;
+      const sigue = function () { return app.vista === 'historial' && app.hist.grupo_id === grupoId && app.hist.mes === mes; };
+      if (!estaEnMemoria('api_historial', [grupoId, mes])) pintarHistorial(null);
+      pedir('api_historial', grupoId, mes).then(function (d) {
+        if (sigue()) pintarHistorial(d);
+      }).catch(function (e) { if (sigue()) pintarHistorial(null, e); });
+    }
+
+    /** Nombre del grupo elegido en el Historial. */
+    function nombreGrupoHistorial() {
+      const g = app.init.grupos.find(function (x) { return x.grupo_id === app.hist.grupo_id; });
+      return g ? tallerYGrupo(g.taller, g.nombre) : 'Sin grupos';
+    }
+
+    /** Panel del botón del grupo del Historial: los grupos de la monitora, con sus días y hora. */
+    function abrirPanelGrupoHistorial() {
+      abrirPanel('<div><h3>Grupo</h3><div class="menu-opciones">' + app.init.grupos.map(function (g) {
+        const elegido = g.grupo_id === app.hist.grupo_id;
+        return '<button type="button" class="opcion-menu' + (elegido ? ' elegida' : '') + '" data-accion="grupo-hist" data-grupo="' + esc(g.grupo_id) + '"' +
+          (elegido ? ' aria-current="true"' : '') + '>' + ICONO_TALLER + '<span class="opcion-texto">' + esc(tallerYGrupo(g.taller, g.nombre)) +
+          (horario(g) ? '<small>' + esc(horario(g)) + '</small>' : '') + '</span>' + (elegido ? ICONO_ELEGIDO : '') + '</button>';
+      }).join('') + '</div></div>', true);
+    }
+
+    /** Título del Historial (30-nov-2026; antes, «Historial»): el mes, con el año pequeño encima y sus flechas. */
+    function tituloHistorial() {
+      const p = app.hist.mes.split('-').map(Number);
+      ponerTitulo(mayuscula(MESES[p[1] - 1]), String(p[0]), { accion: 'mes', anterior: 'Mes anterior', siguiente: 'Mes siguiente',
+        sinSiguiente: app.hist.mes >= app.init.hoy.substring(0, 7) });
+    }
+
+    /** Flechas y deslizar del Historial: un mes antes o después, sin pasar del mes actual. Devuelve si ha cambiado. */
+    function saltarMes(n) {
+      const mes = sumarMes(app.hist.mes, n);
+      if (mes > app.init.hoy.substring(0, 7)) return false;
+      app.hist.mes = mes;
+      app.animDeslizar = n > 0 ? 'siguiente' : 'anterior';
+      tituloHistorial();
+      cargarHistorial();
+      return true;
+    }
+
+    function elegirGrupoHistorial(grupoId) {
+      cerrarPanel();
+      if (grupoId === app.hist.grupo_id) return;
+      app.hist.grupo_id = grupoId;
+      cargarHistorial();
+    }
+
+    /** Nivel de un % de asistencia: 'alto' desde el 75 %, 'medio' desde el 50 % y 'bajo' por debajo. */
+    function nivelPorcentaje(p) {
+      const n = Math.round(p);
+      return n >= 75 ? 'alto' : n >= 50 ? 'medio' : 'bajo';
+    }
+
+    /** % de asistencia con una barrita debajo: verde desde el 75 %, ámbar desde el 50 % y roja por debajo. */
+    function barraPorcentaje(p) {
+      if (p === null || p === undefined) return '—';
+      const n = Math.round(p);
+      const nivel = nivelPorcentaje(p);
+      return n + '<span class="pct-barra ' + nivel + '"><span style="width:' + Math.max(0, Math.min(100, n)) + '%"></span></span>';
+    }
+
+    /** d: datos de api_historial; sin datos, la cabecera con la cuadrícula vacía (cargando) o el error de carga. */
+    function pintarHistorial(d, error) {
+      // El grupo, como el periodo y el taller del Informe: una pastilla que abre un panel (5-nov-2026; antes, un desplegable).
+      const nombreGrupo = nombreGrupoHistorial();
+      let html = '<div class="filtros-informe"><button type="button" class="boton boton-periodo" data-accion="abrir-grupo-hist"' +
+        ' aria-label="Grupo: ' + esc(nombreGrupo) + '. Cambiar el grupo">' + ICONO_TALLER +
+        '<span class="texto-filtro">' + esc(nombreGrupo) + '</span><span class="flecha-abajo" aria-hidden="true"></span></button></div>';
+      if (!d) {
+        if (error) { app.reintentar = cargarHistorial; pintar(html + htmlError(error)); }
+        else pintar(html + esqueleto('historial'), true);
+        return;
+      }
+
+      app.hist.datos = d;
+      const r = d.resumen;
+      const cuantas = function (n, una, varias) { return n + ' ' + (n === 1 ? una : varias); };
+      // Casillas sin marcar en días hechos (9-nov-2026: por ejemplo, casillas vacías de un Excel importado).
+      let sinMarcar = 0;
+      d.filas.forEach(function (f) {
+        f.celdas.forEach(function (codigo, i) { if (codigo === SIN_MARCAR && d.columnas[i].estado === 'realizada') sinMarcar++; });
+      });
+      html += '<div class="resumen-mes protagonista"><div class="cifra-mes"><strong>' + cifraQueSube(r.porcentaje, true) + '</strong>' +
+        '<span>de asistencia en el mes</span></div>';
+      html += '<div class="resumen-chips">' +
+        '<span class="etiqueta realizada">' + cuantas(r.realizadas, 'hecha', 'hechas') + '</span>' +
+        (r.canceladas ? '<span class="etiqueta cancelada">' + r.canceladas + ' sin clase</span>' : '') +
+        (r.pendientes ? '<span class="etiqueta pendiente">' + r.pendientes + ' sin pasar lista</span>' : '') +
+        (r.justificadas ? '<span class="etiqueta cancelada">' + cuantas(r.justificadas, 'justificada', 'justificadas') + '</span>' : '') +
+        (r.especiales ? '<span class="etiqueta especial">' + cuantas(r.especiales, 'día libre', 'días libres') + '</span>' : '') +
+        (sinMarcar ? '<span class="etiqueta sin-marcar">' + cuantas(sinMarcar, 'casilla sin marcar', 'casillas sin marcar') + '</span>' : '') +
+        '</div></div>';
+      const claveCifras = 'hist|' + app.hist.grupo_id + '|' + app.hist.mes;
+
+      if (!d.columnas.length) {
+        html += '<p class="vacio">No hay clases en este mes.</p>';
+        pintar(html);
+        animarCifras(claveCifras);
+        return;
+      }
+      if (!d.filas.length) {
+        // Grupo sin nadie inscrito en el mes: el mismo estado vacío que el pase de lista, con «Inscribir usuarios».
+        html += '<div class="estado-vacio">' + ICONO_SIN_USUARIOS +
+          '<h2>Sin usuarios</h2><p>Este grupo no tuvo a nadie inscrito en ' + esc(nombreMes(app.hist.mes)) + '.</p>' +
+          '<button type="button" class="boton primario" data-accion="hist-inscribir">Inscribir usuarios</button></div>';
+        pintar(html);
+        animarCifras(claveCifras);
+        return;
+      }
+
+      const claseColumna = function (c) {
+        return c.estado === 'realizada' ? '' : ' col-' + c.estado;
+      };
+      html += '<p class="ayuda ayuda-hist">Toca una casilla para marcar ' + esc(textoAlternarHist()) + ' · mantén pulsado para más · toca un día para abrir su pase.' +
+        '<span id="estadoCeldas" class="estado-celdas" role="status" aria-live="polite"></span></p>';
+      html += '<div class="tabla-scroll marco-historial"><table class="historial"><thead><tr><th class="fija">Usuario</th>';
+      d.columnas.forEach(function (c) {
+        const dia = aFecha(c.fecha);
+        const titulo = c.estado === 'cancelada' ? 'Sin clase' + (c.nota ? ': ' + c.nota : '')
+          : c.estado === 'especial' ? (c.especial.tipo || 'Día libre') + (c.especial.descripcion ? ': ' + c.especial.descripcion : '')
+            : c.estado === 'pendiente' ? 'Sin pasar lista' : 'Hecha';
+        html += '<th class="dia' + claseColumna(c) + '" data-accion="pase-historial" data-fecha="' + esc(c.fecha) + '" title="' + esc(titulo) + '">' +
+          LETRAS_DIAS[dia.getDay()] + '<br>' + dia.getDate() + '</th>';
+      });
+      html += '<th class="pct">%</th></tr></thead><tbody>';
+      d.filas.forEach(function (f, nf) {
+        // La ficha, para todas desde el 6-nov-2026: son usuarios de un grupo suyo.
+        html += '<tr><th class="fija nombre-hist" data-accion="ficha" data-usuario="' + esc(f.usuario_id) + '" data-nombre="' + esc(f.nombre) + '">' +
+          esc(nombreVisible(f.nombre)) + '<span class="abre-ficha" aria-hidden="true">›</span></th>';
+        f.celdas.forEach(function (codigo, i) { html += htmlCeldaHist(d, f, nf, i); });
+        html += '<td class="pct">' + barraPorcentaje(f.porcentaje) + '</td></tr>';
+      });
+      html += '</tbody><tfoot><tr><th class="fija">Asistieron</th>';
+      d.columnas.forEach(function (c) {
+        html += '<td>' + (c.estado === 'realizada' ? c.presentes : '') + '</td>';
+      });
+      html += '<td></td></tr></tfoot></table></div>';
+
+      html += '<div class="leyenda">' + d.estados.filter(function (e) { return e.activo; }).map(function (e) {
+        return '<span><span class="celda" style="' + estiloColor(e.color) + '">' + esc(e.letra) + '</span> ' + esc(e.etiqueta) + '</span>';
+      }).join('') +
+        '<span><span class="celda sin-marcar">?</span> Sin marcar</span>' +
+        '<span><span class="celda muestra col-cancelada">–</span> Sin clase</span>' +
+        '<span><span class="celda muestra col-pendiente"></span> Sin pasar lista</span>' +
+        '<span><span class="celda muestra col-especial"></span> Día libre</span>' +
+        '<span><span class="celda muestra no-inscrito">·</span> No estaba en el grupo</span></div>';
+      pintar(html);
+      animarCifras(claveCifras);
+    }
+
+    // ---------- Historial editable (9-nov-2026) ----------
+    // Tocar una casilla alterna Asistido / Falta (como la fila del pase de lista); mantenerla pulsada abre un panel con
+    // todos los estados y «Sin marcar». Los cambios se juntan y se guardan solos MS_GUARDAR_CELDAS después del último
+    // toque (api_guardarCeldas), o en cuanto se cambia de grupo, de mes o de pantalla. Una casilla de un día sin pasar
+    // lista hace de ese día una sesión hecha (los demás quedan sin marcar). Los días sin clase y las casillas de quien
+    // no estaba en el grupo no se tocan desde aquí. Al guardar se vuelve a pedir la cuadrícula (porcentajes al día).
+
+    const MS_GUARDAR_CELDAS = 1500;
+
+    function textoAlternarHist() {
+      const par = estadosAlternar();
+      return par ? par.presente.etiqueta.toLowerCase() + ' o ' + par.falta.etiqueta.toLowerCase() : 'el estado';
+    }
+
+    /** ¿Se puede cambiar esta casilla? Quien estaba en el grupo, en un día con clase (hecho, sin pasar lista o libre). */
+    function celdaEditable(d, codigo, c) {
+      return codigo !== '-' && c.estado !== 'cancelada';
+    }
+
+    /** Casilla de la cuadrícula: f es la fila (usuario), nf su índice y i el de la columna (día). */
+    function htmlCeldaHist(d, f, nf, i) {
+      const codigo = f.celdas[i];
+      const c = d.columnas[i];
+      if (codigo === '-') return '<td class="no-inscrito" title="No estaba en el grupo">·</td>';
+      const cambiada = app.hist.cambiadas && app.hist.cambiadas[c.fecha + '|' + f.usuario_id] ? ' cambiada' : '';
+      const editable = celdaEditable(d, codigo, c);
+      const atributos = editable ? ' data-accion="celda" data-fila="' + nf + '" data-col="' + i + '" role="button" tabindex="0"' +
+        ' aria-label="' + esc(nombreVisible(f.nombre)) + ', ' + esc(fechaCorta(c.fecha)) + ': ' + esc(codigo === SIN_MARCAR ? (c.estado === 'realizada' ? 'sin marcar' : 'sin pasar lista') : estadoInfo(codigo, d.estados).etiqueta) + '"' : '';
+      const clase = (c.estado === 'realizada' ? '' : 'col-' + c.estado) + (editable ? ' editable' : '') + cambiada;
+      if (codigo === SIN_MARCAR) {
+        // En un día hecho, «?» (sin marcar); en un día sin pasar lista o libre, vacía; sin clase, una raya.
+        const dentro = c.estado === 'realizada' ? '<span class="celda sin-marcar" title="Sin marcar">?</span>'
+          : c.estado === 'cancelada' ? '–' : '';
+        return '<td class="' + clase.trim() + '"' + (c.estado === 'cancelada' ? ' title="Sin clase"' : '') + atributos + '>' + dentro + '</td>';
+      }
+      const e = estadoInfo(codigo, d.estados);
+      return '<td class="' + clase.trim() + '"' + atributos + '><span class="celda" style="' + estiloColor(e.color) + '" title="' + esc(e.etiqueta) + '">' + esc(e.letra) + '</span></td>';
+    }
+
+    /** Pone un estado en una casilla, la vuelve a pintar en su sitio y programa el guardado. */
+    function ponerCelda(nf, i, codigo) {
+      const d = app.hist.datos;
+      if (!d || app.vista !== 'historial') return;
+      const f = d.filas[nf];
+      const c = d.columnas[i];
+      if (!f || !c || !celdaEditable(d, f.celdas[i], c)) return;
+      f.celdas[i] = codigo;
+      const clave = c.fecha + '|' + f.usuario_id;
+      app.hist.cambios = app.hist.cambios || {};
+      app.hist.cambiadas = app.hist.cambiadas || {};
+      app.hist.cambios[clave] = { fecha: c.fecha, usuario_id: f.usuario_id, estado: codigo };
+      app.hist.cambiadas[clave] = true;
+      app.hist.grupoCambios = d.grupo.grupo_id;
+      const td = $('vista').querySelector('td[data-fila="' + nf + '"][data-col="' + i + '"]');
+      if (td) td.outerHTML = htmlCeldaHist(d, f, nf, i);
+      vibrar();
+      estadoCeldas('Sin guardar…');
+      clearTimeout(app.hist.temporizador);
+      app.hist.temporizador = setTimeout(guardarCeldasYa, MS_GUARDAR_CELDAS);
+    }
+
+    /** Un toque: Asistido → Falta; cualquier otro (también sin marcar o vacía) → Asistido. */
+    function alternarCelda(nf, i) {
+      const d = app.hist.datos;
+      const par = estadosAlternar();
+      if (!d || !par) { abrirPanelCelda(nf, i); return; }
+      const actual = d.filas[nf].celdas[i];
+      ponerCelda(nf, i, actual === par.presente.codigo ? par.falta.codigo : par.presente.codigo);
+    }
+
+    /** Mantener pulsada una casilla: todos los estados y «Sin marcar». */
+    function abrirPanelCelda(nf, i) {
+      const d = app.hist.datos;
+      if (!d) return;
+      const f = d.filas[nf];
+      const c = d.columnas[i];
+      if (!f || !c || !celdaEditable(d, f.celdas[i], c)) return;
+      app.hist.celda = { nf: nf, i: i };
+      // «Sin marcar», un botón más de la cuadrícula de estados (con su mismo tamaño e icono).
+      const sinMarcar = '<button type="button" class="opcion-estado" data-accion="celda-estado" data-estado="" style="' + estiloEstado(SIN_MARCAR) + '">' +
+        iconoEstado(estadoInfo(SIN_MARCAR)) + 'Sin marcar</button>';
+      const botones = botonesEstados('celda-estado').replace(/<\/div>$/, sinMarcar + '</div>');
+      abrirPanel('<div><h3>' + esc(nombreVisible(f.nombre)) + '</h3><p>' + esc(mayuscula(fechaLarga(c.fecha))) + '</p>' +
+        botones.replace('data-estado="' + esc(f.celdas[i]) + '"', 'data-estado="' + esc(f.celdas[i]) + '" data-elegido="1"') + '</div>');
+      const elegido = $('panel').querySelector('[data-elegido]');
+      if (elegido) elegido.classList.add('elegido');
+    }
+
+    function estadoCeldas(texto) {
+      const el = $('estadoCeldas');
+      if (el) el.textContent = texto ? ' · ' + texto : '';
+    }
+
+    /**
+     * Guarda ya los cambios pendientes de la cuadrícula (si los hay). Devuelve una promesa que se cumple cuando no
+     * queda nada guardándose (bien o mal), para abrir después un pase de lista con los datos al día.
+     */
+    function guardarCeldasYa() {
+      clearTimeout(app.hist.temporizador);
+      const cambios = app.hist.cambios;
+      if (!cambios || !Object.keys(cambios).length) return app.hist.promesaCeldas || Promise.resolve();
+      const grupoId = app.hist.grupoCambios;
+      const lista = Object.keys(cambios).map(function (k) { return cambios[k]; });
+      app.hist.cambios = {};
+      app.hist.guardandoCeldas = (app.hist.guardandoCeldas || 0) + 1;
+      estadoCeldas('Guardando…');
+      const anterior = app.hist.promesaCeldas || Promise.resolve();
+      const promesa = app.hist.promesaCeldas = anterior.then(function () {
+        return llamarSinCarga(true, 'api_guardarCeldas', [grupoId, lista]);
+      }).then(function () {
+        app.hist.guardandoCeldas--;
+        const meses = {};
+        lista.forEach(function (c) {
+          meses[c.fecha.substring(0, 7)] = true;
+          olvidar('api_sesion', function (g, f) { return g === grupoId && f === c.fecha; });
+        });
+        olvidar('api_historial', function (g, m) { return g === grupoId && meses[m]; });
+        ['api_inicio', 'api_informe', 'api_usuario'].forEach(function (f) { olvidar(f); });
+        if (app.hist.guardandoCeldas || Object.keys(app.hist.cambios).length) return;   // vienen más: se refresca al final
+        app.hist.cambiadas = {};
+        if (app.vista === 'historial' && app.hist.grupo_id === grupoId) refrescarHistorialEnSitio();
+      }, function (e) {
+        app.hist.guardandoCeldas--;
+        app.hist.cambiadas = {};
+        aviso('No se han guardado los cambios del Historial: ' + e.message, true);
+        olvidar('api_historial', function (g) { return g === grupoId; });
+        if (app.vista === 'historial' && app.hist.grupo_id === grupoId) refrescarHistorialEnSitio();
+      }).then(function () {
+        if (app.hist.promesaCeldas === promesa) app.hist.promesaCeldas = null;
+      });
+      return promesa;
+    }
+    function hayCeldasSinGuardar() {
+      return !!(app.hist && ((app.hist.cambios && Object.keys(app.hist.cambios).length) || app.hist.guardandoCeldas));
+    }
+
+    /** Vuelve a pedir la cuadrícula y la pinta sin mover la pantalla ni el marco de la cuadrícula. */
+    function refrescarHistorialEnSitio() {
+      const grupoId = app.hist.grupo_id;
+      const mes = app.hist.mes;
+      pedir('api_historial', grupoId, mes).then(function (d) {
+        if (app.vista !== 'historial' || app.hist.grupo_id !== grupoId || app.hist.mes !== mes) return;
+        if (Object.keys(app.hist.cambios || {}).length) return;   // se ha vuelto a tocar: ya se refrescará
+        const marco = $('vista').querySelector('.marco-historial');
+        const x = marco ? marco.scrollLeft : 0;
+        const y = marco ? marco.scrollTop : 0;
+        const ventana = window.scrollY;
+        pintarHistorial(d);
+        window.scrollTo(0, ventana);
+        const nuevo = $('vista').querySelector('.marco-historial');
+        if (nuevo) { nuevo.scrollLeft = x; nuevo.scrollTop = y; }
+        estadoCeldas('Guardado');
+      }).catch(avisoError);
+    }

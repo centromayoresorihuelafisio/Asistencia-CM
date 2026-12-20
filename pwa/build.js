@@ -1,5 +1,5 @@
 // pwa/build.js — Monta la app instalable (PWA, 6-nov-2026) con el mismo código que la web app de Apps Script:
-// Index.html, Estilos.html y Cliente.html tal cual, más pwa/api.js (fetch en vez de google.script.run),
+// Index.html, Estilos.html y Cliente.html (con sus trozos, pwa/cliente.js) tal cual, más pwa/api.js (fetch en vez de google.script.run),
 // pwa/pwa.css, el manifiesto, el service worker y los iconos de pwa/iconos/. No hay una segunda copia del cliente.
 //
 // Uso (desde la raíz del repositorio):
@@ -10,6 +10,7 @@
 // Con la variable de entorno URL_SERVIDOR, la dirección /exec queda puesta en la PWA (la usa .github/workflows/pwa.yml).
 'use strict';
 const fs = require('fs'), p = require('path'), crypto = require('crypto');
+const montarCliente = require('./cliente.js');
 
 const PWA = __dirname, RAIZ = p.join(PWA, '..'), SIM = p.join(RAIZ, 'sim');
 const conSim = process.argv.indexOf('--sim') >= 0;
@@ -75,7 +76,7 @@ if (apiJs.split("'__URL_SERVIDOR__'").length !== 2) throw new Error("Falta '__UR
 if (apiJs.split("'__GOOGLE_CLIENT_ID__'").length !== 2) throw new Error("Falta '__GOOGLE_CLIENT_ID__' en pwa/api.js.");
 pagina = reemplazarUnaVez(pagina, "<?!= include('Cliente'); ?>",
   codigoAntes + script(apiJs.replace("'__URL_SERVIDOR__'", () => JSON.stringify(urlServidor))
-    .replace("'__GOOGLE_CLIENT_ID__'", () => JSON.stringify(idGoogle))) + '\n' + leer(p.join(RAIZ, 'Cliente.html')));
+    .replace("'__GOOGLE_CLIENT_ID__'", () => JSON.stringify(idGoogle))) + '\n' + montarCliente());
 if (pagina.indexOf('<?') >= 0) throw new Error('Queda alguna etiqueta de plantilla de Apps Script (<? … ?>) en la página.');
 
 // ---------- Iconos ----------

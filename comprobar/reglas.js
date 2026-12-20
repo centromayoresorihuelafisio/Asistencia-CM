@@ -37,6 +37,14 @@ const payload = (d, cambios) => Object.assign({ grupo_id: d.grupo.grupo_id, fech
 const filas = (c, hoja) => c.SIM.libro.getSheetByName(hoja).datos.length - 1;
 
 const pruebas = {
+  'El cliente que monta Apps Script es el mismo que el de la PWA'() {
+    const c = app('2026-11-06');
+    const leer = n => fs.readFileSync(path.join(RAIZ, n + '.html'), 'utf8');
+    c.HtmlService = { createHtmlOutputFromFile: n => ({ getContent: () => leer(n) }), createTemplateFromFile: n => ({ getRawContent: () => leer(n) }) };
+    const montado = c.include('Cliente');
+    assert.ok(montado === require('../pwa/cliente.js')());
+    assert.ok(!montado.includes('@incluir'));
+  },
   'Horario desde una fecha: lo de antes no cambia'() {
     const c = app('2026-11-06');
     const pend = () => c.bien(CARMEN, 'api_inicio', '2026-11-06').pendientes.filter(p => p.grupo_id === 'PILATES-MANANA').map(p => p.fecha);
