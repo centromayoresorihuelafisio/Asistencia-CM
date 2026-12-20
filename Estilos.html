@@ -1295,7 +1295,9 @@
     max-height: calc(100vh - 180px);
     max-height: calc(100dvh - 180px);
     min-height: 240px;
-    overscroll-behavior: contain;
+    /* Solo a los lados: en vertical, al llegar al tope de la tabla el dedo tiene que mover la página. Con «contain»
+       en los dos sentidos, si la tabla llenaba la pantalla no había por dónde salir (20-dic-2026) */
+    overscroll-behavior: contain auto;
   }
   table.historial { border-collapse: separate; border-spacing: 0; font-size: var(--fs-sm); }
   table.historial th, table.historial td {
