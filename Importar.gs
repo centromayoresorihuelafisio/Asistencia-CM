@@ -408,7 +408,7 @@ function filtroCentro_(pestanas, quien, campo, texto, ninguno) {
 }
 
 // ---------- Importar desde la app: Excel de asistencia (9-nov-2026) ----------
-// El navegador lee el .xlsx (Cliente.html, leerExcel) y manda libro = { nombre, hojas: [{ nombre, filas: [[texto]] }] }.
+// El navegador lee el .xlsx (ClienteImportar.html, leerExcel) y manda libro = { nombre, hojas: [{ nombre, filas: [[texto]] }] }.
 // Cada pestaña puede tener uno o varios grupos: una fila de cabecera con los días («L.7», «X.9»…), encima los meses
 // («SEPT», «OCT»…, en casillas combinadas) y debajo una fila por usuario (Nº, nombre, ID, teléfono y una casilla por día).
 // Dos grupos de la misma pestaña se separan con una fila con su horario («L-X | 18:00h 19:00h»).
