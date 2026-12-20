@@ -48,6 +48,8 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `Repo.gs` | Única capa que toca las hojas: fechas, bloqueo, caché |
 | `Setup.gs` | «Configuración inicial» y «Validar datos» |
 | `Index.html`, `Estilos.html`, `Cliente.html` | El cliente, igual en la web app y en la PWA. `Cliente.html` lleva lo común y une los trozos con líneas `// @incluir ClienteX` (los montan `include` de `Main.gs` y `pwa/cliente.js`): código sin etiquetas, todo dentro de la misma función |
+| `ClientePase.html` | Pase de lista: borrador, marcas, menú «⋮», resumen y guardar |
+| `ClientePorGuardar.html` | Envío y reintento de las listas, «No hubo clase» y los menús «⋮» de Inicio |
 | `ClienteGrupo.html` | Altas y bajas de un grupo (Lista, Alta y Baja). También `paraBuscar` y `programar`, que usan otros buscadores |
 | `ClienteHistorial.html` | Pantalla Historial y sus casillas editables |
 | `ClienteInforme.html` | Pantalla Informe, exportar, y las cifras que suben (también las usa el Historial) |

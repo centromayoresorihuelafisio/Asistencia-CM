@@ -1,0 +1,276 @@
+    // ---------- Listas por guardar (4-nov-2026) ----------
+    // Cada lista enviada queda en app.porGuardar hasta que el servidor la confirma. Si falla la conexión, se
+    // reintenta sola (cada vez más espaciado, al recuperar la conexión y al volver a la app); si el servidor la
+    // rechaza (por ejemplo, porque ha cambiado la lista de inscritos), espera a que se abra y se revise.
+    // Se apunta también en localStorage: si se cierra la app, al volver a abrirla sale en Inicio para reintentarla
+    // a mano (no se envía sola, por si mientras tanto se ha corregido desde otro aparato).
+
+    const CLAVE_POR_GUARDAR = 'asistencia|porGuardar';
+    const ESPERAS_REINTENTO = [5000, 15000, 30000, 60000, 120000];
+
+    function recordarPorGuardar() {
+      const o = {};
+      Object.keys(app.porGuardar).forEach(function (k) { o[k] = { payload: app.porGuardar[k].payload, nombre: app.porGuardar[k].nombre }; });
+      try {
+        if (Object.keys(o).length) window.localStorage.setItem(CLAVE_POR_GUARDAR, JSON.stringify(o));
+        else window.localStorage.removeItem(CLAVE_POR_GUARDAR);
+      } catch (e) { /* sin localStorage: solo queda en memoria */ }
+    }
+
+    /** Al abrir la app: las listas que quedaron sin guardar la última vez salen como «Sin guardar», sin enviarse solas. */
+    function recuperarPorGuardar() {
+      let o = null;
+      try { o = JSON.parse(window.localStorage.getItem(CLAVE_POR_GUARDAR) || 'null'); } catch (e) { o = null; }
+      if (!o) return;
+      Object.keys(o).forEach(function (k) {
+        if (!o[k] || !o[k].payload || app.porGuardar[k]) return;
+        app.porGuardar[k] = { clave: k, payload: o[k].payload, nombre: o[k].nombre || o[k].payload.grupo_id,
+          borrador: leerBorradorTexto(k), intentos: 0, rechazo: '', recuperada: true };
+        app.guardando[k] = 'error';
+      });
+    }
+
+    /** «Ver la otra lista»: se descartan las marcas propias y se abre la que guardó la otra persona. */
+    function verListaDeOtra() {
+      const p = app.pase;
+      const clave = claveBorrador(p.grupo.grupo_id, p.fecha);
+      olvidarPorGuardar(clave);
+      borrarBorrador(p.grupo.grupo_id, p.fecha);
+      anticuar('sesion', p.grupo.grupo_id, p.fecha);
+      actualizarInsignia();
+      abrirPase(p.grupo.grupo_id, p.fecha, p.volver);
+    }
+
+    /** Envía (o reenvía) una lista: t = { clave, payload, nombre, borrador }. */
+    function enviarGuardado(t) {
+      const anterior = app.porGuardar[t.clave];
+      if (anterior) clearTimeout(anterior.temporizador);
+      t.intentos = t.intentos || 0;
+      t.rechazo = '';
+      t.conflicto = null;
+      t.recuperada = false;
+      app.porGuardar[t.clave] = t;
+      app.guardando[t.clave] = 'guardando';
+      recordarPorGuardar();
+      const grupoId = t.payload.grupo_id;
+      const fecha = t.payload.fecha;
+
+      llamarSinCarga(false, 'api_guardarSesion', [t.payload]).then(function (d) {
+        if (app.porGuardar[t.clave] !== t) return;   // se ha vuelto a guardar después: manda la última
+        if (d && d.conflicto) {
+          // Otra persona la ha cambiado mientras tanto (19-dic-2026): no se ha escrito nada; se elige al abrirla.
+          t.conflicto = d.conflicto;
+          t.rechazo = d.conflicto.nombre + ' cambió esta lista el ' + fechaHora(d.conflicto.cuando) + '.';
+          app.guardando[t.clave] = 'error';
+          anticuar('sesion', grupoId, fecha);
+          if (app.vista !== 'inicio') aviso('No se ha guardado ' + textoConFecha(t.nombre, fecha) + '. ' + t.rechazo, true);
+          trasGuardarEnFondo(t.clave);
+          return;
+        }
+        delete app.porGuardar[t.clave];
+        recordarPorGuardar();
+        delete app.guardando[t.clave];
+        app.hechos[t.clave] = true;
+        // Si se ha vuelto a abrir y cambiar mientras se guardaba, se conserva el borrador nuevo.
+        if (leerBorradorTexto(t.clave) === t.borrador) borrarBorrador(grupoId, fecha);
+        anticuar('sesion', grupoId, fecha);
+        aviso(textoConFecha('Lista guardada · ' + t.nombre, fecha));
+        trasGuardarEnFondo(t.clave);
+        precargar();
+      }).catch(function (e) {
+        if (app.porGuardar[t.clave] !== t) return;
+        app.guardando[t.clave] = 'error';
+        t.intentos++;
+        if (e.conexion) {
+          const espera = ESPERAS_REINTENTO[Math.min(t.intentos, ESPERAS_REINTENTO.length) - 1];
+          t.temporizador = setTimeout(function () { if (app.porGuardar[t.clave] === t) enviarGuardado(t); }, espera);
+          // Un solo mensaje: en Inicio ya lo dice la banda de arriba; en otra pantalla, un aviso neutro la primera vez.
+          if (t.intentos === 1 && app.vista !== 'inicio') aviso('Sin conexión · la lista se enviará sola');
+        } else {
+          t.rechazo = e.message;
+          // Lo más probable es que haya cambiado la lista de inscritos: al reabrir el pase se pide de nuevo.
+          olvidar('api_sesion', function (g, f) { return g === grupoId && f === fecha; });
+          // En Inicio lo dice la banda (en rojo, con el motivo); en otra pantalla, el aviso.
+          if (app.vista !== 'inicio') aviso('No se ha guardado ' + textoConFecha(t.nombre, fecha) + '. ' + e.message, true);
+        }
+        trasGuardarEnFondo(t.clave);
+      });
+    }
+
+    /** Reenvía las listas que fallaron por la conexión. todas: también las rechazadas y las de la visita anterior (botón «Reintentar»). */
+    function reintentarGuardados(todas) {
+      Object.keys(app.porGuardar).forEach(function (k) {
+        const t = app.porGuardar[k];
+        if (app.guardando[k] !== 'error') return;
+        if (!todas && (t.rechazo || t.recuperada)) return;
+        enviarGuardado(t);
+      });
+      if (todas) refrescarVista();
+    }
+
+    /** Al cancelar una sesión, lo que quedara por guardar de ella ya no se envía. */
+    function olvidarPorGuardar(clave) {
+      const t = app.porGuardar[clave];
+      if (!t) return;
+      clearTimeout(t.temporizador);
+      delete app.porGuardar[clave];
+      delete app.guardando[clave];
+      recordarPorGuardar();
+    }
+
+    /** Aviso fijo de Inicio mientras quede alguna lista sin guardar, con cada una para abrirla y «Reintentar». */
+    function htmlPorGuardar() {
+      const lista = Object.keys(app.porGuardar).map(function (k) { return app.porGuardar[k]; })
+        .filter(function (t) { return app.guardando[t.clave] === 'error'; });
+      if (!lista.length) return '';
+      const n = lista.length;
+      // Un solo mensaje sin conexión (4-nov-2026): en tono neutro mientras se reintenta sola; en rojo solo si el
+      // servidor ha rechazado alguna.
+      const rechazadas = lista.some(function (t) { return t.rechazo; });
+      const solas = lista.every(function (t) { return !t.rechazo && !t.recuperada; });
+      const titulo = rechazadas ? (n === 1 ? 'Hay 1 lista sin guardar' : 'Hay ' + n + ' listas sin guardar')
+        : (n === 1 ? '1 lista pendiente de enviar' : n + ' listas pendientes de enviar') +
+          (solas ? (n === 1 ? ' · se enviará sola' : ' · se enviarán solas') : '');
+      return '<div class="banda ' + (rechazadas ? 'error' : 'neutra') + ' por-guardar"><div class="por-guardar-cuerpo"><strong>' +
+        esc(titulo) + '</strong>' +
+        lista.map(function (t) {
+          return '<button type="button" class="por-guardar-item" data-accion="pase" data-grupo="' + esc(t.payload.grupo_id) +
+            '" data-fecha="' + esc(t.payload.fecha) + '"><span>' + esc(t.nombre) + ' · ' + esc(fechaCorta(t.payload.fecha)) +
+            (t.rechazo ? '<small>' + esc(t.rechazo) + '</small>' : '') + '</span><span class="flecha" aria-hidden="true">›</span></button>';
+        }).join('') +
+        '<button type="button" class="boton compacto" data-accion="reintentar-guardados">Reintentar ahora</button></div></div>';
+    }
+
+    function trasGuardarEnFondo(clave) {
+      refrescarVista();
+      actualizarInsignia();
+      // Si se ha vuelto a abrir ese mismo pase mientras se guardaba, se quita o cambia su aviso.
+      if (app.vista === 'pase' && app.pase && claveBorrador(app.pase.grupo.grupo_id, app.pase.fecha) === clave) pintarPase();
+    }
+
+    /** Vuelve a pintar Inicio o el Historial, si son la pantalla abierta, sin mover la página. */
+    function refrescarVista() {
+      const y = window.scrollY;
+      const recolocar = function () { window.scrollTo(0, y); };
+      if (app.vista === 'inicio') {
+        pedirCon(false, 'api_inicio', [app.fecha]).then(function (d) { pintarInicio(d); recolocar(); }).catch(function () { /* se queda como está */ });
+      } else if (app.vista === 'historial') {
+        const grupoId = app.hist.grupo_id;
+        const mes = app.hist.mes;
+        pedirCon(false, 'api_historial', [grupoId, mes]).then(function (d) {
+          if (app.vista === 'historial' && app.hist.grupo_id === grupoId && app.hist.mes === mes) { pintarHistorial(d); recolocar(); }
+        }).catch(function () { /* se queda como está */ });
+      }
+    }
+
+    function abrirCancelarSesion() {
+      abrirPanel('<div><h3>¿No hubo clase?</h3>' +
+        '<p>Las marcas que haya no se borran.</p>' +
+        '<div class="campo"><label for="motivoCancelar">Motivo (opcional)</label><textarea id="motivoCancelar" rows="2"></textarea></div>' +
+        '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Volver</button>' +
+        '<button type="button" class="boton peligro-lleno" data-accion="confirmar-cancelar">Sin clase</button></div>' +
+        botonSiguiente('confirmar-cancelar', 'Sin clase y pasar a la siguiente') + '</div>');
+    }
+
+    function cancelarPase(conSiguiente) {
+      const p = app.pase;
+      // Se busca antes de anticuar, que olvida los datos de Inicio de donde sale.
+      const siguiente = conSiguiente ? siguientePase(p) : null;
+      // Si ya estaba sin clase, no hay nada que deshacer (deshacer la dejaría como hecha o pendiente).
+      const yaCancelada = !!(p.sesion && p.sesion.estado === 'cancelada');
+      const c = { grupo_id: p.grupo.grupo_id, fecha: p.fecha, nombre: p.grupo.nombre };
+      llamar('api_cancelarSesion', p.grupo.grupo_id, p.fecha, $('motivoCancelar').value.trim()).then(function () {
+        const clave = claveBorrador(p.grupo.grupo_id, p.fecha);
+        app.hechos[clave] = true;
+        olvidarPorGuardar(clave);
+        // El borrador (las marcas sin guardar) se guarda aparte por si se deshace.
+        const borrador = leerBorradorTexto(clave);
+        borrarBorrador(p.grupo.grupo_id, p.fecha);
+        anticuar('sesion', p.grupo.grupo_id, p.fecha);
+        if (yaCancelada) aviso(textoConFecha('Sin clase · ' + c.nombre, c.fecha));
+        else avisoDeshacer(textoConFecha('Sin clase · ' + c.nombre, c.fecha), function () { deshacerNoHubo(c, borrador, true); });
+        // Si mientras tanto se ha ido a otra pantalla, no se la cambia.
+        if (app.pase === p && app.vista === 'pase') seguirTrasPase(p, siguiente);
+        actualizarInsignia();
+        precargar();
+      }).catch(avisoError);
+    }
+
+    /** Menú «⋮» de un pendiente de Inicio (4-nov-2026): pasar lista o «No hubo clase». */
+    function abrirMenuPendiente(grupoId, fecha) {
+      const d = app.ultimoInicio;
+      const p = d && d.pendientes.find(function (x) { return x.grupo_id === grupoId && x.fecha === fecha; });
+      abrirPanel('<div><h3>' + esc(p ? p.nombre : grupoId) + '</h3><p class="sub-panel">' + esc(fechaLarga(fecha)) + '</p><div class="menu-opciones">' +
+        '<button type="button" class="opcion-menu" data-accion="pase-desde-menu" data-grupo="' + esc(grupoId) + '" data-fecha="' + esc(fecha) + '">' +
+        ICONO_ABRIR_PASE + '<span>Pasar lista</span></button>' +
+        '<button type="button" class="opcion-menu peligro" data-accion="no-hubo-clase" data-grupo="' + esc(grupoId) + '" data-fecha="' + esc(fecha) + '">' +
+        ICONO_SIN_CLASE + '<span>No hubo clase…</span></button></div></div>');
+    }
+
+    /** «⋮» de un grupo de Mis grupos (Inicio): pasar lista en la fecha de Inicio o abrir Altas y bajas. */
+    function abrirMenuGrupo(grupoId) {
+      const g = app.init.grupos.find(function (x) { return x.grupo_id === grupoId; });
+      abrirPanel('<div><h3>' + esc(g ? g.nombre : grupoId) + '</h3><div class="menu-opciones">' +
+        '<button type="button" class="opcion-menu" data-accion="pase-desde-menu" data-grupo="' + esc(grupoId) + '" data-fecha="' + esc(app.fecha) + '">' +
+        ICONO_ABRIR_PASE + '<span>Pasar lista</span></button>' +
+        '<button type="button" class="opcion-menu" data-accion="grupo-desde-menu" data-grupo="' + esc(grupoId) + '">' +
+        ICONO_ALTAS + '<span>Altas y bajas</span></button></div></div>');
+    }
+
+    /** «No hubo clase» en un pendiente de Inicio: cancela la sesión sin abrir el pase de lista. */
+    let cancelarPendiente = null;
+    function abrirNoHuboClase(grupoId, fecha) {
+      const d = app.ultimoInicio;
+      const p = d && d.pendientes.find(function (x) { return x.grupo_id === grupoId && x.fecha === fecha; });
+      cancelarPendiente = { grupo_id: grupoId, fecha: fecha, nombre: p ? p.nombre : grupoId };
+      abrirPanel('<div><h3>¿No hubo clase?</h3>' +
+        '<p><strong>' + esc(cancelarPendiente.nombre) + '</strong> · ' + esc(fechaLarga(fecha)) + '</p>' +
+        '<p>Dejará de salir en Pendientes. Las marcas que haya no se borran.</p>' +
+        '<div class="campo"><label for="motivoCancelar">Motivo (opcional)</label><textarea id="motivoCancelar" rows="2"></textarea></div>' +
+        '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Volver</button>' +
+        '<button type="button" class="boton peligro-lleno" data-accion="confirmar-no-hubo">Sin clase</button></div></div>');
+    }
+
+    function cancelarDesdeInicio() {
+      const c = cancelarPendiente;
+      if (!c) return;
+      const clave = claveBorrador(c.grupo_id, c.fecha);
+      llamar('api_cancelarSesion', c.grupo_id, c.fecha, $('motivoCancelar').value.trim()).then(function () {
+        cancelarPendiente = null;
+        app.hechos[clave] = true;
+        olvidarPorGuardar(clave);
+        // El borrador se guarda aparte por si se deshace.
+        const borrador = leerBorradorTexto(clave);
+        borrarBorrador(c.grupo_id, c.fecha);
+        anticuar('sesion', c.grupo_id, c.fecha);
+        cerrarPanel();
+        avisoDeshacer(textoConFecha('Sin clase · ' + c.nombre, c.fecha), function () { deshacerNoHubo(c, borrador); });
+        // Se quita al momento de la lista y después se repinta con los datos del servidor.
+        if (app.vista === 'inicio' && app.ultimoInicio) {
+          const d = copia(app.ultimoInicio);
+          d.pendientes = d.pendientes.filter(function (x) { return claveBorrador(x.grupo_id, x.fecha) !== clave; });
+          const y = window.scrollY;
+          pintarInicio(d);
+          window.scrollTo(0, y);
+        }
+        refrescarVista();
+        precargar();
+      }).catch(avisoError);
+    }
+
+    /**
+     * «Deshacer» tras «No hubo clase» (en Inicio o en el pase): la clase vuelve a como estaba (hecha si tenía marcas
+     * guardadas; si no, pendiente), con su borrador si lo tenía. desdePase: el aviso no habla de Pendientes.
+     */
+    function deshacerNoHubo(c, borrador, desdePase) {
+      const clave = claveBorrador(c.grupo_id, c.fecha);
+      llamar('api_deshacerCancelar', c.grupo_id, c.fecha).then(function () {
+        delete app.hechos[clave];
+        if (borrador) { try { window.localStorage.setItem(clave, borrador); } catch (e) { /* se ignora */ } }
+        anticuar('sesion', c.grupo_id, c.fecha);
+        aviso(textoConFecha((desdePase ? 'Clase recuperada · ' : 'Vuelve a Pendientes · ') + c.nombre, c.fecha));
+        refrescarVista();
+        actualizarInsignia();
+        precargar();
+      }).catch(avisoError);
+    }
