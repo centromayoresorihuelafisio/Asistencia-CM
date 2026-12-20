@@ -1,0 +1,380 @@
+    // --- Usuarios ---
+
+    function irUsuarios() {
+      app.usuarios.sel = null;
+      pantallaSecundaria('g-usuarios', 'Usuarios', app.gest.totalUsuarios + ' en la base de datos', volverGestion);
+      pintar('<div class="campo buscador"><label for="gBuscarUsuario">Buscar por ID, nombre o teléfono</label>' +
+        '<input type="search" id="gBuscarUsuario" autocomplete="off" enterkeyhint="search" value="' + esc(app.usuarios.texto) + '"></div>' +
+        '<div id="gListaUsuarios"></div>' + fab('g-usuario-nuevo', 'Nuevo usuario'));
+      buscarUsuariosGestion();
+    }
+
+    function buscarUsuariosGestion() {
+      const caja = $('gBuscarUsuario');
+      if (!caja) return;
+      app.usuarios.texto = caja.value.trim();
+      const numero = ++app.busqueda;
+      pedirCon(false, 'api_usuariosGestion', [app.usuarios.texto]).then(function (r) {
+        if (numero !== app.busqueda || !$('gListaUsuarios')) return;
+        app.usuarios.ultimos = r;
+        pintarListaUsuarios();
+      }).catch(function (e) { if ($('gListaUsuarios')) $('gListaUsuarios').innerHTML = '<p class="vacio">' + esc(e.message) + '</p>'; });
+    }
+
+    /**
+     * Lista de Gestión › Usuarios con lo último que ha llegado del servidor. Seleccionando (9-nov-2026), cada fila
+     * lleva una casilla y tocarla la marca; arriba, «Seleccionar los N» y «Cancelar», y abajo, cuántos y «Acciones».
+     */
+    function pintarListaUsuarios() {
+      const r = app.usuarios.ultimos;
+      const zona = $('gListaUsuarios');
+      if (!r || !zona) return;
+      const sel = app.usuarios.sel;
+      const datosFila = function (u) {
+        return ' data-usuario="' + esc(u.usuario_id) + '" data-nombre="' + esc(u.nombre) + '" data-activo="' + (u.activo ? '1' : '') + '"';
+      };
+      let html = '';
+      if (sel) {
+        const todos = r.usuarios.length && r.usuarios.every(function (u) { return sel[u.usuario_id]; });
+        html += '<div class="cabecera-lista"><button type="button" class="boton compacto" data-accion="sel-todos">' +
+          (todos ? 'Quitar todos' : 'Seleccionar los ' + r.usuarios.length) + '</button>' +
+          '<button type="button" class="boton compacto" data-accion="sel-salir">Cancelar</button></div>';
+      } else {
+        html += '<div class="cabecera-lista"><p class="ayuda">' + (r.encontrados > r.usuarios.length
+          ? 'Se muestran ' + r.usuarios.length + ' de ' + r.encontrados + '. Escribe para afinar la búsqueda.'
+          : r.encontrados + (r.encontrados === 1 ? ' usuario' : ' usuarios')) + '</p>' +
+          (r.usuarios.length ? '<button type="button" class="boton compacto" data-accion="sel-empezar">Seleccionar</button>' : '') + '</div>';
+      }
+      html += r.usuarios.length ? '<div class="lista">' + r.usuarios.map(function (u) {
+        const detalle = 'ID ' + esc(u.usuario_id) + (u.telefono ? ' · ' + esc(formatoTelefono(u.telefono)) : '') + ' · ' +
+          (u.propio === false ? (u.grupos ? 'de otros grupos' : 'sin grupo') : u.grupos ? u.grupos + (u.grupos === 1 ? ' grupo' : ' grupos') : 'sin grupo');
+        const inactivo = u.activo ? '' : '<span class="etiqueta cancelada">Inactivo</span>';
+        if (sel) {
+          const marcado = !!sel[u.usuario_id];
+          return filaPersona({ nombre: u.nombre, boton: true, clase: 'seleccionable' + (marcado ? ' elegida' : '') + (u.activo ? '' : ' inactiva'),
+            atributos: ' data-accion="sel-usuario" aria-pressed="' + marcado + '"' + datosFila(u), detalle: detalle,
+            derecha: inactivo + '<span class="casilla-sel" aria-hidden="true">' + ICONO_GUARDAR + '</span>' });
+        }
+        // Una monitora solo abre la ficha de los usuarios de sus grupos (propio); los demás, solo nombre e ID.
+        if (u.propio === false) {
+          return filaPersona({ nombre: u.nombre, clase: u.activo ? '' : 'inactiva', atributos: datosFila(u), detalle: detalle });
+        }
+        return filaPersona({ nombre: u.nombre, boton: true, clase: u.activo ? '' : 'inactiva',
+          atributos: ' data-accion="ficha"' + datosFila(u), detalle: detalle, derecha: inactivo + FLECHA });
+      }).join('') + '</div>' : '<p class="vacio">No se ha encontrado a nadie.</p>';
+      zona.innerHTML = html;
+      const boton = $('vista').querySelector('.fab');
+      if (boton) boton.classList.toggle('oculto', !!sel);
+      if (sel) {
+        const n = Object.keys(sel).length;
+        pie('<div class="pie-seleccion"><span class="cuantos-seleccion" role="status">' + (n === 1 ? '1 seleccionado' : n + ' seleccionados') + '</span>' +
+          '<button type="button" class="boton lleno" data-accion="sel-acciones"' + (n ? '' : ' disabled') + '>Acciones</button></div>');
+      } else {
+        pie('');
+      }
+    }
+
+    // --- Selección de varios usuarios (9-nov-2026) ---
+    // Con «Seleccionar» o manteniendo pulsada una fila. app.usuarios.sel: { usuario_id: { nombre, activo } } (null
+    // si no se está seleccionando). Se conserva al cambiar la búsqueda, para elegir de varias. Atrás la cierra.
+
+    function seleccionandoUsuarios() { return app.vista === 'g-usuarios' && !!(app.usuarios && app.usuarios.sel); }
+
+    function datosSeleccion(fila) {
+      return { nombre: fila.getAttribute('data-nombre'), activo: !!fila.getAttribute('data-activo') };
+    }
+
+    function empezarSeleccion(fila) {
+      app.usuarios.sel = {};
+      if (fila) app.usuarios.sel[fila.getAttribute('data-usuario')] = datosSeleccion(fila);
+      pintarListaUsuarios();
+      sincronizarHistorial();
+    }
+
+    function salirSeleccion() {
+      app.usuarios.sel = null;
+      pintarListaUsuarios();
+    }
+
+    function alternarSeleccion(fila) {
+      const sel = app.usuarios.sel;
+      const id = fila.getAttribute('data-usuario');
+      if (sel[id]) delete sel[id];
+      else sel[id] = datosSeleccion(fila);
+      pintarListaUsuarios();
+    }
+
+    function seleccionarTodos() {
+      const sel = app.usuarios.sel;
+      const lista = app.usuarios.ultimos.usuarios;
+      const todos = lista.every(function (u) { return sel[u.usuario_id]; });
+      lista.forEach(function (u) {
+        if (todos) delete sel[u.usuario_id];
+        else sel[u.usuario_id] = { nombre: u.nombre, activo: u.activo };
+      });
+      pintarListaUsuarios();
+    }
+
+    function idsSeleccionados() { return Object.keys(app.usuarios.sel || {}); }
+
+    /** «a 1 usuario» / «a 3 usuarios» (o el nombre, si es uno solo). */
+    function aQuienes() {
+      const ids = idsSeleccionados();
+      return ids.length === 1 ? 'a ' + nombreVisible(app.usuarios.sel[ids[0]].nombre) : 'a ' + ids.length + ' usuarios';
+    }
+
+    function abrirAccionesSeleccion() {
+      const ids = idsSeleccionados();
+      if (!ids.length) return;
+      const sel = app.usuarios.sel;
+      const hayInactivos = ids.some(function (id) { return !sel[id].activo; });
+      const hayActivos = ids.some(function (id) { return sel[id].activo; });
+      const uno = ids.length === 1;
+      abrirPanel('<div><h3>' + (uno ? esc(nombreVisible(sel[ids[0]].nombre)) : ids.length + ' usuarios') + '</h3><div class="pila">' +
+        '<button type="button" class="boton ancho" data-accion="sel-inscribir">Inscribir en un grupo</button>' +
+        '<button type="button" class="boton ancho" data-accion="sel-baja">Dar de baja</button>' +
+        (hayActivos ? '<button type="button" class="boton ancho" data-accion="sel-inactivo">Marcar como ' + (uno ? 'inactivo' : 'inactivos') + '</button>' : '') +
+        (hayInactivos ? '<button type="button" class="boton ancho" data-accion="sel-activo">Marcar como ' + (uno ? 'activo' : 'activos') + '</button>' : '') +
+        '<button type="button" class="boton ancho" data-accion="cerrar-panel">Cancelar</button></div></div>');
+    }
+
+    function opcionesGrupos(lista) {
+      return lista.map(function (g) { return { valor: g.grupo_id, texto: tallerYGrupo(g.taller, g.nombre), sub: horario(g) }; });
+    }
+
+    function abrirInscribirSeleccion() {
+      const grupos = app.init.grupos;
+      abrirPanel('<div><h3>Inscribir ' + esc(aQuienes()) + '</h3>' +
+        (grupos.length ? opcionesRadio('selGrupo', 'Grupo', opcionesGrupos(grupos), '') + campoFecha('selFecha', 'Desde')
+          : '<p class="vacio">No tienes grupos. Créalos en Gestión › Grupos y talleres.</p>') +
+        '<div class="botones"><button type="button" class="boton" data-accion="sel-acciones">Volver</button>' +
+        (grupos.length ? '<button type="button" class="boton primario" data-accion="sel-inscribir-ok" data-en-curso="Inscribiendo…">Inscribir</button>' : '') +
+        '</div></div>', true);
+    }
+
+    function abrirBajaSeleccion() {
+      abrirPanel('<div><h3>Dar de baja ' + esc(aQuienes()) + '</h3>' +
+        opcionesRadio('selGrupoBaja', 'De qué grupo', [{ valor: '', texto: esAdmin() ? 'De todos sus grupos' : 'De todos tus grupos' }]
+          .concat(opcionesGrupos(app.init.grupos)), '') +
+        campoFecha('fechaBaja', 'Último día en el grupo') +
+        opcionesRadio('motivoBaja', 'Motivo', app.init.motivosBaja.map(function (m) { return { valor: m, texto: m }; }), '') +
+        '<div class="botones"><button type="button" class="boton" data-accion="sel-acciones">Volver</button>' +
+        '<button type="button" class="boton peligro" data-accion="sel-baja-ok" data-en-curso="Dando de baja…">Dar de baja</button></div></div>', true);
+    }
+
+    function pedirActivoSeleccion(activo) {
+      const n = idsSeleccionados().length;
+      const que = (activo ? 'activo' : 'inactivo') + (n === 1 ? '' : 's');
+      confirmar('¿Marcar ' + (n === 1 ? 'como ' : n + ' usuarios como ') + que + '?',
+        activo ? 'Vuelven a salir como activos.' : 'Siguen inscritos en sus grupos. Para quitarlos de las listas, dalos de baja.',
+        'Marcar ' + que, false, function () {
+          usuariosEnBloque(activo ? 'activo' : 'inactivo', {}, 'usuario', function (h) {
+            return h === 1 ? '1 usuario marcado como ' + (activo ? 'activo' : 'inactivo') : h + ' usuarios marcados como ' + que;
+          });
+        }, 'Guardando…');
+    }
+
+    function pedirInscribirSeleccion() {
+      const grupoId = elegido('selGrupo');
+      const fecha = valor('selFecha');
+      if (!grupoId) return errorCampo('selGrupo', 'Elige el grupo.');
+      if (!fecha) return errorCampo('selFecha', 'Indica desde cuándo.');
+      const g = app.init.grupos.find(function (x) { return x.grupo_id === grupoId; });
+      usuariosEnBloque('inscribir', { grupo_id: grupoId, fecha_alta: fecha }, 'inscripciones', function (h) {
+        return (h === 1 ? '1 inscripción' : h + ' inscripciones') + (g ? ' · ' + g.nombre : '');
+      });
+    }
+
+    function pedirBajaSeleccion() {
+      const grupoId = elegido('selGrupoBaja');
+      const fecha = valor('fechaBaja');
+      const motivo = elegido('motivoBaja');
+      if (!fecha) return errorCampo('fechaBaja', 'Indica el último día en el grupo.');
+      if (!motivo) return errorCampo('motivoBaja', 'Elige el motivo de la baja.');
+      usuariosEnBloque('baja', { grupo_id: grupoId, fecha_baja: fecha, motivo: motivo }, 'inscripciones', function (h) {
+        return h === 1 ? '1 usuario dado de baja' : h + ' usuarios dados de baja';
+      });
+    }
+
+    /**
+     * Llama a api_usuariosEnBloque con los seleccionados. Al terminar sale de la selección y vuelve a pedir la lista;
+     * si alguno no se ha podido cambiar, el aviso lo dice y «Ver» enseña quién y por qué.
+     */
+    function usuariosEnBloque(accion, datos, cambio, textoHechos) {
+      const ids = idsSeleccionados();
+      const sigue = siSiguePara();
+      llamar('api_usuariosEnBloque', ids, accion, datos).then(function (r) {
+        anticuar(cambio);
+        precargar();
+        const saltados = r.saltados || [];
+        sigue(function () {
+          cerrarPanel();
+          app.usuarios.sel = null;
+          pintarListaUsuarios();
+          buscarUsuariosGestion();
+        })();
+        aviso((r.hechos ? textoHechos(r.hechos) : 'Sin cambios') + (saltados.length ? ' · ' + saltados.length + ' sin cambiar' : ''), false,
+          saltados.length ? { texto: 'Ver', fn: function () { verSaltados(saltados); } } : null);
+      }).catch(avisoError);
+    }
+
+    function verSaltados(saltados) {
+      abrirPanel('<div><h3>Sin cambiar</h3><div class="lista">' + saltados.map(function (x) {
+        return filaPersona({ nombre: x.nombre || x.usuario_id, detalle: 'ID ' + esc(x.usuario_id) + ' · ' + esc(x.motivo) });
+      }).join('') + '</div><div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Cerrar</button></div></div>', true);
+    }
+
+    /**
+     * Usuario nuevo. Una monitora lo crea ya inscrito en uno de sus grupos (api_altaUsuario): solo ve la ficha de
+     * los usuarios de sus grupos. El admin puede crearlo sin grupo.
+     */
+    function formularioUsuarioNuevo() {
+      pantallaSecundaria('g-usuario-nuevo', 'Nuevo usuario', '', irUsuarios);
+      const suyos = esAdmin() ? null : app.gest.grupos.filter(function (g) { return g.activo; });
+      if (suyos && !suyos.length) {
+        pintar('<p class="vacio">Para crear un usuario hace falta inscribirlo en uno de tus grupos, y todavía no tienes ninguno activo. Crea antes el grupo en Gestión › Grupos.</p>');
+        return;
+      }
+      pintar('<div class="bloque">' +
+        '<div class="campo"><label for="uId">ID del centro</label><input type="text" id="uId" autocomplete="off" inputmode="numeric" enterkeyhint="next"></div>' +
+        '<div class="campo"><label for="uNombre">Apellidos y nombre</label><input type="text" id="uNombre" autocomplete="off" autocapitalize="characters" enterkeyhint="next" placeholder="APELLIDO APELLIDO NOMBRE">' +
+        '<p class="ayuda">Sin diminutivos. Se guarda en mayúsculas, sin tildes ni símbolos.</p></div>' +
+        '<div class="campo"><label for="uTelefono">Teléfono (opcional)</label><input type="tel" id="uTelefono" autocomplete="off" inputmode="tel" enterkeyhint="done"></div>' +
+        (suyos ? opcionesRadio('uGrupoNuevo', 'Inscribir en', suyos.map(function (g) {
+          return { valor: g.grupo_id, texto: tallerYGrupo(g.taller, g.nombre), sub: horario(g) };
+        }), suyos.length === 1 ? suyos[0].grupo_id : '') + campoFecha('uFechaAlta', 'Desde') : '') +
+        '<button type="button" class="boton primario ancho" data-accion="g-crear-usuario">' + (suyos ? 'Crear e inscribir' : 'Crear usuario') + '</button></div>');
+    }
+
+    function crearUsuario(aunqueParecido) {
+      const sigue = siSiguePara();
+      const datos = { usuario_id: valor('uId'), nombre: valor('uNombre'), telefono: valor('uTelefono'), crear_aunque_parecido: !!aunqueParecido };
+      if (!datos.usuario_id) return errorCampo('uId', 'Escribe el ID del centro.');
+      if (!datos.nombre) return errorCampo('uNombre', 'Escribe los apellidos y el nombre.');
+      if (!esAdmin()) { crearEInscribir(datos); return; }
+      llamar('api_guardarUsuario', datos, true).then(function (r) {
+        if (r.parecidos) {
+          avisarParecidos(datos.nombre.toUpperCase(), r.parecidos, 'Ver ficha',
+            function (id) { abrirFicha(id, irUsuarios); },
+            function () { crearUsuario(true); });
+          return;
+        }
+        anticuar('usuario-nuevo');
+        aviso('Usuario creado: ' + nombreVisible(r.nombre));
+        app.gest.totalUsuarios++;
+        sigue(function () { abrirFicha(r.usuario_id, irUsuarios, r.nombre); })();
+        precargar();
+      }).catch(avisoError);
+    }
+
+    /** Monitora: crea el usuario inscrito en uno de sus grupos (si el ID ya existe, solo lo inscribe, regla 6). */
+    function crearEInscribir(datos) {
+      const grupoId = elegido('uGrupoNuevo');
+      datos.fecha_alta = valor('uFechaAlta');
+      if (!grupoId) return errorCampo('uGrupoNuevo', 'Elige el grupo en el que se inscribe.');
+      if (!datos.fecha_alta) return errorCampo('uFechaAlta', 'Indica el primer día en el grupo.');
+      const inscribir = function (d) {
+        const sigue = siSiguePara();
+        llamar('api_altaUsuario', grupoId, d).then(function (r) {
+          if (r.parecidos) {
+            // «Inscribir a este»: el que ya existe (con su ID, alta solo inscribe). «Es otra persona»: se crea.
+            avisarParecidos(d.nombre.toUpperCase(), r.parecidos, 'Inscribir',
+              function (id) { inscribir({ usuario_id: id, fecha_alta: d.fecha_alta }); },
+              function () { inscribir(Object.assign({}, d, { crear_aunque_parecido: true })); });
+            return;
+          }
+          anticuar('inscripciones');
+          anticuar('usuario-nuevo');
+          if (r.creado) app.gest.totalUsuarios++;
+          aviso((r.creado ? 'Usuario creado e inscrito: ' : 'Inscripción hecha: ') + nombreVisible(r.nombre));
+          sigue(function () { abrirFicha(d.usuario_id, irUsuarios, r.nombre); })();
+          precargar();
+        }).catch(avisoError);
+      };
+      inscribir(datos);
+    }
+
+    /**
+     * nombre: el que ya se conoce (de la fila tocada), para el título mientras carga la ficha.
+     * refresco: se vuelve a cargar la ficha abierta tras guardar (sin esqueleto).
+     */
+    function abrirFicha(usuarioId, volver, nombre, refresco) {
+      const vuelta = volver || irUsuarios;
+      cargarPantalla('api_usuario', [usuarioId], function () {
+        pantallaSecundaria('ficha', nombreVisible(nombre || '') || 'Usuario', 'ID ' + usuarioId, vuelta, usuarioId);
+        pintar(esqueleto('bloques'), true);
+      }, function (d, conEsqueleto) {
+        d.volver = vuelta;
+        app.ficha = d;
+        const u = d.usuario;
+        if (conEsqueleto) barra(nombreVisible(u.nombre), 'ID ' + u.usuario_id, vuelta);
+        else pantallaSecundaria('ficha', nombreVisible(u.nombre), 'ID ' + u.usuario_id, vuelta, usuarioId);
+        pintarFicha();
+      }, function () { abrirFicha(usuarioId, volver, nombre); }, refresco);
+    }
+
+    function pintarFicha() {
+      const d = app.ficha;
+      const u = d.usuario;
+      const vigentes = d.inscripciones.filter(function (i) { return !i.fecha_baja || i.fecha_baja >= app.init.hoy; });
+      const gruposLibres = (app.gest ? app.gest.grupos : []).filter(function (g) {
+        return g.activo && !vigentes.some(function (i) { return i.grupo_id === g.grupo_id; });
+      });
+
+      let html = '<div class="bloque"><h3>Datos</h3>' +
+        '<div class="campo"><label for="uNombre">Apellidos y nombre</label><input type="text" id="uNombre" autocapitalize="characters" enterkeyhint="next" value="' + esc(u.nombre) + '"></div>' +
+        '<div class="campo"><label for="uTelefono">Teléfono</label><input type="tel" id="uTelefono" inputmode="tel" enterkeyhint="done" value="' + esc(formatoTelefono(u.telefono)) + '"></div>' +
+        '<label class="check"><input type="checkbox" id="uActivo"' + (u.activo ? ' checked' : '') + '> Usuario activo</label>' +
+        '<button type="button" class="boton primario ancho" data-accion="g-guardar-usuario">Guardar cambios</button></div>';
+
+      html += '<div class="bloque"><h3>Grupos</h3>' + (d.inscripciones.length ? d.inscripciones.map(function (i) {
+        return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(tallerYGrupo(i.taller, i.grupo)) + '</strong></div>' +
+          '<div class="sub">Alta ' + esc(fechaNumerica(i.fecha_alta)) +
+          (i.fecha_baja ? ' · baja ' + esc(fechaNumerica(i.fecha_baja)) + (i.motivo_baja ? ' (' + esc(i.motivo_baja) + ')' : '') : ' · sigue') +
+          '</div></div></div>';
+      }).join('') : '<p class="vacio">No está en ningún grupo.</p>');
+      if (gruposLibres.length) {
+        html += '<div class="campo separado"><label for="uGrupo">Inscribir en</label><select id="uGrupo">' +
+          opciones(gruposLibres, '', function (g) { return g.grupo_id; }, function (g) { return tallerYGrupo(g.taller, g.nombre); }) + '</select></div>' +
+          campoFecha('uFechaAlta', 'Desde') +
+          '<button type="button" class="boton ancho" data-accion="g-inscribir-usuario">Inscribir</button>';
+      }
+      html += '<p class="ayuda">Para dar de baja o cambiar de grupo, usa «Altas y bajas» del grupo.</p></div>';
+
+      html += '<div class="bloque"><h3>Asistencia este curso</h3>' + (d.asistencia.length
+        ? '<div class="tabla-scroll"><table class="datos"><thead><tr><th>Grupo</th><th>%</th><th>Asistencias</th><th>Faltas</th><th>Justif.</th><th>Otros</th></tr></thead><tbody>' +
+        d.asistencia.map(function (a) {
+          return '<tr><td>' + esc(tallerYGrupo(a.taller, a.grupo)) + '</td><td>' + porcentaje(a.porcentaje) + '</td><td>' + a.presentes + '</td><td>' + a.ausentes + '</td><td>' +
+            a.justificadas + '</td><td>' + a.neutros + '</td></tr>';
+        }).join('') + '</tbody></table></div>'
+        : '<p class="vacio">Todavía no hay registros de asistencia.</p>') + '</div>';
+      pintar(html);
+    }
+
+    function guardarFicha() {
+      const sigue = siSiguePara();
+      const u = app.ficha.usuario;
+      const datos = { usuario_id: u.usuario_id, nombre: valor('uNombre'), telefono: valor('uTelefono'), activo: marcado('uActivo') };
+      if (!datos.nombre) return errorCampo('uNombre', 'Escribe los apellidos y el nombre.');
+      const volver = app.ficha.volver;
+      llamar('api_guardarUsuario', datos, false).then(function () {
+        anticuar('usuario');
+        aviso('Datos guardados.');
+        sigue(function () { abrirFicha(u.usuario_id, volver, datos.nombre, true); })();
+        precargar();
+      }).catch(avisoError);
+    }
+
+    function inscribirDesdeFicha() {
+      const sigue = siSiguePara();
+      const u = app.ficha.usuario;
+      const volver = app.ficha.volver;
+      const fecha = valor('uFechaAlta');
+      if (!fecha) return errorCampo('uFechaAlta', 'Indica el primer día en el grupo.');
+      llamar('api_altaUsuario', valor('uGrupo'), { usuario_id: u.usuario_id, fecha_alta: fecha }).then(function () {
+        anticuar('inscripciones');
+        aviso('Inscripción hecha.');
+        sigue(function () { abrirFicha(u.usuario_id, volver, u.nombre, true); })();
+        precargar();
+      }).catch(avisoError);
+    }

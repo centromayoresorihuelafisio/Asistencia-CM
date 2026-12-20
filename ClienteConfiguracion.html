@@ -1,0 +1,386 @@
+    // --- Días libres (hoja Dias especiales) ---
+
+    function nombreGrupoGestion(grupoId) {
+      if (!grupoId) return 'Todos los grupos';
+      const g = app.gest.grupos.find(function (x) { return x.grupo_id === grupoId; });
+      return g ? tallerYGrupo(g.taller, g.nombre) : grupoId;
+    }
+
+    /** Días libres de un grupo (los de todos los grupos son los periodos no lectivos de Configuración). */
+    function diasDeGrupos() {
+      return app.gest.diasEspeciales.filter(function (d) { return d.grupo_id; });
+    }
+
+    /** Fila de un día libre; con «Quitar» si se puede cambiar desde esta pantalla. */
+    function filaDiaLibre(d, quitar) {
+      return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(fechaCorta(d.fecha)) + ' ' + d.fecha.substring(0, 4) +
+        '</strong> · ' + esc(d.tipo || 'Día libre') + '</div><div class="sub">' + esc(d.descripcion || '') + (d.descripcion ? ' · ' : '') +
+        esc(nombreGrupoGestion(d.grupo_id)) + '</div></div>' +
+        (quitar ? '<button type="button" class="boton peligro compacto" data-accion="g-borrar-dia" data-fecha="' + esc(d.fecha) + '" data-grupo="' +
+          esc(d.grupo_id || '') + '">Quitar</button>' : '') + '</div>';
+    }
+
+    /** Próximos y, plegados, pasados. */
+    function listaDiasLibres(dias, quitar, textoVacio) {
+      const hoy = app.init.hoy;
+      const fila = function (d) { return filaDiaLibre(d, quitar); };
+      const proximos = dias.filter(function (d) { return d.fecha >= hoy; });
+      const pasados = dias.filter(function (d) { return d.fecha < hoy; }).reverse();
+      let html = '<h3 class="subtitulo-lista">Próximos (' + proximos.length + ')</h3>' +
+        (proximos.length ? '<div class="lista">' + proximos.map(fila).join('') + '</div>' : '<p class="vacio">' + textoVacio + '</p>');
+      if (pasados.length) html += '<details class="plegable"><summary>Pasados (' + pasados.length + ')</summary><div class="relleno"><div class="lista">' + pasados.map(fila).join('') + '</div></div></details>';
+      return html;
+    }
+
+    /**
+     * Gestión › Días libres: los de un grupo (cada monitora, los de sus grupos), con «Añadir día» en el botón
+     * flotante. Debajo, plegados y sin poder tocarlos, los de todos los grupos (Configuración › Periodos no lectivos).
+     */
+    function irDias() {
+      pantallaSecundaria('g-dias', 'Días libres', '', volverGestion);
+      const generales = app.gest.diasEspeciales.filter(function (d) { return !d.grupo_id && d.fecha >= app.init.hoy; });
+      let html = listaDiasLibres(diasDeGrupos(), true, 'No hay ninguno apuntado.');
+      html += '<details class="plegable"><summary>De todos los grupos (' + textoProximos(generales.length) + ')</summary><div class="relleno">' +
+        '<p class="ayuda">Festivos y vacaciones del centro. ' + (esAdmin() ? 'Se cambian en Ajustes › Periodos no lectivos.' : 'Los apunta la persona administradora.') + '</p>' +
+        (generales.length ? '<div class="lista">' + generales.map(function (d) { return filaDiaLibre(d, false); }).join('') + '</div>' : '<p class="vacio">No hay ninguno apuntado.</p>') +
+        '</div></details>';
+      pintar(html + (app.gest.grupos.some(function (g) { return g.activo; }) ? fab('g-dia-nuevo', 'Añadir día') : ''));
+    }
+
+    /** Configuración › Periodos no lectivos: los días libres de todos los grupos (grupo vacío). */
+    function irPeriodos() {
+      pantallaSecundaria('g-periodos', 'Periodos no lectivos', 'Todos los grupos', volverConfiguracion);
+      pintar('<p class="ayuda">Festivos y vacaciones del centro: ningún grupo tiene clase. Los días libres de un solo grupo se apuntan en Gestión › Días libres.</p>' +
+        listaDiasLibres(app.conf.periodos, true, 'No hay ninguno apuntado.') + fab('g-periodo-nuevo', 'Añadir periodo'));
+    }
+
+    /** Panel para añadir un día o un intervalo. general: de todos los grupos (Configuración); si no, de un grupo. */
+    function abrirPanelDia(general) {
+      const hoy = app.init.hoy;
+      const tipos = (general ? app.conf : app.gest).listas.tipo_dia;
+      const grupos = app.gest ? app.gest.grupos.filter(function (g) { return g.activo; }) : [];
+      abrirPanel('<div><h3>' + (general ? 'Añadir periodo no lectivo' : 'Añadir día libre') + '</h3><div class="fila-campos">' +
+        '<div class="campo"><label for="dDesde">Día (o desde)</label><input type="date" id="dDesde" value="' + esc(hoy) + '"></div>' +
+        '<div class="campo"><label for="dHasta">Hasta (opcional)</label><input type="date" id="dHasta"></div></div>' +
+        '<p class="ayuda">Para unas vacaciones, rellena «hasta»: se apuntan solo los días en que había clase.</p>' +
+        opcionesRadio('dTipo', 'Tipo', tipos.map(function (t) { return { valor: t, texto: t }; }), tipos[0] || '') +
+        '<div class="campo"><label for="dDescripcion">Descripción (opcional)</label><input type="text" id="dDescripcion" enterkeyhint="done" placeholder="Ej.: Navidad, Inmaculada…"></div>' +
+        (general ? '<p class="ayuda">Afecta a todos los grupos.</p>'
+          : opcionesRadio('dGrupo', 'Grupo', grupos.map(function (g) { return { valor: g.grupo_id, texto: tallerYGrupo(g.taller, g.nombre), sub: horario(g) }; }),
+            grupos.length === 1 ? grupos[0].grupo_id : '')) +
+        '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Cancelar</button>' +
+        '<button type="button" class="boton primario" data-accion="g-guardar-dia" data-general="' + (general ? '1' : '') + '">Añadir</button></div></div>', true);
+    }
+
+    function guardarDia(general) {
+      const tipos = (general ? app.conf : app.gest).listas.tipo_dia;
+      const datos = { desde: valor('dDesde'), hasta: valor('dHasta'), tipo: elegido('dTipo'), descripcion: valor('dDescripcion'), grupo_id: general ? '' : elegido('dGrupo') };
+      if (!datos.desde) return errorCampo('dDesde', 'Indica el día.');
+      if (datos.hasta && datos.hasta < datos.desde) return errorCampo('dHasta', 'Este día es anterior al primero.');
+      if (!datos.tipo && tipos.length) return errorCampo('dTipo', 'Elige el tipo.');
+      if (!general && !datos.grupo_id) return errorCampo('dGrupo', 'Elige el grupo.');
+      llamar('api_guardarDiaEspecial', datos).then(function (r) {
+        cerrarPanel();
+        aviso(r.dias === 1 ? 'Día apuntado.' : r.dias + ' días apuntados.');
+        return recargarDatos('dias');
+      }).then(siSigue(general ? irPeriodos : irDias)).catch(avisoError);
+    }
+
+    function borrarDia(fecha, grupoId) {
+      const volver = app.vista === 'g-periodos' ? irPeriodos : irDias;
+      confirmar('¿Quitar este día libre?', esc(fechaLarga(fecha)) + ' · ' + esc(nombreGrupoGestion(grupoId)), 'Sí, quitar', true, function () {
+        llamar('api_borrarDiaEspecial', fecha, grupoId).then(function () {
+          cerrarPanel();
+          aviso('Día quitado.');
+          return recargarDatos('dias');
+        }).then(siSigue(volver)).catch(function (e) { cerrarPanel(); avisoError(e); });
+      }, 'Quitando…');
+    }
+
+    // --- Estados ---
+
+    /** Los estados como una lista (letra con su color, nombre y cómo cuenta); cada uno se edita en un panel. */
+    function irEstados() {
+      pantallaSecundaria('g-estados', 'Estados de asistencia', 'Lo que se marca en el pase de lista', volverConfiguracion);
+      const tipoTexto = function (t) { const x = TIPOS_ESTADO.find(function (y) { return y[0] === t; }); return x ? x[1] : t; };
+      pintar('<p class="ayuda">La letra es la que se ve en el historial. Cada pase de lista empieza con todos en «' +
+        esc(estadoInfo(app.init.estadoPorDefecto).etiqueta) + '». Toca un estado para cambiarlo.</p>' +
+        '<div class="lista">' + app.conf.estados.map(function (e) {
+          return '<button type="button" class="tarjeta' + (e.activo ? '' : ' inactiva') + '" data-accion="g-estado" data-codigo="' + esc(e.codigo) + '">' +
+            '<span class="celda grande" style="' + estiloColor(e.color) + '" aria-hidden="true">' + esc(e.letra) + '</span>' +
+            '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(e.etiqueta) + '</div><div class="tarjeta-detalle">' + esc(tipoTexto(e.tipo)) + '</div></div>' +
+            (e.activo ? '' : '<span class="etiqueta cancelada">Inactivo</span>') + FLECHA + '</button>';
+        }).join('') + '</div>' + fab('g-estado-nuevo', 'Nuevo estado'));
+    }
+
+    /** Panel de un estado (codigo vacío = nuevo; su código interno se saca solo del nombre). */
+    function abrirPanelEstado(codigo) {
+      const e = codigo ? app.conf.estados.find(function (x) { return x.codigo === codigo; })
+        : { codigo: '', etiqueta: '', letra: '', color: '#6a1b9a', tipo: 'neutro', activo: true };
+      if (!e) return;
+      const porDefecto = e.codigo === app.init.estadoPorDefecto;
+      abrirPanel('<div><h3>' + (codigo ? esc(e.etiqueta) : 'Nuevo estado') + '</h3>' +
+        '<div class="campo"><label for="eEtiqueta">Nombre</label><input type="text" id="eEtiqueta" enterkeyhint="next" value="' + esc(e.etiqueta) + '" placeholder="Ej.: Excursión"></div>' +
+        '<div class="fila-campos"><div class="campo"><label for="eLetra">Letra del historial</label><input type="text" id="eLetra" maxlength="2" autocapitalize="characters" enterkeyhint="done" value="' + esc(e.letra) + '"></div>' +
+        '<div class="campo estrecho"><label for="eColor">Color</label><input type="color" id="eColor" value="' + esc(e.color || '#607d8b') + '"></div></div>' +
+        opcionesRadio('eTipo', 'Cómo cuenta en las estadísticas', TIPOS_ESTADO.map(function (t) { return { valor: t[0], texto: t[1] }; }), e.tipo) +
+        (!codigo ? '' : porDefecto ? '<p class="ayuda">Es el estado con el que empieza cada pase de lista: no se puede desactivar.</p>'
+          : '<label class="check"><input type="checkbox" id="eActivo"' + (e.activo ? ' checked' : '') + '> Activo (si lo desactivas, no se puede marcar, pero el historial lo conserva)</label>') +
+        '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Cancelar</button>' +
+        '<button type="button" class="boton primario" data-accion="g-guardar-estado" data-codigo="' + esc(codigo) + '">' + (codigo ? 'Guardar' : 'Crear estado') + '</button></div></div>');
+    }
+
+    /** Código interno de un estado nuevo: las 3 primeras letras del nombre («Excursión» → EXC), con un número si ya existe. */
+    function codigoEstadoNuevo(etiqueta) {
+      const base = paraBuscar(etiqueta).replace(/[^A-Z0-9]/g, '').substring(0, 3) || 'EST';
+      const existe = function (c) { return app.conf.estados.some(function (e) { return e.codigo === c; }); };
+      let codigo = base;
+      for (let n = 2; existe(codigo); n++) codigo = base + n;
+      return codigo;
+    }
+
+    function guardarEstado(codigo) {
+      const nuevo = !codigo;
+      const datos = {
+        codigo: codigo,
+        etiqueta: valor('eEtiqueta'),
+        letra: valor('eLetra').toUpperCase(),
+        color: valor('eColor'),
+        tipo: elegido('eTipo'),
+        activo: $('eActivo') ? marcado('eActivo') : true
+      };
+      if (!datos.etiqueta) return errorCampo('eEtiqueta', 'Escribe el nombre del estado.');
+      if (!datos.letra) return errorCampo('eLetra', 'Escribe la letra que se verá en el historial.');
+      if (!datos.tipo) return errorCampo('eTipo', 'Elige cómo cuenta.');
+      if (nuevo) datos.codigo = codigoEstadoNuevo(datos.etiqueta);
+      llamar('api_guardarEstado', datos, nuevo).then(function () {
+        cerrarPanel();
+        aviso(nuevo ? 'Estado creado.' : 'Estado guardado.');
+        return recargarDatos('gestion');
+      }).then(siSigue(irEstados)).catch(avisoError);
+    }
+
+    // --- Monitoras y su acceso a la app (6-nov-2026; con la cuenta de Google desde el 6-dic-2026) ---
+    // Cada monitora entra en la app instalable con su cuenta de Google y ve solo sus grupos. Quien intenta entrar sin
+    // acceso sale arriba, en «Piden acceso»: al darle acceso le llega un correo. Aquí también se ven los aparatos con
+    // la sesión abierta y se cierran, y el admin puede ver la app como ella («ver como»).
+
+    function textoMonitora(m) {
+      return [m.rol === 'admin' ? 'Administración' : 'Monitora',
+        m.grupos === 1 ? '1 grupo' : m.grupos + ' grupos',
+        m.sesiones.length ? (m.sesiones.length === 1 ? '1 aparato' : m.sesiones.length + ' aparatos') : ''
+      ].filter(Boolean).join(' · ');
+    }
+
+    function monitoraConf(email) {
+      return app.conf.monitoras.find(function (x) { return x.email === email; }) || null;
+    }
+
+    function filaMonitora(m) {
+      const pide = !m.activa && m.solicitada;
+      return filaPersona({
+        boton: true, clase: m.activa || pide ? '' : 'inactiva', nombre: m.nombre || m.email,
+        atributos: ' data-accion="g-monitora" data-email="' + esc(m.email) + '"',
+        detalle: pide ? esc(m.email) + ' · desde el ' + esc(fechaHoraCorta(m.solicitada))
+          : esc(textoMonitora(m)) + (m.activa ? '' : ' · <b>desactivada</b>'),
+        derecha: FLECHA
+      });
+    }
+
+    function irMonitoras() {
+      const lista = app.conf.monitoras;
+      const piden = lista.filter(function (m) { return !m.activa && m.solicitada; });
+      const resto = lista.filter(function (m) { return m.activa || !m.solicitada; });
+      pantallaSecundaria('g-monitoras', 'Monitoras', lista.filter(function (m) { return m.activa; }).length + ' activas', volverConfiguracion);
+      pintar('<p class="ayuda">Cada monitora entra en la app con su cuenta de Google y solo ve sus grupos. ' +
+        'Si alguien sin acceso intenta entrar, sale en «Piden acceso» y te llega un correo.</p>' +
+        (piden.length ? '<h2 class="seccion">Piden acceso</h2><div class="lista">' + piden.map(filaMonitora).join('') + '</div>' +
+          '<h2 class="seccion">Monitoras</h2>' : '') +
+        (resto.length ? '<div class="lista">' + resto.map(filaMonitora).join('') + '</div>' : '<p class="vacio">Todavía no hay monitoras.</p>') +
+        fab('g-monitora-nueva', 'Nueva monitora'));
+    }
+
+    /** Fecha y hora de la hoja («2026-11-09 10:30») para leer: «9/11 10:30». */
+    function fechaHoraCorta(t) {
+      const m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?/);
+      return m ? Number(m[3]) + '/' + Number(m[2]) + (m[4] ? ' ' + m[4] : '') : '';
+    }
+
+    /** Panel de una monitora (email vacío = nueva). A quien pide acceso, «Dar acceso» la activa. */
+    function abrirPanelMonitora(email) {
+      const m = email ? monitoraConf(email)
+        : { email: '', nombre: '', rol: 'monitora', activa: true, solicitada: '', grupos: 0, sesiones: [] };
+      if (!m) return;
+      const nueva = !m.email;
+      const pide = !m.activa && !!m.solicitada;
+      const yo = m.email === (app.init.monitora.real || app.init.monitora).email;
+      const otrosAparatos = m.sesiones.filter(function (s) { return !s.actual; }).length;
+      abrirPanel('<div><h3>' + (nueva ? 'Nueva monitora' : esc(m.nombre || m.email)) + '</h3>' +
+        (nueva ? '' : '<p class="ayuda">' + esc(m.email) + ' · ' + (pide ? 'pide acceso desde el ' + esc(fechaHoraCorta(m.solicitada)) +
+          '. Elige qué puede hacer y pulsa «Dar acceso»: le llegará un correo.' : esc(textoMonitora(m)) +
+          (m.ultimoAcceso ? ' · entró el ' + esc(fechaHoraCorta(m.ultimoAcceso)) : '')) + '</p>') +
+        '<div class="campo"><label for="mNombre">Nombre</label><input type="text" id="mNombre" autocomplete="off" enterkeyhint="next" value="' + esc(m.nombre) + '" placeholder="Ej.: Carmen"></div>' +
+        (nueva ? '<div class="campo"><label for="mEmail">Correo de Google</label><input type="email" id="mEmail" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="nombre@gmail.com">' +
+          '<p class="ayuda">Con esa cuenta entrará en la app. Le llegará un correo con el enlace. No se puede cambiar después.</p></div>' : '') +
+        opcionesRadio('mRol', 'Qué puede hacer', [
+          { valor: 'monitora', texto: 'Monitora', sub: 'Pasa lista, altas y bajas, historial e informe de sus grupos' },
+          { valor: 'admin', texto: 'Administración', sub: 'Todo, con todos los grupos y la pestaña Ajustes' }
+        ], m.rol) +
+        (nueva || pide || m.propietaria ? '' : '<label class="check"><input type="checkbox" id="mActiva"' + (m.activa ? ' checked' : '') + '> Activa (si la desactivas, se cierra su sesión en todos sus aparatos; si la activas, le llega un correo)</label>') +
+        '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Cancelar</button>' +
+        '<button type="button" class="boton primario" data-accion="g-guardar-monitora" data-email="' + esc(m.email) + '"' +
+          (pide ? ' data-dar-acceso="1" data-en-curso="Dando acceso…">Dar acceso' : '>' + (nueva ? 'Crear' : 'Guardar')) + '</button></div>' +
+        (nueva || !m.activa ? '' :
+          (window.PWA && !yo && !m.propietaria ? '<button type="button" class="boton ancho separado" data-accion="g-ver-como" data-email="' + esc(m.email) + '" data-en-curso="Cambiando…">' +
+            'Ver la app como ' + esc(m.nombre || m.email) + '</button>' : '') +
+          (m.sesiones.length ? '<h4 class="subtitulo-panel">Sesión abierta en</h4><div class="lista">' + m.sesiones.map(function (s) {
+            return '<div class="fila-simple"><div><div>' + esc(s.aparato) + (s.actual ? ' · <b>este aparato</b>' : '') + '</div>' +
+              '<div class="ayuda">Desde el ' + esc(fechaHoraCorta(s.creada)) + ' · último uso ' + esc(fechaHoraCorta(s.ultimo_uso)) + '</div></div></div>';
+          }).join('') + '</div>' +
+          (otrosAparatos ? '<button type="button" class="boton peligro ancho separado" data-accion="g-cerrar-sesiones" data-email="' + esc(m.email) + '" data-en-curso="Cerrando…">' +
+            (yo ? 'Cerrar mi sesión en los demás aparatos' : 'Cerrar su sesión en ' + (otrosAparatos === 1 ? 'su aparato' : 'sus ' + otrosAparatos + ' aparatos')) + '</button>' : '') : '')) +
+        '</div>');
+    }
+
+    function guardarMonitora(email, darAcceso) {
+      const nueva = !email;
+      const m = nueva ? null : monitoraConf(email);
+      const datos = {
+        email: nueva ? valor('mEmail').toLowerCase() : email,
+        nombre: valor('mNombre'),
+        rol: elegido('mRol'),
+        activa: nueva || darAcceso || (m && m.propietaria) ? true : marcado('mActiva')
+      };
+      if (!datos.nombre) return errorCampo('mNombre', 'Escribe el nombre de la monitora.');
+      if (nueva && !/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(datos.email)) return errorCampo('mEmail', 'Escribe un correo como nombre@gmail.com.');
+      llamar('api_guardarMonitora', datos, nueva).then(function (r) {
+        cerrarPanel();
+        aviso(r.avisada ? (nueva ? 'Monitora creada' : 'Acceso dado') + ' · le llega un correo'
+          : nueva ? 'Monitora creada' : r.sesionesCerradas ? 'Monitora guardada · sesión cerrada en sus aparatos' : 'Monitora guardada');
+        return recargarDatos('gestion');
+      }).then(siSigue(irMonitoras)).catch(avisoError);
+    }
+
+    function cerrarSesionesMonitora(email) {
+      const m = monitoraConf(email);
+      if (!m) return;
+      llamar('api_cerrarSesionesMonitora', email).then(function (r) {
+        cerrarPanel();
+        aviso(r.cerradas === 1 ? 'Sesión cerrada en 1 aparato' : 'Sesión cerrada en ' + r.cerradas + ' aparatos');
+        return recargarDatos('gestion');
+      }).then(siSigue(irMonitoras)).catch(avisoError);
+    }
+
+    // --- «Ver como» y la cuenta propia (solo en la app instalable, 9-nov-2026) ---
+
+    /** Algo sin enviar se perdería al recargar la app: se avisa en vez de seguir. */
+    function hayListasSinEnviar() {
+      if (!Object.keys(app.porGuardar).length) return false;
+      aviso('Antes, espera a que se envíen las listas pendientes.', true);
+      return true;
+    }
+
+    /** Ver la app como otra monitora (email) o volver a la cuenta propia (vacío). La app se recarga como esa persona. */
+    function verComo(email) {
+      if (!window.PWA || hayListasSinEnviar()) return;
+      ocuparBoton();
+      window.PWA.verComo(email).catch(avisoError);
+    }
+
+    /** Banda fija arriba mientras el admin ve la app como otra monitora. */
+    function pintarBandaVerComo() {
+      const m = app.init.monitora;
+      let banda = $('bandaVerComo');
+      if (!m.real) { if (banda) banda.remove(); document.body.classList.remove('viendo-como'); return; }
+      if (!banda) {
+        banda = document.createElement('div');
+        banda.id = 'bandaVerComo';
+        banda.className = 'ver-como';
+        banda.setAttribute('role', 'status');
+        document.body.insertBefore(banda, document.body.firstChild);
+      }
+      banda.innerHTML = '<span class="ver-como-texto">Viendo como <b>' + esc(m.nombre || m.email) + '</b></span>' +
+        '<button type="button" class="ver-como-boton" data-accion="ver-como-volver" data-en-curso="Volviendo…">Volver a mi cuenta</button>';
+      document.body.classList.add('viendo-como');
+    }
+
+    /** Gestión › Tu cuenta: con qué cuenta de Google se ha entrado y cerrar la sesión (6-dic-2026). */
+    function irCuenta() {
+      pantallaSecundaria('g-cuenta', 'Tu cuenta', app.init.monitora.email, volverGestion);
+      pintar('<div class="lista">' +
+        '<button type="button" class="tarjeta" data-accion="cuenta-salir">' + iconoGestion('salir') +
+        '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">Cerrar sesión</div></div>' + FLECHA + '</button></div>');
+    }
+
+    function pedirSalir() {
+      if (hayListasSinEnviar()) return;
+      confirmar('¿Cerrar sesión en este móvil?', 'Para volver a usar la app tendrás que entrar otra vez con tu cuenta de Google.',
+        'Cerrar sesión', true, function () { window.PWA.salir(); }, 'Cerrando…');
+    }
+
+    // --- Curso ---
+
+    function irCurso() {
+      const c = app.conf.config;
+      pantallaSecundaria('g-curso', 'Curso', '', volverConfiguracion);
+      pintar('<div class="bloque">' +
+        '<div class="campo"><label for="cCurso">Años del curso</label><input type="text" id="cCurso" enterkeyhint="done" value="' + esc(c.curso) + '" placeholder="2026-2027"></div>' +
+        '<div class="fila-campos"><div class="campo"><label for="cInicio">Inicio de curso</label><input type="date" id="cInicio" value="' + esc(c.inicio) + '"></div>' +
+        '<div class="campo"><label for="cFin">Fin de curso</label><input type="date" id="cFin" value="' + esc(c.fin) + '"></div></div>' +
+        // Trimestres (6-nov-2026): el periodo «Este trimestre» del Informe.
+        '<div class="fila-campos"><div class="campo"><label for="cTrimestre2">2.º trimestre</label><input type="date" id="cTrimestre2" value="' + esc(c.trimestre2) + '"></div>' +
+        '<div class="campo"><label for="cTrimestre3">3.º trimestre</label><input type="date" id="cTrimestre3" value="' + esc(c.trimestre3) + '"></div></div>' +
+        '<div class="campo"><label for="cPendientes">Avisar de listas sin pasar de los últimos… (días)</label>' +
+        '<input type="number" id="cPendientes" inputmode="numeric" enterkeyhint="next" min="1" max="60" value="' + esc(c.diasPendientes) + '"></div>' +
+        '<div class="campo"><label for="cFaltas">Avisar en el pase de lista a partir de… faltas seguidas</label>' +
+        '<input type="number" id="cFaltas" inputmode="numeric" enterkeyhint="done" min="2" max="20" value="' + esc(c.faltasSeguidas) + '"></div>' +
+        '<button type="button" class="boton primario ancho" data-accion="g-guardar-curso">Guardar</button></div>');
+    }
+
+    function guardarCurso() {
+      const datos = { curso: valor('cCurso'), inicio: valor('cInicio'), fin: valor('cFin'), trimestre2: valor('cTrimestre2'), trimestre3: valor('cTrimestre3'),
+        diasPendientes: valor('cPendientes'), faltasSeguidas: valor('cFaltas') };
+      const entero = function (v, min, max) { const n = Number(v); return v !== '' && Math.floor(n) === n && n >= min && n <= max; };
+      if (!datos.curso) return errorCampo('cCurso', 'Escribe los años del curso (por ejemplo, 2026-2027).');
+      if (!datos.inicio) return errorCampo('cInicio', 'Indica el inicio de curso.');
+      if (!datos.fin) return errorCampo('cFin', 'Indica el fin de curso.');
+      if (datos.fin < datos.inicio) return errorCampo('cFin', 'El fin de curso es anterior al inicio.');
+      if (!datos.trimestre2) return errorCampo('cTrimestre2', 'Indica cuándo empieza el 2.º trimestre.');
+      if (datos.trimestre2 <= datos.inicio || datos.trimestre2 > datos.fin) return errorCampo('cTrimestre2', 'Tiene que caer dentro del curso, después del inicio.');
+      if (!datos.trimestre3) return errorCampo('cTrimestre3', 'Indica cuándo empieza el 3.º trimestre.');
+      if (datos.trimestre3 <= datos.trimestre2) return errorCampo('cTrimestre3', 'Tiene que ser posterior al inicio del 2.º trimestre.');
+      if (datos.trimestre3 > datos.fin) return errorCampo('cTrimestre3', 'Tiene que caer dentro del curso.');
+      if (!entero(datos.diasPendientes, 1, 60)) return errorCampo('cPendientes', 'Escribe un número de días entre 1 y 60.');
+      if (!entero(datos.faltasSeguidas, 2, 20)) return errorCampo('cFaltas', 'Escribe un número entre 2 y 20.');
+      llamar('api_guardarConfig', datos).then(function () {
+        aviso('Curso guardado.');
+        return recargarDatos('gestion');
+      }).then(siSigue(volverConfiguracion)).catch(avisoError);
+    }
+
+    // --- Listas ---
+
+    function irListas() {
+      const l = app.conf.listas;
+      pantallaSecundaria('g-listas', 'Listas', '', volverConfiguracion);
+      pintar('<div class="bloque"><h3>Motivos de baja</h3>' +
+        '<div class="campo"><label for="lMotivos">Uno por línea</label><textarea id="lMotivos" rows="7">' + esc(l.motivo_baja.join('\n')) + '</textarea>' +
+        '<p class="ayuda">«' + esc(app.conf.motivoReservado) + '» se mantiene siempre: lo usa la acción de cambiar de grupo.</p></div>' +
+        '<button type="button" class="boton primario ancho" data-accion="g-guardar-lista" data-lista="motivo_baja" data-campo="lMotivos">Guardar motivos</button></div>' +
+        '<div class="bloque"><h3>Tipos de día libre</h3>' +
+        '<div class="campo"><label for="lTipos">Uno por línea</label><textarea id="lTipos" rows="5">' + esc(l.tipo_dia.join('\n')) + '</textarea></div>' +
+        '<button type="button" class="boton primario ancho" data-accion="g-guardar-lista" data-lista="tipo_dia" data-campo="lTipos">Guardar tipos</button></div>' +
+        '<div class="bloque"><h3>Observaciones rápidas</h3>' +
+        '<div class="campo"><label for="lObs">Una por línea</label><textarea id="lObs" rows="5">' + esc((l.obs_rapida || []).join('\n')) + '</textarea>' +
+        '<p class="ayuda">Salen como botones en el panel de cada usuario del pase de lista y se añaden a sus observaciones con un toque.</p></div>' +
+        '<button type="button" class="boton primario ancho" data-accion="g-guardar-lista" data-lista="obs_rapida" data-campo="lObs">Guardar observaciones</button></div>');
+    }
+
+    function guardarLista(lista, campo) {
+      const valores = $(campo).value.split('\n').map(function (v) { return v.trim(); }).filter(Boolean);
+      if (!valores.length && lista !== 'motivo_baja') return errorCampo(campo, 'La lista no puede quedar vacía: escribe al menos uno.');
+      llamar('api_guardarLista', lista, valores).then(function () {
+        aviso('Cambios guardados.');
+        return recargarDatos('lista');
+      }).then(siSigue(irListas)).catch(avisoError);
+    }

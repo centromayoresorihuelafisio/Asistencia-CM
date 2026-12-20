@@ -50,6 +50,9 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `Index.html`, `Estilos.html`, `Cliente.html` | El cliente, igual en la web app y en la PWA. `Cliente.html` lleva lo común y une los trozos con líneas `// @incluir ClienteX` (los montan `include` de `Main.gs` y `pwa/cliente.js`): código sin etiquetas, todo dentro de la misma función |
 | `ClienteHistorial.html` | Pantalla Historial y sus casillas editables |
 | `ClienteInforme.html` | Pantalla Informe, exportar, y las cifras que suben (también las usa el Historial) |
+| `ClienteGestion.html` | Menús de Gestión y de Ajustes, `GESTOS`, copias de seguridad y grupos |
+| `ClienteUsuarios.html` | Gestión › Usuarios: lista, selección de varios, alta y ficha |
+| `ClienteConfiguracion.html` | Días libres (también los de Gestión), estados, monitoras, «ver como», cuenta, curso y listas |
 | `ClienteImportar.html` | Pantalla Importar y la lectura del `.xlsx` en el navegador |
 | `pwa/` | Montaje de la PWA (`build.js`), `api.js`, service worker, iconos |
 | `sim/` | Simulación en el navegador con hojas en memoria |
@@ -77,7 +80,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 - **No hacer cambios que no se hayan pedido**: si se ve otro problema, comentarlo.
 - Incrementos pequeños y verificables. Al terminar, explicar qué cambió y por qué.
 - No registrar datos personales en logs ni subir Excel reales (`ejemplos/` no va a git; el repositorio es público).
-- Si cambia un gesto, apuntarlo en `GESTOS` de `Cliente.html`.
+- Si cambia un gesto, apuntarlo en `GESTOS` de `ClienteGestion.html`.
 - Archivos en LF.
 
 ### Probar
