@@ -37,6 +37,12 @@ const payload = (d, cambios) => Object.assign({ grupo_id: d.grupo.grupo_id, fech
 const filas = (c, hoja) => c.SIM.libro.getSheetByName(hoja).datos.length - 1;
 
 const pruebas = {
+  'Todas las api_* se pueden pedir desde la PWA'() {
+    const c = app('2026-11-06');
+    const enPWA = Object.values(c.accionesPWA_()).map(f => f.name);
+    const todas = fs.readFileSync(path.join(RAIZ, 'Api.gs'), 'utf8').match(/^function api_\w+/gm).map(l => l.replace('function ', ''));
+    assert.deepStrictEqual(todas.filter(n => !enPWA.includes(n)), []);
+  },
   'El cliente que monta Apps Script es el mismo que el de la PWA'() {
     const c = app('2026-11-06');
     const leer = n => fs.readFileSync(path.join(RAIZ, n + '.html'), 'utf8');

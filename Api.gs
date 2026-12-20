@@ -188,7 +188,7 @@ function api_cerrarSesionesMonitora(email) {
 
 function accionesPWA_() {
   return {
-    init: api_init, inicio: api_inicio, sesion: api_sesion, guardarSesion: api_guardarSesion,
+    init: api_init, inicio: api_inicio, vigilar: api_vigilar, sesion: api_sesion, guardarSesion: api_guardarSesion,
     cancelarSesion: api_cancelarSesion, grupo: api_grupo, usuariosAlta: api_usuariosAlta,
     altaUsuario: api_altaUsuario, baja: api_baja, cambiarGrupo: api_cambiarGrupo,
     deshacerBaja: api_deshacerBaja, deshacerAlta: api_deshacerAlta, deshacerCancelar: api_deshacerCancelar,
