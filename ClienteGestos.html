@@ -1,0 +1,302 @@
+    // ---------- Eventos ----------
+
+    function volverAHistorial() { irHistorial(); }
+
+    // Mantener pulsada una fila del pase de lista abre su panel (como «⋮»). El clic que llega al soltar se descarta.
+    let pulsacionLarga = null;
+    let saltarClic = false;
+    const MS_PULSACION_LARGA = 500;
+    function cortarPulsacion() {
+      if (pulsacionLarga) { clearTimeout(pulsacionLarga.temporizador); pulsacionLarga = null; }
+    }
+    document.addEventListener('pointerdown', function (ev) {
+      saltarClic = false;
+      cortarPulsacion();
+      if (ev.button !== 0) return;
+      // Una casilla del Historial (9-nov-2026) abre su panel con todos los estados.
+      const celda = ev.target.closest('td.editable[data-accion="celda"]');
+      const fila = ev.target.closest('.fila-usuario');
+      // Gestión › Usuarios (9-nov-2026): mantener pulsada una fila empieza a seleccionar, con ella marcada.
+      const filaSel = app.vista === 'g-usuarios' && !seleccionandoUsuarios() ? ev.target.closest('#gListaUsuarios .fila-persona[data-usuario]') : null;
+      // Lo mismo en la Lista de Altas y bajas (sin tocar el botón de llamar)
+      const filaLista = app.vista === 'grupo' && !seleccionandoLista() && !ev.target.closest('a') ? ev.target.closest('#zonaLista .fila-persona[data-inscripcion]') : null;
+      if (!celda && !filaSel && !filaLista && (!fila || ev.target.closest('a.llamar, .mas-opciones'))) return;
+      pulsacionLarga = {
+        x: ev.clientX,
+        y: ev.clientY,
+        temporizador: setTimeout(function () {
+          pulsacionLarga = null;
+          saltarClic = true;
+          vibrar();
+          if (filaSel) empezarSeleccion(filaSel);
+          else if (filaLista) empezarSeleccionLista(filaLista.getAttribute('data-inscripcion'));
+          else if (celda) abrirPanelCelda(Number(celda.getAttribute('data-fila')), Number(celda.getAttribute('data-col')));
+          else abrirPanelUsuario(Number(fila.getAttribute('data-indice')));
+        }, MS_PULSACION_LARGA)
+      };
+    }, { passive: true });
+    document.addEventListener('pointermove', function (ev) {
+      if (pulsacionLarga && Math.hypot(ev.clientX - pulsacionLarga.x, ev.clientY - pulsacionLarga.y) > 10) cortarPulsacion();
+    }, { passive: true });
+    document.addEventListener('pointerup', cortarPulsacion, { passive: true });
+    document.addEventListener('pointercancel', cortarPulsacion, { passive: true });
+    // ---------- Deslizar (5-nov-2026) ----------
+    // Un gesto solo cuenta como deslizamiento si es claramente horizontal: más de MIN_DECIDIR px de lado y el
+    // doble de lado que de alto. Si empieza en vertical, se deja al scroll. Así no choca con el toque, la pulsación
+    // larga (que se corta al moverse) ni el scroll de la página (touch-action: pan-y en Estilos.html).
+    // - Fila del pase: hacia la izquierda, el primer estado «ausente» (Falta); hacia la derecha, el de por defecto
+    //   (Asistido). El fondo de color con el icono aparece al arrastrar; pasados UMBRAL_FILA px, se aplica al soltar.
+    // - Pestañas (30-nov-2026, como en Contabilidapp y la app de entrenamiento): en cualquier pantalla principal,
+    //   hacia la izquierda, la pestaña siguiente; hacia la derecha, la anterior. Sin fin: tras la última viene la
+    //   primera. No cuenta dentro de lo que se desplaza a los lados (la cuadrícula del Historial y las tablas).
+    // - Inicio y Historial, empezando en el título (la fecha o el mes): hacia la izquierda, el día o mes siguiente;
+    //   hacia la derecha, el anterior. Lo mismo que las flechas. Antes valía en toda la pantalla.
+
+    const MIN_DECIDIR = 12;
+    const UMBRAL_FILA = 80;
+    const UMBRAL_PAGINA = 70;
+    let gesto = null;   // { tipo: 'fila' | 'pagina', x, y, id, decidido, dx, fila, fondo, modo }
+
+    /** Pestañas de la barra inferior, en su orden (Ajustes, solo para el admin). */
+    function seccionesVisibles() {
+      return SECCIONES.filter(function (s) { return s[0] !== 'ajustes' || esAdmin(); }).map(function (s) { return s[0]; });
+    }
+
+    /** Qué mueve un deslizamiento que empieza en ev: 'pestana', 'dia' (el día o el mes del título) o '' (nada). */
+    function modoDeslizar(ev) {
+      if (!app.init || panelAbierto() || !$('vista').contains(ev.target)) return '';
+      if (seccionesVisibles().indexOf(app.vista) < 0) return '';
+      if (ev.target.closest('.flecha-redonda')) return '';
+      if (ev.target.closest('.titulo-grande.con-flechas')) return 'dia';
+      if (ev.target.closest('.marco-historial, .tabla-scroll, .columnas, input, textarea, select')) return '';
+      return 'pestana';
+    }
+    function puedeDeslizarPagina(ev) { return !!modoDeslizar(ev); }
+
+    /** Pinta lo que sigue al dedo: toda la pestaña, o solo el contenido al cambiar de día o de mes. */
+    function seguirDedo(modo, dx) {
+      const v = $('vista');
+      v.classList.toggle('desliz-pestana', modo === 'pestana');
+      v.style.setProperty('--desliz', String(Math.max(-1, Math.min(1, dx / 240))));
+    }
+
+    document.addEventListener('pointerdown', function (ev) {
+      gesto = null;
+      if (ev.button !== 0 || !ev.isPrimary) return;
+      const fila = app.vista === 'pase' ? ev.target.closest('.fila-usuario') : null;
+      if (fila && !ev.target.closest('.mas-opciones') && estadosAlternar()) {
+        gesto = { tipo: 'fila', x: ev.clientX, y: ev.clientY, id: ev.pointerId, decidido: false, dx: 0, fila: fila };
+      } else if (!fila && ev.pointerType !== 'touch' && puedeDeslizarPagina(ev)) {
+        // Con el dedo, el deslizamiento de página va por eventos táctiles (más abajo), sin tocar touch-action.
+        gesto = { tipo: 'pagina', x: ev.clientX, y: ev.clientY, id: ev.pointerId, decidido: false, dx: 0, modo: modoDeslizar(ev) };
+      }
+    }, { passive: true });
+
+    document.addEventListener('pointermove', function (ev) {
+      const g = gesto;
+      if (!g || ev.pointerId !== g.id) return;
+      const dx = ev.clientX - g.x;
+      const dy = ev.clientY - g.y;
+      if (!g.decidido) {
+        if (Math.abs(dy) > MIN_DECIDIR && Math.abs(dy) > Math.abs(dx)) { gesto = null; return; }   // vertical: scroll
+        if (Math.abs(dx) < MIN_DECIDIR || Math.abs(dx) < 2 * Math.abs(dy)) return;
+        g.decidido = true;
+        cortarPulsacion();
+        if (g.tipo === 'fila') {
+          try { g.fila.setPointerCapture(ev.pointerId); } catch (e) { /* sin captura: sigue igual */ }
+          g.fondo = document.createElement('span');
+          g.fondo.className = 'desliz-fondo';
+          g.fondo.setAttribute('aria-hidden', 'true');
+          g.fila.appendChild(g.fondo);
+          g.fila.classList.add('deslizando');
+        }
+      }
+      g.dx = dx;
+      if (g.tipo === 'fila') pintarDeslizFila(g);
+      else seguirDedo(g.modo, dx);
+    }, { passive: true });
+
+    /** Fondo de la fila mientras se arrastra: color e icono del estado que se pondrá, más marcado pasado el umbral. */
+    function pintarDeslizFila(g) {
+      const par = estadosAlternar();
+      const e = g.dx < 0 ? par.falta : par.presente;
+      const listo = Math.abs(g.dx) >= UMBRAL_FILA;
+      g.fila.style.setProperty('--dx', g.dx + 'px');
+      if (g.lado !== e.codigo) {
+        g.lado = e.codigo;
+        g.fondo.className = 'desliz-fondo ' + (g.dx < 0 ? 'a-la-izquierda' : 'a-la-derecha');
+        g.fondo.style.setProperty('--desliz-color', e.color);
+        g.fondo.innerHTML = iconoEstado(e) + '<span>' + esc(e.etiqueta) + '</span>';
+      }
+      g.fondo.style.width = Math.abs(g.dx) + 'px';
+      if (listo !== !!g.listo) {
+        g.listo = listo;
+        g.fondo.classList.toggle('listo', listo);
+        if (listo) vibrar();
+      }
+    }
+
+    function soltarGesto(ev, cancelado) {
+      const g = gesto;
+      if (!g || ev.pointerId !== g.id) return;
+      gesto = null;
+      if (!g.decidido) return;
+      saltarClic = true;   // el clic que llega al soltar no alterna el estado ni abre nada
+      setTimeout(function () { saltarClic = false; }, 0);
+      if (g.tipo === 'pagina') { soltarPagina(g.dx, cancelado, g.modo); return; }
+      const fila = g.fila;
+      const i = Number(fila.getAttribute('data-indice'));
+      const par = estadosAlternar();
+      const nuevo = g.dx < 0 ? par.falta.codigo : par.presente.codigo;
+      const p = app.pase;
+      if (!cancelado && Math.abs(g.dx) >= UMBRAL_FILA && p && p.usuarios[i] && fila.isConnected) {
+        const u = p.usuarios[i];
+        if (u.estado !== nuevo) {
+          u.estado = nuevo;
+          vibrar();
+          fila.outerHTML = filaUsuario(u, i, true);
+          pintarPiePase();
+          guardarBorrador();
+          return;
+        }
+      }
+      // Sin cambio: la fila vuelve a su sitio.
+      fila.classList.add('volviendo');
+      fila.style.setProperty('--dx', '0px');
+      if (g.fondo) g.fondo.style.width = '0px';
+      setTimeout(function () {
+        fila.classList.remove('deslizando', 'volviendo');
+        fila.style.removeProperty('--dx');
+        if (g.fondo) g.fondo.remove();
+      }, MS_VUELTA_FILA);
+    }
+    const MS_VUELTA_FILA = 200;   // como --dur-panel
+
+    /**
+     * Fin de un deslizamiento de página: pasado el umbral, la pestaña siguiente (dx < 0) o la anterior, sin fin; o,
+     * desde el título, el día o mes siguiente o el anterior.
+     */
+    function soltarPagina(dx, cancelado, modo) {
+      $('vista').style.removeProperty('--desliz');
+      $('vista').classList.remove('desliz-pestana');
+      if (cancelado || Math.abs(dx) < UMBRAL_PAGINA) return;
+      const n = dx < 0 ? 1 : -1;
+      if (modo === 'pestana') {
+        const lista = seccionesVisibles();
+        const i = lista.indexOf(app.vista);
+        if (i < 0) return;
+        vibrar();
+        app.animDeslizar = n > 0 ? 'pestana-siguiente' : 'pestana-anterior';
+        irSeccion(lista[(i + n + lista.length) % lista.length]);
+        return;
+      }
+      const cambia = app.vista === 'inicio' ? saltarDia(n) : app.vista === 'historial' ? saltarMes(n) : true;
+      if (!cambia) aviso(app.vista === 'inicio' ? 'No se puede pasar de hoy.' : 'No se puede pasar del mes actual.');
+    }
+    document.addEventListener('pointerup', function (ev) { soltarGesto(ev, false); }, { passive: true });
+    document.addEventListener('pointercancel', function (ev) { soltarGesto(ev, true); }, { passive: true });
+
+    // ---------- Tirar hacia abajo para actualizar Inicio (5-nov-2026) ----------
+    // Con eventos táctiles (los de puntero se cortan en cuanto empieza el scroll): si Inicio está arriba del todo y
+    // el dedo baja, se para el scroll del navegador y baja un círculo que gira con el dedo. Pasados UMBRAL_TIRAR px,
+    // al soltar se olvida la memoria de Inicio y se vuelve a pedir; el círculo gira hasta que llegan los datos.
+
+    const UMBRAL_TIRAR = 72;
+    const MAX_TIRAR = 120;
+    let toque = null;   // { y, x, dy, dx, tirar (puede tirar), pagina ('pestana' | 'dia' | ''), modo: '' | 'tirar' | 'pagina' }
+    let refrescando = false;
+
+    // El dedo también desliza entre días y meses por aquí (y no con eventos de puntero): así no hace falta quitar
+    // el scroll lateral del navegador (touch-action), que necesitan las tablas.
+    document.addEventListener('touchstart', function (ev) {
+      toque = null;
+      if (ev.touches.length !== 1 || panelAbierto()) return;
+      const t = ev.touches[0];
+      const puedeTirar = app.vista === 'inicio' && !refrescando && window.scrollY <= 0 &&
+        ($('vista').contains(ev.target) || $('barra').contains(ev.target));
+      const puedePagina = modoDeslizar(ev);
+      if (!puedeTirar && !puedePagina) return;
+      toque = { y: t.clientY, x: t.clientX, dy: 0, dx: 0, tirar: puedeTirar, pagina: puedePagina, modo: '' };
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function (ev) {
+      const t = toque;
+      if (!t) return;
+      const dy = ev.touches[0].clientY - t.y;
+      const dx = ev.touches[0].clientX - t.x;
+      if (!t.modo) {
+        if (t.pagina && Math.abs(dx) >= MIN_DECIDIR && Math.abs(dx) >= 2 * Math.abs(dy)) {
+          t.modo = 'pagina';
+        } else if (t.tirar && dy >= MIN_DECIDIR && dy > Math.abs(dx) && window.scrollY <= 0) {
+          t.modo = 'tirar';
+        } else if (Math.abs(dy) > MIN_DECIDIR || Math.abs(dx) > MIN_DECIDIR) {
+          toque = null;   // otro gesto (scroll normal): se deja al navegador
+          return;
+        } else {
+          return;
+        }
+        cortarPulsacion();
+        gesto = null;
+      }
+      if (ev.cancelable) ev.preventDefault();   // sin scroll, rebote ni recarga del navegador
+      if (t.modo === 'pagina') {
+        t.dx = dx;
+        seguirDedo(t.pagina, dx);
+      } else {
+        // Resistencia: el círculo baja la mitad que el dedo, hasta MAX_TIRAR px.
+        t.dy = Math.max(0, Math.min(MAX_TIRAR, (dy - MIN_DECIDIR) * 0.5));
+        pintarTirar(t.dy, false);
+      }
+    }, { passive: false });
+
+    document.addEventListener('touchend', function () {
+      const t = toque;
+      toque = null;
+      if (!t || !t.modo) return;
+      saltarClic = true;
+      setTimeout(function () { saltarClic = false; }, 0);
+      if (t.modo === 'pagina') { soltarPagina(t.dx, false, t.pagina); return; }
+      if (t.dy >= UMBRAL_TIRAR * 0.5) refrescarInicio();
+      else pintarTirar(0, false);
+    }, { passive: true });
+    document.addEventListener('touchcancel', function () {
+      const t = toque;
+      toque = null;
+      if (!t) return;
+      if (t.modo === 'tirar') pintarTirar(0, false);
+      if (t.modo === 'pagina') soltarPagina(0, true, t.pagina);
+    }, { passive: true });
+
+    /** Coloca el círculo: dy px por debajo de la barra (0 = escondido). girando: gira solo, esperando al servidor. */
+    function pintarTirar(dy, girando) {
+      const el = $('tirar');
+      el.classList.toggle('oculto', dy <= 0 && !girando);
+      el.classList.toggle('girando', !!girando);
+      el.classList.toggle('listo', dy >= UMBRAL_TIRAR * 0.5);
+      el.style.setProperty('--tirar-y', dy + 'px');
+      el.style.setProperty('--tirar-giro', (dy * 4) + 'deg');
+      el.style.setProperty('--tirar-trazo', String(Math.min(1, dy / (UMBRAL_TIRAR * 0.5))));
+    }
+
+    /** Olvida la memoria de Inicio y la vuelve a pedir; el círculo gira mientras tanto. */
+    function refrescarInicio() {
+      refrescando = true;
+      pintarTirar(UMBRAL_TIRAR * 0.5, true);
+      olvidar('api_inicio');
+      olvidar('api_vigilar');
+      const n = app.nav;
+      const fin = function () {
+        refrescando = false;
+        pintarTirar(0, false);
+      };
+      pedirCon(false, 'api_inicio', [app.fecha]).then(function (d) {
+        fin();
+        if (n !== app.nav || app.vista !== 'inicio') return;
+        pintarInicio(d);
+        precargarSesiones(d);
+        aviso('Inicio actualizado');
+      }, function (e) {
+        fin();
+        if (n === app.nav) avisoError(e);
+      });
+    }

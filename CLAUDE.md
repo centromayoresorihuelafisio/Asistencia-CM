@@ -58,6 +58,8 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `ClienteUsuarios.html` | Gestión › Usuarios: lista, selección de varios, alta y ficha |
 | `ClienteConfiguracion.html` | Días libres (también los de Gestión), estados, monitoras, «ver como», cuenta, curso y listas |
 | `ClienteImportar.html` | Pantalla Importar y la lectura del `.xlsx` en el navegador |
+| `ClienteGestos.html` | Pulsación larga, deslizar (filas, pestañas, días y meses) y tirar para actualizar |
+| `ClienteEventos.html` | `accionClic` (qué hace cada `data-accion`), campos, aviso, arrastre del panel, volver a la app y onda |
 | `pwa/` | Montaje de la PWA (`build.js`), `api.js`, service worker, iconos |
 | `sim/` | Simulación en el navegador con hojas en memoria |
 | `comprobar/` | Pruebas de las reglas en Node |
@@ -84,6 +86,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 - **No hacer cambios que no se hayan pedido**: si se ve otro problema, comentarlo.
 - Incrementos pequeños y verificables. Al terminar, explicar qué cambió y por qué.
 - No registrar datos personales en logs ni subir Excel reales (`ejemplos/` no va a git; el repositorio es público).
+- Una pantalla nueva del cliente va en su propio `ClienteX.html`, con su línea `// @incluir` en `Cliente.html`.
 - Si cambia un gesto, apuntarlo en `GESTOS` de `ClienteGestion.html`.
 - Archivos en LF.
 
