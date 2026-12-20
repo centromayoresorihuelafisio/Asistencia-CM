@@ -1,0 +1,594 @@
+    // ---------- Altas y bajas de un grupo ----------
+
+    function abrirGrupo(grupoId, pestana, volver) {
+      const vuelta = volver || (app.grupo && app.grupo.grupo.grupo_id === grupoId ? app.grupo.volver : irInicio);
+      const conocido = grupoConocido(grupoId);
+      const titulo = conocido ? conocido.nombre : 'Altas y bajas';
+      cargarPantalla('api_grupo', [grupoId], function () {
+        pantallaSecundaria('grupo', titulo, conocido ? tallerSiHaceFalta(conocido.taller, conocido.nombre) : '', vuelta);
+        pintar(esqueleto('grupo'), true);
+      }, function (d, conEsqueleto) {
+        d.volver = vuelta;
+        app.grupo = d;
+        app.grupoSel = null;
+        app.pestana = pestana || 'lista';
+        if (conEsqueleto) barra(d.grupo.nombre, subGrupo(d), vuelta);
+        else pantallaSecundaria('grupo', titulo, subGrupo(d), vuelta);
+        pintarGrupo();
+      }, function () { abrirGrupo(grupoId, pestana, vuelta); });
+    }
+
+    /** Subtítulo de Altas y bajas: el taller (si no está ya en el nombre) y cuántos inscritos hay. */
+    function subGrupo(d) {
+      return [tallerSiHaceFalta(d.grupo.taller, d.grupo.nombre), d.inscritos.length + ' inscritos'].filter(Boolean).join(' · ');
+    }
+
+    /**
+     * Vuelve a pedir el grupo en segundo plano tras un alta o una baja (ya se ha cambiado en el sitio) y,
+     * si sigue abierto, actualiza el subtítulo y la Lista; las filas nuevas aparecen con una animación corta.
+     */
+    let cambiosGrupo = 0;   // cambios hechos en el sitio: una respuesta pedida antes de otro cambio llega vieja
+    function refrescarGrupo(grupoId) {
+      const version = ++cambiosGrupo;
+      pedirCon(false, 'api_grupo', [grupoId]).then(function (d) {
+        if (version !== cambiosGrupo) return;
+        const actual = app.grupo;
+        if (!actual || actual.grupo.grupo_id !== grupoId) return;
+        const antes = {};
+        actual.inscritos.forEach(function (u) { antes[u.inscripcion_id] = true; });
+        const igual = JSON.stringify(actual.inscritos) === JSON.stringify(d.inscritos);
+        d.volver = actual.volver;
+        app.grupo = d;
+        if (app.vista !== 'grupo' || igual) return;
+        $('barraSub').textContent = subGrupo(d);
+        if (app.pestana === 'lista' && $('zonaLista')) {
+          const nuevos = {};
+          d.inscritos.forEach(function (u) { if (!antes[u.inscripcion_id]) nuevos[u.inscripcion_id] = true; });
+          $('zonaLista').outerHTML = htmlLista(d, nuevos);
+        }
+      }).catch(function () { /* se queda como está; al volver a abrir el grupo se pedirá de nuevo */ });
+    }
+
+    const MS_SALIDA = 180;   // animación de una fila que se va (--dur-2, md-sale)
+
+    /** La fila se va con una animación corta y después se llama a despues (que vuelve a pintar la lista). */
+    function sacarFila(fila, despues) {
+      if (!fila) { despues(); return; }
+      fila.style.height = fila.offsetHeight + 'px';   // alto de partida para que el hueco se cierre poco a poco
+      void fila.offsetHeight;
+      fila.classList.add('sale');
+      setTimeout(despues, MS_SALIDA);
+    }
+
+    /** Tras una baja o un cambio de grupo en Altas y bajas: la fila se va (o se marca la baja) sin esperar a recargar. */
+    function quitarDelGrupo(grupoId, insc, ultimoDia) {
+      // app.grupo puede ser ya otro objeto (refrescarGrupo lo cambia al llegar): se busca por el id.
+      const grupo = app.grupo;
+      if (!grupo || grupo.grupo.grupo_id !== grupoId) { refrescarGrupo(grupoId); return; }
+      const u = grupo.inscritos.find(function (x) { return x.inscripcion_id === insc; });
+      if (u) {
+        // El servidor solo manda las inscripciones que siguen hoy o después (datosGrupo_).
+        if (ultimoDia < app.init.hoy) grupo.inscritos = grupo.inscritos.filter(function (x) { return x !== u; });
+        else u.fecha_baja = ultimoDia;
+      }
+      if (app.vista === 'grupo') {
+        $('barraSub').textContent = subGrupo(grupo);
+        if (app.pestana === 'lista' && $('zonaLista')) {
+          const sale = !grupo.inscritos.some(function (x) { return x.inscripcion_id === insc; });
+          const fila = sale ? $('zonaLista').querySelector('[data-inscripcion="' + insc + '"]') : null;
+          sacarFila(fila, function () {
+            if (app.grupo && app.vista === 'grupo' && app.pestana === 'lista' && $('zonaLista')) $('zonaLista').outerHTML = htmlLista(app.grupo);
+          });
+        } else {
+          // Pestaña Baja: el formulario vuelve a empezar, sin ese usuario.
+          const y = window.scrollY;
+          pintarGrupo();
+          window.scrollTo(0, y);
+        }
+      }
+      refrescarGrupo(grupoId);
+    }
+
+    /** Tras dar de baja desde el pase de lista: si su último día es anterior al del pase, su fila se va. */
+    function quitarDelPase(pase, insc, ultimoDia) {
+      const i = pase.usuarios.findIndex(function (u) { return u.inscripcion_id === insc; });
+      if (i < 0) return;
+      if (ultimoDia >= pase.fecha) { pase.usuarios[i].fecha_baja = ultimoDia; return; }
+      pase.usuarios.splice(i, 1);
+      if (app.pase !== pase || app.vista !== 'pase') return;
+      guardarBorrador();
+      sacarFila($('fila' + i), function () {
+        if (app.pase !== pase || app.vista !== 'pase') return;
+        if (!pase.usuarios.length || !$('listaUsuarios')) { pintarPase(); return; }
+        $('listaUsuarios').innerHTML = pase.usuarios.map(function (u, k) { return filaUsuario(u, k); }).join('');
+        pintarPiePase();
+      });
+    }
+
+    function pintarGrupo() {
+      const d = app.grupo;
+      const pestanas = [['lista', 'Lista'], ['alta', 'Alta'], ['baja', 'Baja']];
+      let html = '<div class="pestanas">' + pestanas.map(function (p) {
+        return '<button type="button" class="pestana' + (app.pestana === p[0] ? ' activa' : '') + '" data-accion="pestana" data-pestana="' +
+          p[0] + '">' + p[1] + '</button>';
+      }).join('') + '</div>';
+
+      if (app.pestana === 'lista') html += htmlLista(d);
+      if (app.pestana === 'alta') html += htmlAlta();
+      if (app.pestana === 'baja') html += htmlBaja(d);
+      // Botón flotante de Material 3 en la Lista: lleva a Alta con el buscador listo para escribir.
+      if (app.pestana === 'lista') html += fab('pestana', 'Inscribir', ' data-pestana="alta" data-enfocar="1"');
+      pintar(html);
+      pieListaGrupo();
+      if (app.pestana === 'alta' && app.enfocarBuscador) { app.enfocarBuscador = false; $('textoBuscar').focus(); }
+    }
+
+    /**
+     * Pestaña Lista (en #zonaLista, que se cambia en el sitio tras un alta o una baja). nuevos: ids que llegan (animación).
+     * Seleccionando (9-nov-2026, app.grupoSel), cada fila lleva una casilla y tocarla la marca, como en Gestión › Usuarios.
+     */
+    function htmlLista(d, nuevos) {
+      if (!d.inscritos.length) return '<div id="zonaLista"><p class="vacio">Todavía no hay usuarios inscritos.</p></div>';
+      const sel = app.grupoSel;
+      let html = '<div id="zonaLista">';
+      if (sel) {
+        const todos = d.inscritos.every(function (u) { return sel[u.inscripcion_id]; });
+        html += '<div class="cabecera-lista"><button type="button" class="boton compacto" data-accion="gsel-todos">' +
+          (todos ? 'Quitar todos' : 'Seleccionar los ' + d.inscritos.length) + '</button>' +
+          '<button type="button" class="boton compacto" data-accion="gsel-salir">Cancelar</button></div>';
+      } else {
+        html += '<div class="cabecera-lista"><p class="ayuda">Toca a un usuario para darle de baja o cambiarle de grupo.</p>' +
+          '<button type="button" class="boton compacto" data-accion="gsel-empezar">Seleccionar</button></div>';
+      }
+      return html + '<div class="lista">' + d.inscritos.map(function (u) {
+        const detalle = 'ID ' + esc(u.usuario_id) + ' · alta ' + esc(fechaNumerica(u.fecha_alta)) + (u.fecha_baja ? ' · baja ' + esc(fechaNumerica(u.fecha_baja)) : '');
+        if (sel) {
+          const marcado = !!sel[u.inscripcion_id];
+          return filaPersona({ nombre: u.nombre, tocable: true, clase: 'seleccionable' + (marcado ? ' elegida' : ''), detalle: detalle,
+            atributos: ' role="button" tabindex="0" aria-pressed="' + marcado + '" data-accion="gsel-inscrito" data-inscripcion="' + esc(u.inscripcion_id) + '"',
+            derecha: '<span class="casilla-sel" aria-hidden="true">' + ICONO_GUARDAR + '</span>' });
+        }
+        return filaPersona({ nombre: u.nombre, tocable: true, clase: nuevos && nuevos[u.inscripcion_id] ? 'entra' : '',
+          atributos: ' role="button" tabindex="0" data-accion="inscrito" data-inscripcion="' + esc(u.inscripcion_id) + '"',
+          detalle: detalle, derecha: enlaceLlamar(u.telefono) });
+      }).join('') + '</div></div>';
+    }
+
+    // --- Selección de varios en la Lista del grupo (9-nov-2026) ---
+    // app.grupoSel: { inscripcion_id: true } (null si no se está seleccionando). Con «Seleccionar» o manteniendo
+    // pulsada una fila; atrás o «Cancelar» la cierran. Acciones: dar de baja y cambiar de grupo, con api_usuariosEnBloque.
+
+    function seleccionandoLista() { return app.vista === 'grupo' && app.pestana === 'lista' && !!app.grupoSel; }
+
+    /** Vuelve a pintar la Lista (en su sitio) y el pie y el botón flotante según se esté seleccionando o no. */
+    function pintarListaGrupo() {
+      if ($('zonaLista') && app.grupo) $('zonaLista').outerHTML = htmlLista(app.grupo);
+      pieListaGrupo();
+    }
+    function pieListaGrupo() {
+      if (app.vista !== 'grupo') return;
+      const sel = app.pestana === 'lista' ? app.grupoSel : null;
+      const boton = $('vista').querySelector('.fab');
+      if (boton) boton.classList.toggle('oculto', !!sel);
+      if (!sel) { pie(''); return; }
+      const n = Object.keys(sel).length;
+      pie('<div class="pie-seleccion"><span class="cuantos-seleccion" role="status">' + (n === 1 ? '1 seleccionado' : n + ' seleccionados') + '</span>' +
+        '<button type="button" class="boton lleno" data-accion="gsel-acciones"' + (n ? '' : ' disabled') + '>Acciones</button></div>');
+    }
+
+    function empezarSeleccionLista(insc) {
+      app.grupoSel = {};
+      if (insc) app.grupoSel[insc] = true;
+      pintarListaGrupo();
+      sincronizarHistorial();
+    }
+    function salirSeleccionLista() {
+      app.grupoSel = null;
+      pintarListaGrupo();
+    }
+    function alternarSeleccionLista(insc) {
+      if (app.grupoSel[insc]) delete app.grupoSel[insc];
+      else app.grupoSel[insc] = true;
+      pintarListaGrupo();
+    }
+    function seleccionarTodosLista() {
+      const sel = app.grupoSel;
+      const todos = app.grupo.inscritos.every(function (u) { return sel[u.inscripcion_id]; });
+      app.grupo.inscritos.forEach(function (u) {
+        if (todos) delete sel[u.inscripcion_id];
+        else sel[u.inscripcion_id] = true;
+      });
+      pintarListaGrupo();
+    }
+
+    /** Usuarios elegidos en la Lista (los que siguen en ella). */
+    function elegidosLista() {
+      return app.grupo.inscritos.filter(function (u) { return app.grupoSel && app.grupoSel[u.inscripcion_id]; });
+    }
+    function aQuienesLista() {
+      const e = elegidosLista();
+      return e.length === 1 ? 'a ' + nombreVisible(e[0].nombre) : 'a ' + e.length + ' usuarios';
+    }
+
+    function abrirAccionesLista() {
+      const e = elegidosLista();
+      if (!e.length) return;
+      abrirPanel('<div><h3>' + (e.length === 1 ? esc(nombreVisible(e[0].nombre)) : e.length + ' usuarios') + '</h3><div class="pila">' +
+        '<button type="button" class="boton peligro ancho" data-accion="gsel-baja">Dar de baja</button>' +
+        '<button type="button" class="boton ancho" data-accion="gsel-cambio">Cambiar de grupo</button>' +
+        '<button type="button" class="boton ancho" data-accion="cerrar-panel">Cancelar</button></div></div>');
+    }
+    function abrirBajaLista() {
+      abrirPanel('<div><h3>Dar de baja ' + esc(aQuienesLista()) + '</h3>' + camposBaja() +
+        '<div class="botones"><button type="button" class="boton" data-accion="gsel-acciones">Volver</button>' +
+        '<button type="button" class="boton peligro" data-accion="gsel-baja-ok" data-en-curso="Dando de baja…">Dar de baja</button></div></div>', true);
+    }
+    function abrirCambioLista() {
+      const destinos = app.grupo.destinos;
+      abrirPanel('<div><h3>Cambiar de grupo ' + esc(aQuienesLista()) + '</h3>' + camposCambio(destinos) +
+        '<div class="botones"><button type="button" class="boton" data-accion="gsel-acciones">Volver</button>' +
+        (destinos.length ? '<button type="button" class="boton primario" data-accion="gsel-cambio-ok" data-en-curso="Cambiando de grupo…">Cambiar de grupo</button>' : '') +
+        '</div></div>', true);
+    }
+    function pedirBajaLista() {
+      const fecha = valor('fechaBaja');
+      const motivo = elegido('motivoBaja');
+      if (!fecha) return errorCampo('fechaBaja', 'Indica el último día en el grupo.');
+      if (!motivo) return errorCampo('motivoBaja', 'Elige el motivo de la baja.');
+      enBloqueLista('baja', { grupo_id: app.grupo.grupo.grupo_id, fecha_baja: fecha, motivo: motivo }, function (h) {
+        return h === 1 ? '1 usuario dado de baja' : h + ' usuarios dados de baja';
+      });
+    }
+    function pedirCambioLista() {
+      const destino = elegido('grupoDestino');
+      const fecha = valor('fechaCambio');
+      if (!destino) return errorCampo('grupoDestino', 'Elige el grupo nuevo.');
+      if (!fecha) return errorCampo('fechaCambio', 'Indica el primer día en el grupo nuevo.');
+      const g = app.grupo.destinos.find(function (x) { return x.grupo_id === destino; });
+      enBloqueLista('cambiar', { grupo_id: app.grupo.grupo.grupo_id, grupo_destino: destino, fecha: fecha }, function (h) {
+        return (h === 1 ? '1 cambio de grupo' : h + ' cambios de grupo') + (g ? ' · ' + g.nombre : '');
+      });
+    }
+
+    /** Llama a api_usuariosEnBloque con los elegidos de la Lista; al terminar, sale de la selección y pide el grupo de nuevo. */
+    function enBloqueLista(accion, datos, textoHechos) {
+      const grupoId = app.grupo.grupo.grupo_id;
+      const ids = elegidosLista().map(function (u) { return u.usuario_id; });
+      llamar('api_usuariosEnBloque', ids, accion, datos).then(function (r) {
+        anticuar('inscripciones');
+        precargar();
+        const saltados = r.saltados || [];
+        if (app.vista === 'grupo' && app.grupo && app.grupo.grupo.grupo_id === grupoId) {
+          cerrarPanel();
+          app.grupoSel = null;
+          pintarListaGrupo();
+        }
+        refrescarGrupo(grupoId);
+        aviso((r.hechos ? textoHechos(r.hechos) : 'Sin cambios') + (saltados.length ? ' · ' + saltados.length + ' sin cambiar' : ''), false,
+          saltados.length ? { texto: 'Ver', fn: function () { verSaltados(saltados); } } : null);
+      }).catch(avisoError);
+    }
+
+    /** Panel de un usuario de la pestaña Lista: baja, cambio de grupo y llamada, con el usuario ya elegido. */
+    function abrirPanelInscrito(inscripcionId) {
+      // Recién inscrito: hasta que llega la lista del servidor no se sabe su inscripción (inscribir).
+      if (!inscripcionId) { aviso('Un momento: se está actualizando la lista.'); return; }
+      const u = app.grupo.inscritos.find(function (x) { return x.inscripcion_id === inscripcionId; });
+      if (!u) return;
+      let html = '<div><h3>' + esc(nombreVisible(u.nombre)) + '</h3><p>ID ' + esc(u.usuario_id) + ' · alta ' + esc(fechaNumerica(u.fecha_alta)) +
+        (u.fecha_baja ? '<br>Ya tiene la baja: su último día es el ' + esc(fechaNumerica(u.fecha_baja)) + '.' : '') + '</p><div class="pila">';
+      if (!u.fecha_baja) {
+        html += '<button type="button" class="boton peligro ancho" data-accion="panel-baja" data-inscripcion="' + esc(u.inscripcion_id) + '">Dar de baja</button>' +
+          '<button type="button" class="boton ancho" data-accion="panel-cambio" data-inscripcion="' + esc(u.inscripcion_id) + '">Cambiar de grupo</button>';
+      }
+      if (u.telefono) {
+        html += '<a class="boton ancho" href="tel:' + esc(u.telefono) + '">' + ICONO_TELEFONO + ' Llamar al ' + esc(formatoTelefono(u.telefono)) + '</a>';
+      }
+      html += '<button type="button" class="boton ancho" data-accion="cerrar-panel">Cerrar</button></div></div>';
+      abrirPanel(html);
+    }
+
+    /** Fecha (Hoy, Ayer u Otra…) y motivo de la baja, como opciones (4-nov-2026; antes, un desplegable). */
+    function camposBaja() {
+      return campoFecha('fechaBaja', 'Último día en el grupo') +
+        opcionesRadio('motivoBaja', 'Motivo', app.init.motivosBaja.map(function (m) { return { valor: m, texto: m }; }), '');
+    }
+
+    /** Grupo nuevo como opciones (con sus días y hora debajo) y primer día en él. */
+    function camposCambio(destinos) {
+      if (!destinos.length) return '<p class="vacio">No hay otros grupos activos en este curso.</p>';
+      return opcionesRadio('grupoDestino', 'Grupo nuevo', destinos.map(function (g) {
+        return { valor: g.grupo_id, texto: tallerYGrupo(g.taller, g.nombre), sub: horario(g) };
+      }), '') + campoFecha('fechaCambio', 'Primer día en el grupo nuevo');
+    }
+
+    /** Baja o cambio de grupo de un usuario ya elegido, en el panel: el campo oculto bajaUsuario hace de selector para pedirBaja/pedirCambio. */
+    function abrirPanelBaja(inscripcionId) {
+      abrirPanel('<div><h3>Dar de baja</h3><p><strong>' + esc(nombreVisible(nombreInscripcion(inscripcionId))) + '</strong></p>' +
+        '<input type="hidden" id="bajaUsuario" value="' + esc(inscripcionId) + '">' + camposBaja() +
+        '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Volver</button>' +
+        '<button type="button" class="boton peligro" data-accion="dar-baja" data-en-curso="Dando de baja…">Dar de baja</button></div></div>');
+    }
+
+    function abrirPanelCambio(inscripcionId) {
+      abrirPanel('<div><h3>Cambiar de grupo</h3><p><strong>' + esc(nombreVisible(nombreInscripcion(inscripcionId))) + '</strong></p>' +
+        '<input type="hidden" id="bajaUsuario" value="' + esc(inscripcionId) + '">' + camposCambio(app.grupo.destinos) +
+        '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Volver</button>' +
+        (app.grupo.destinos.length ? '<button type="button" class="boton primario" data-accion="cambiar-grupo">Cambiar de grupo</button>' : '') + '</div></div>');
+    }
+
+    /** Pestaña Alta: primero el buscador, después la fecha de alta (Hoy, Ayer u Otra…) y los resultados. */
+    function htmlAlta() {
+      return '<div class="campo buscador"><label for="textoBuscar">Buscar por ID o por nombre</label>' +
+        '<input type="search" id="textoBuscar" autocomplete="off" enterkeyhint="search" placeholder="Ej.: 1498 o GARCIA"></div>' +
+        campoFecha('fechaAlta', 'Fecha de alta') +
+        '<div id="resultadosBusqueda"></div>' +
+        '<div class="bloque"><h3>¿No aparece?</h3>' +
+        '<div class="campo"><label for="nuevoId">ID del centro</label><input type="text" id="nuevoId" autocomplete="off" inputmode="numeric" enterkeyhint="next"></div>' +
+        '<div class="campo"><label for="nuevoNombre">Apellidos y nombre</label><input type="text" id="nuevoNombre" autocomplete="off" autocapitalize="characters" enterkeyhint="next" placeholder="APELLIDO APELLIDO NOMBRE"></div>' +
+        '<div class="campo"><label for="nuevoTelefono">Teléfono (opcional)</label><input type="tel" id="nuevoTelefono" autocomplete="off" inputmode="tel" enterkeyhint="done"></div>' +
+        '<button type="button" class="boton primario ancho" data-accion="crear-usuario">Crear usuario nuevo e inscribir</button></div>';
+    }
+
+    function htmlBaja(d) {
+      const activos = d.inscritos.filter(function (u) { return !u.fecha_baja; });
+      if (!activos.length) return '<p class="vacio">No hay usuarios para dar de baja.</p>';
+      const opcionesUsuario = '<option value="">— Elige un usuario —</option>' + activos.map(function (u) {
+        return '<option value="' + esc(u.inscripcion_id) + '">' + esc(nombreVisible(u.nombre)) + ' (' + esc(u.usuario_id) + ')</option>';
+      }).join('');
+
+      return '<div class="campo"><label for="bajaUsuario">Usuario</label><select id="bajaUsuario">' + opcionesUsuario + '</select></div>' +
+        '<div class="bloque"><h3>Dar de baja</h3>' + camposBaja() +
+        '<button type="button" class="boton peligro ancho" data-accion="dar-baja" data-en-curso="Dando de baja…">Dar de baja</button></div>' +
+        '<div class="bloque"><h3>Cambiar de grupo</h3>' + camposCambio(d.destinos) +
+        (d.destinos.length ? '<button type="button" class="boton primario ancho" data-accion="cambiar-grupo">Cambiar de grupo</button>' : '') + '</div>';
+    }
+
+    let temporizadorBusqueda = null;
+    function programar(fn) {
+      clearTimeout(temporizadorBusqueda);
+      temporizadorBusqueda = setTimeout(fn, 450);
+    }
+
+    /** Para buscar: mayúsculas, sin tildes y sin espacios sobrantes (como sinTildes_ del servidor). */
+    function paraBuscar(texto) {
+      return String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+    }
+
+    /**
+     * Busca en la lista de todos los usuarios (api_usuariosAlta, precargada y sin teléfonos), sin esperar al servidor:
+     * por el principio del ID o por cualquier parte del nombre. Como mucho 25, por orden alfabético.
+     */
+    function filtrarUsuarios(lista, texto, grupo) {
+      const t = paraBuscar(texto);
+      const tId = t.replace(/\s+/g, '');
+      const enGrupo = {};
+      grupo.inscritos.forEach(function (u) { enGrupo[u.usuario_id] = true; });
+      const encontrados = [];
+      for (let k = 0; k < lista.length && encontrados.length < 25; k++) {
+        const u = lista[k];
+        if (u.usuario_id.indexOf(tId) === 0 || paraBuscar(u.nombre).indexOf(t) >= 0) {
+          encontrados.push({ usuario_id: u.usuario_id, nombre: u.nombre, enGrupo: !!enGrupo[u.usuario_id] });
+        }
+      }
+      return encontrados;
+    }
+
+    function buscar() {
+      const caja = $('textoBuscar');
+      if (!caja) return;
+      const texto = caja.value.trim();
+      const destino = $('resultadosBusqueda');
+      if (texto.length < 2) { destino.innerHTML = ''; return; }
+      const numero = ++app.busqueda;
+      if (!tieneMemoria('api_usuariosAlta', [])) destino.innerHTML = '<p class="vacio">Cargando la lista de usuarios…</p>';
+      const grupo = app.grupo;
+      pedirCon(false, 'api_usuariosAlta', []).then(function (todos) {
+        if (numero !== app.busqueda || !$('resultadosBusqueda')) return;
+        const lista = filtrarUsuarios(todos, texto, grupo);
+        if (!lista.length) {
+          $('resultadosBusqueda').innerHTML = '<p class="vacio">No se ha encontrado a nadie. Puedes crearlo abajo, en «¿No aparece?».</p>';
+          if (/^\S+$/.test(texto) && /\d/.test(texto)) $('nuevoId').value = texto.toUpperCase();
+          return;
+        }
+        $('resultadosBusqueda').innerHTML = '<div class="lista">' + lista.map(function (u) {
+          // Quien ya está en el grupo lo dice debajo del nombre (a la derecha le quitaría sitio al nombre).
+          return filaPersona({ nombre: u.nombre,
+            detalle: 'ID ' + esc(u.usuario_id) + (u.enGrupo ? ' · <span class="ya-en-grupo">Ya está en el grupo</span>' : ''),
+            derecha: u.enGrupo ? '' : '<button type="button" class="boton primario compacto" data-accion="inscribir" data-usuario="' + esc(u.usuario_id) + '">Inscribir</button>' });
+        }).join('') + '</div>';
+      }).catch(function (e) {
+        if (numero === app.busqueda && $('resultadosBusqueda')) $('resultadosBusqueda').innerHTML = '<p class="vacio">' + esc(e.message) + '</p>';
+      });
+    }
+
+    /**
+     * Inscribe (y crea, si hace falta) desde la pestaña Alta. Al responder, el resultado pasa a «Ya está en el grupo»
+     * en el sitio, sin perder la búsqueda, y el subtítulo cuenta uno más; la lista se vuelve a pedir en segundo plano.
+     */
+    function inscribir(datos) {
+      const grupoId = app.grupo.grupo.grupo_id;
+      datos.fecha_alta = datos.fecha_alta || valor('fechaAlta');
+      llamar('api_altaUsuario', grupoId, datos).then(function (r) {
+        if (r.parecidos) {
+          avisarParecidos(String(datos.nombre).toUpperCase(), r.parecidos, 'Inscribir a este',
+            function (id) { inscribir({ usuario_id: id, fecha_alta: datos.fecha_alta }); },
+            function () { datos.crear_aunque_parecido = true; inscribir(datos); });
+          return;
+        }
+        anticuar('inscripciones');
+        if (r.creado) anticuar('usuario-nuevo');
+        avisoDeshacer((r.creado ? 'Usuario creado e inscrito: ' : 'Inscripción hecha: ') + nombreVisible(r.nombre),
+          function () { deshacerInscripcion(grupoId, r.inscripcion_id, String(datos.usuario_id).trim(), r.nombre); });
+        soltarBotones();
+        // app.grupo puede ser ya otro objeto (refrescarGrupo lo cambia al llegar): se busca por el id.
+        const grupo = app.grupo;
+        if (grupo && grupo.grupo.grupo_id === grupoId && app.vista === 'grupo') {
+          // Hasta que llegue la lista del servidor, sin inscripcion_id (abrirPanelInscrito lo tiene en cuenta).
+          grupo.inscritos.push({ inscripcion_id: '', usuario_id: String(datos.usuario_id).trim(), nombre: r.nombre,
+            telefono: datos.telefono || '', fecha_alta: datos.fecha_alta, fecha_baja: '' });
+          grupo.inscritos.sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
+          $('barraSub').textContent = subGrupo(grupo);
+          $('vista').querySelectorAll('[data-accion="inscribir"]').forEach(function (b) {
+            if (b.getAttribute('data-usuario') === String(datos.usuario_id)) {
+              // La respuesta, en el sitio del botón: «Inscrito» (al volver a buscar, «Ya está en el grupo» bajo el nombre).
+              b.outerHTML = '<span class="etiqueta realizada inscrito entra">Inscrito</span>';
+            }
+          });
+          if (datos.nombre) {
+            ['nuevoId', 'nuevoNombre', 'nuevoTelefono'].forEach(function (id) { if ($(id)) $(id).value = ''; });
+            hechoEnBoton($('vista').querySelector('[data-accion="crear-usuario"]'), 'Inscripción hecha');
+          }
+          if (app.pestana === 'lista' && $('zonaLista')) $('zonaLista').outerHTML = htmlLista(grupo);
+        }
+        refrescarGrupo(grupoId);
+        precargar();
+      }).catch(avisoError);
+    }
+
+    /** La respuesta en el propio botón: durante 2,5 s dice lo que se ha hecho, con una marca, y después vuelve a estar como antes. */
+    function hechoEnBoton(b, texto) {
+      if (!b) return;
+      const html = b.innerHTML;
+      b.classList.add('hecho');
+      b.innerHTML = ICONO_GUARDAR + esc(texto);
+      setTimeout(function () {
+        if (!b.isConnected || !b.classList.contains('hecho')) return;
+        b.classList.remove('hecho');
+        b.innerHTML = html;
+      }, 2500);
+    }
+
+    /**
+     * «Deshacer» tras inscribir: el servidor borra la inscripción (si nada depende de ella todavía) y el usuario
+     * sale de la lista en el sitio; en Alta, su resultado vuelve a ofrecer «Inscribir». Un usuario creado al
+     * inscribirlo se queda creado.
+     */
+    function deshacerInscripcion(grupoId, inscripcionId, usuarioId, nombre) {
+      llamar('api_deshacerAlta', inscripcionId).then(function () {
+        anticuar('inscripciones');
+        aviso('Inscripción deshecha: ' + nombreVisible(nombre));
+        const grupo = app.grupo;
+        if (grupo && grupo.grupo.grupo_id === grupoId) {
+          // Recién inscrito, puede ir aún sin inscripcion_id (inscribir): se quita también por su ID.
+          grupo.inscritos = grupo.inscritos.filter(function (u) {
+            return u.inscripcion_id !== inscripcionId && !(u.usuario_id === usuarioId && !u.inscripcion_id);
+          });
+          if (app.vista === 'grupo') {
+            $('barraSub').textContent = subGrupo(grupo);
+            if (app.pestana === 'lista' && $('zonaLista')) {
+              const fila = $('zonaLista').querySelector('[data-inscripcion="' + inscripcionId + '"]');
+              sacarFila(fila, function () {
+                if (app.grupo && app.vista === 'grupo' && app.pestana === 'lista' && $('zonaLista')) $('zonaLista').outerHTML = htmlLista(app.grupo);
+              });
+            } else if (app.pestana === 'alta') {
+              buscar();
+            }
+          }
+        }
+        refrescarGrupo(grupoId);
+        precargar();
+      }).catch(avisoError);
+    }
+
+    /** Nombre de una inscripción: del pase de lista abierto o de Altas y bajas. */
+    function nombreInscripcion(inscripcionId) {
+      const lista = app.vista === 'pase' && app.pase ? app.pase.usuarios : (app.grupo ? app.grupo.inscritos : []);
+      const u = lista.find(function (x) { return x.inscripcion_id === inscripcionId; });
+      return u ? u.nombre : '';
+    }
+
+    function pedirBaja() {
+      const insc = valor('bajaUsuario');
+      const fecha = valor('fechaBaja');
+      const motivo = elegido('motivoBaja');
+      if (!insc) return errorCampo('bajaUsuario', 'Elige primero el usuario.');
+      if (!fecha) return errorCampo('fechaBaja', 'Indica el último día en el grupo.');
+      if (!motivo) return errorCampo('motivoBaja', 'Elige el motivo de la baja.');
+      // Sin segunda confirmación (4-nov-2026): el aviso ofrece «Deshacer».
+      const nombre = nombreInscripcion(insc);
+      const pase = app.vista === 'pase' ? app.pase : null;
+      const grupoId = pase || !app.grupo ? '' : app.grupo.grupo.grupo_id;
+      // El usuario del pase, para devolverlo a su fila con sus marcas si se deshace.
+      const delPase = pase ? pase.usuarios.find(function (u) { return u.inscripcion_id === insc; }) : null;
+      accionGrupo(llamar('api_baja', insc, fecha, motivo), 'Baja hecha: ' + nombreVisible(nombre), insc, fecha, function () {
+        deshacerBaja(insc, nombre, pase, delPase, grupoId);
+      });
+    }
+
+    /** «Deshacer» tras una baja: el servidor quita la fecha de baja y el usuario vuelve a la lista (o al pase). */
+    function deshacerBaja(insc, nombre, pase, delPase, grupoId) {
+      llamar('api_deshacerBaja', insc).then(function () {
+        anticuar('inscripciones');
+        aviso('Baja deshecha: ' + nombreVisible(nombre));
+        if (pase && delPase) devolverAlPase(pase, delPase);
+        if (grupoId) {
+          const grupo = app.grupo;
+          const u = grupo && grupo.grupo.grupo_id === grupoId ? grupo.inscritos.find(function (x) { return x.inscripcion_id === insc; }) : null;
+          if (u) u.fecha_baja = '';
+          if (app.vista === 'grupo' && grupo && grupo.grupo.grupo_id === grupoId) {
+            if (app.pestana === 'lista' && $('zonaLista')) {
+              if (u) $('zonaLista').outerHTML = htmlLista(grupo);
+            } else {
+              const y = window.scrollY;
+              pintarGrupo();
+              window.scrollTo(0, y);
+            }
+          }
+          // Si salió de la lista, vuelve con la lista del servidor (con su animación de llegada).
+          refrescarGrupo(grupoId);
+        }
+        precargar();
+      }).catch(avisoError);
+    }
+
+    /** Devuelve al pase de lista a un usuario que se había quitado al darle de baja, con las marcas que tenía. */
+    function devolverAlPase(pase, u) {
+      const ya = pase.usuarios.find(function (x) { return x.inscripcion_id === u.inscripcion_id; });
+      if (ya) { ya.fecha_baja = ''; return; }
+      u.fecha_baja = '';
+      pase.usuarios.push(u);
+      pase.usuarios.sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
+      if (app.pase !== pase || app.vista !== 'pase') return;
+      guardarBorrador();
+      if (!$('listaUsuarios')) { pintarPase(); return; }
+      const i = pase.usuarios.indexOf(u);
+      $('listaUsuarios').innerHTML = pase.usuarios.map(function (x, k) { return filaUsuario(x, k); }).join('');
+      const fila = $('fila' + i);
+      if (fila) fila.classList.add('entra');
+      pintarPiePase();
+    }
+
+    function pedirCambio() {
+      const insc = valor('bajaUsuario');
+      const destino = elegido('grupoDestino');
+      const fecha = valor('fechaCambio');
+      if (!insc) return errorCampo('bajaUsuario', 'Elige primero el usuario.');
+      if (!destino) return errorCampo('grupoDestino', 'Elige el grupo nuevo.');
+      if (!fecha) return errorCampo('fechaCambio', 'Indica el primer día en el grupo nuevo.');
+      const g = app.grupo.destinos.find(function (x) { return x.grupo_id === destino; });
+      confirmar('¿Cambiar de grupo?', '<strong>' + esc(nombreVisible(nombreInscripcion(insc))) + '</strong><br>Pasa a: ' +
+        esc(g ? tallerYGrupo(g.taller, g.nombre) : destino) + '<br>Desde el ' + esc(fechaNumerica(fecha)), 'Sí, cambiar', false, function () {
+        // El último día en el grupo de origen es el anterior al cambio (regla 8).
+        accionGrupo(llamar('api_cambiarGrupo', insc, destino, fecha), 'Cambio de grupo hecho: ' + nombreVisible(nombreInscripcion(insc)), insc, sumarDias(fecha, -1));
+      }, 'Cambiando de grupo…');
+    }
+
+    /**
+     * Tras una baja o un cambio de grupo (insc, con ultimoDia como último día en el grupo): el panel se cierra en
+     * cuanto responde el servidor y la lista se cambia en el sitio, en el pase de lista (conservando sus marcas)
+     * o en Altas y bajas. alDeshacer (opcional): el aviso ofrece «Deshacer».
+     */
+    function accionGrupo(promesa, mensaje, insc, ultimoDia, alDeshacer) {
+      const pase = app.vista === 'pase' ? app.pase : null;
+      const grupoId = pase || !app.grupo ? '' : app.grupo.grupo.grupo_id;
+      promesa.then(function () {
+        anticuar('inscripciones');
+        cerrarPanel();
+        if (alDeshacer) avisoDeshacer(mensaje, alDeshacer);
+        else aviso(mensaje);
+        if (pase) quitarDelPase(pase, insc, ultimoDia);
+        else if (grupoId) quitarDelGrupo(grupoId, insc, ultimoDia);
+        precargar();
+      }).catch(function (e) { cerrarPanel(); avisoError(e); });
+    }
