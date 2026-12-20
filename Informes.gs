@@ -1,6 +1,7 @@
 /**
  * Informes.gs — Historial de asistencia por grupo y mes, informe para la memoria y exportación a una hoja nueva.
- * % de asistencia = presentes ÷ (presentes + ausentes). Los estados «neutro» (eventos…) no cuentan (sección 14).
+ * % de asistencia = presentes ÷ (presentes + ausentes). Las justificadas van aparte y los «neutro» (eventos…) no
+ * cuentan (sección 14).
  * Este archivo solo define funciones (nada a nivel superior que dependa de otros archivos).
  */
 
@@ -13,11 +14,12 @@ function tiposEstado_() {
   return mapa;
 }
 
-/** Suma un registro en presentes / ausentes / neutros según el tipo de su estado. */
+/** Suma un registro en presentes / ausentes / justificadas / neutros según el tipo de su estado. */
 function sumarTipo_(acumulado, tipos, codigo) {
   const t = tipos[codigo] ? tipos[codigo].tipo : '';
   if (t === TIPO_ESTADO.PRESENTE) acumulado.presentes++;
   else if (t === TIPO_ESTADO.AUSENTE) acumulado.ausentes++;
+  else if (t === TIPO_ESTADO.JUSTIFICADO) acumulado.justificadas++;
   else acumulado.neutros++;
 }
 
@@ -90,7 +92,7 @@ function historialGrupo_(monitora, grupoId, mes) {
 
   const usuarios = usuariosPorId_();
   const filas = Object.keys(periodos).map(function (id) {
-    const fila = { usuario_id: id, nombre: (usuarios[id] || {}).nombre || ('(ID ' + id + ')'), celdas: [], presentes: 0, ausentes: 0, neutros: 0 };
+    const fila = { usuario_id: id, nombre: (usuarios[id] || {}).nombre || ('(ID ' + id + ')'), celdas: [], presentes: 0, ausentes: 0, justificadas: 0, neutros: 0 };
     columnas.forEach(function (c) {
       const codigo = (marcas[id] || {})[c.fecha];
       const inscrito = periodos[id].some(function (i) {
@@ -110,7 +112,7 @@ function historialGrupo_(monitora, grupoId, mes) {
     return fila;
   }).sort(compararNombres_);
 
-  const resumen = { realizadas: 0, canceladas: 0, pendientes: 0, especiales: 0, presentes: 0, ausentes: 0 };
+  const resumen = { realizadas: 0, canceladas: 0, pendientes: 0, especiales: 0, presentes: 0, ausentes: 0, justificadas: 0 };
   columnas.forEach(function (c) {
     if (c.estado === ESTADO_SESION.REALIZADA) resumen.realizadas++;
     else if (c.estado === ESTADO_SESION.CANCELADA) resumen.canceladas++;
@@ -119,6 +121,7 @@ function historialGrupo_(monitora, grupoId, mes) {
     resumen.presentes += c.presentes;
     resumen.ausentes += c.ausentes;
   });
+  filas.forEach(function (f) { resumen.justificadas += f.justificadas; });
   resumen.porcentaje = porcentaje_(resumen.presentes, resumen.ausentes);
 
   return {
@@ -134,7 +137,7 @@ function historialGrupo_(monitora, grupoId, mes) {
 // ---------- Informe para la memoria ----------
 
 function nuevoAcumulado_(extra) {
-  return Object.assign({ realizadas: 0, canceladas: 0, presentes: 0, ausentes: 0, neutros: 0, usuarios: {} }, extra || {});
+  return Object.assign({ realizadas: 0, canceladas: 0, presentes: 0, ausentes: 0, justificadas: 0, neutros: 0, usuarios: {} }, extra || {});
 }
 
 function cerrarAcumulado_(a) {
@@ -261,7 +264,8 @@ const FORMATOS_EXPORTAR_ = {
 
 const COLUMNAS_ACUMULADO_ = [
   ['Sesiones realizadas', 'realizadas'], ['Sesiones canceladas', 'canceladas'], ['Asistencias', 'presentes'],
-  ['Ausencias', 'ausentes'], ['Otros (eventos…)', 'neutros'], ['% asistencia', 'porcentaje'], ['Usuarios distintos', 'usuarios']
+  ['Faltas', 'ausentes'], ['Justificadas', 'justificadas'],
+  ['Otros (eventos…)', 'neutros'], ['% asistencia', 'porcentaje'], ['Usuarios distintos', 'usuarios']
 ];
 
 function escribirTabla_(hoja, cabecera, filas, formatos) {
@@ -306,12 +310,13 @@ function tablasInforme_(r, desde, hasta) {
       ['Sesiones canceladas', t.canceladas],
       ['Usuarios distintos atendidos', t.usuarios],
       ['Asistencias', t.presentes],
-      ['Ausencias', t.ausentes],
+      ['Faltas', t.ausentes],
+      ['Justificadas (no cuentan en el %)', t.justificadas],
       ['Otros registros (eventos…)', t.neutros],
       ['% asistencia', t.porcentaje === null ? '' : t.porcentaje],
       ['Altas', r.altasBajas.reduce(function (s, m) { return s + m.altas; }, 0)],
       ['Bajas', r.altasBajas.reduce(function (s, m) { return s + m.bajas; }, 0)],
-      ['% asistencia = asistencias ÷ (asistencias + ausencias). Los eventos no cuentan.', '']
+      ['% asistencia = asistencias ÷ (asistencias + faltas). Las justificadas y los eventos no cuentan.', '']
     ] },
     { nombre: 'Asistencia por grupo', enPdf: false, escribir: hojaAsistenciaPorGrupo_(r, desde, hasta, usuarios, tipos) },
     { nombre: 'Historial', enPdf: false, escribir: hojaHistorial_(r, desde, hasta, usuarios, tipos) },
@@ -370,6 +375,7 @@ function hojaAsistenciaPorGrupo_(r, desde, hasta, usuarios, tipos) {
   const ordenTipo = {};
   ordenTipo[TIPO_ESTADO.PRESENTE] = 0;
   ordenTipo[TIPO_ESTADO.AUSENTE] = 1;
+  ordenTipo[TIPO_ESTADO.JUSTIFICADO] = 2;
   // Columnas de estado: los que tienen algún registro en el informe, primero los de asistencia, luego faltas y otros.
   const usados = {};
   r._detalle.forEach(function (a) { usados[a.estado] = true; });
@@ -378,8 +384,8 @@ function hojaAsistenciaPorGrupo_(r, desde, hasta, usuarios, tipos) {
   const posicion = {};
   estados.forEach(function (c, i) { posicion[c] = i; });
   estados.sort(function (a, b) {
-    const ta = tipos[a] && ordenTipo[tipos[a].tipo] !== undefined ? ordenTipo[tipos[a].tipo] : 2;
-    const tb = tipos[b] && ordenTipo[tipos[b].tipo] !== undefined ? ordenTipo[tipos[b].tipo] : 2;
+    const ta = tipos[a] && ordenTipo[tipos[a].tipo] !== undefined ? ordenTipo[tipos[a].tipo] : 3;
+    const tb = tipos[b] && ordenTipo[tipos[b].tipo] !== undefined ? ordenTipo[tipos[b].tipo] : 3;
     return ta - tb || posicion[a] - posicion[b];
   });
 
@@ -393,8 +399,8 @@ function hojaAsistenciaPorGrupo_(r, desde, hasta, usuarios, tipos) {
     u.total++;
     const t = tipos[a.estado] ? tipos[a.estado].tipo : '';
     if (t === TIPO_ESTADO.PRESENTE) u.presentes++;
-    else if (t === TIPO_ESTADO.AUSENTE) {
-      u.ausentes++;
+    else if (t === TIPO_ESTADO.AUSENTE || t === TIPO_ESTADO.JUSTIFICADO) {
+      if (t === TIPO_ESTADO.AUSENTE) u.ausentes++;
       (u.faltas[a.estado] = u.faltas[a.estado] || []).push(a.fecha);
     }
   });
@@ -438,7 +444,7 @@ function hojaAsistenciaPorGrupo_(r, desde, hasta, usuarios, tipos) {
   filas.push(conTexto('Asistencia por grupo'));
   formatos.push({ fila: 1, tipo: 'titulo' });
   filas.push(conTexto('Del ' + fechaNumerica_(desde) + ' al ' + fechaNumerica_(hasta) + ' · ' + (r.taller || 'Todos los talleres')));
-  filas.push(conTexto('% asistencia = asistencias ÷ (asistencias + faltas). Los eventos y otros estados neutros no cuentan.'));
+  filas.push(conTexto('% asistencia = asistencias ÷ (asistencias + faltas). Las justificadas, los eventos y otros estados neutros no cuentan.'));
   formatos.push({ fila: 2, tipo: 'nota' }, { fila: 3, tipo: 'nota' });
   filas.push(vacia());
 

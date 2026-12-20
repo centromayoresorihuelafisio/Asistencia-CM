@@ -98,7 +98,7 @@ Se considera completa cuando:
    - Si son cuentas del mismo dominio de Google Workspace: despliegue indicado en la sección 11, sin PIN.
    - Si son cuentas Gmail personales, con la app ejecutándose como propietario Google no entrega el correo del visitante. Alternativas: ejecutar como el usuario que accede (obliga a compartir la hoja con cada monitora como editora) o usar un PIN por monitora. El 5-nov-2026 el dueño eligió abrirla sin login (sección 11); si hiciera falta protegerla, lo natural es un usuario y PIN como la hoja Accesos de fisio.
    - Por eso la identificación está **aislada en `Auth.gs` (`identificarMonitora_()`)**: cambiar el sistema no debe afectar al resto del código.
-2. Si **«Justificada»** cuenta como `ausente` (valor por defecto) o `neutro`. Se cambia en la hoja Estados, sin tocar código.
+2. **«Justificada»** — RESUELTO el 20-dic-2026: va aparte (tipo `justificado`), ni baja el % ni suma en las faltas seguidas (sección 5, Estados).
 3. Los talleres, grupos y festivos los introduce el admin desde la pestaña Gestión de la app (desde el 3-nov-2026); la hoja solo hace falta para «Configuración inicial», «Importar usuarios» y «Validar datos».
 
 ## 16. Estado del trabajo
@@ -155,6 +155,7 @@ Se considera completa cuando:
 - **30-nov-2026 — Análisis comparativo** (`ANALISIS-COMPARATIVO.md`, nuevo): comparación con Contabilidapp y la app de entrenamiento. En aspecto, movimiento y navegación ya está al nivel; faltan gráficos en el Informe, tocar un dato para ver lo de detrás, avisos en Inicio (usuarios con faltas seguidas, resumen de la semana), correos automáticos y abrir sin red. Diez mejoras propuestas, sin aplicar.
 - **19-dic-2026 — Tres fallos corregidos y `CLAUDE.md` corto** (`Config.gs`, `Servicio.gs`, `Admin.gs`, `Informes.gs`, `Api.gs`, `Copias.gs` nuevo, `Cliente.html`, `sim/`, `comprobar/reglas.js` nuevo, `pwa.yml`): horario de un grupo desde una fecha, no pisar la lista que ha guardado otra persona y copia de seguridad semanal. «Publicar PWA» se lanza también al cambiar `Config.gs`. El detalle de `CLAUDE.md` pasa a `docs/`. Probado con `node comprobar/reglas.js` y en la simulación a 375 px. **Falta en Google**: ver la primera copia en Drive y, en el móvil, cambiar un horario.
 - **19-dic-2026 — Buscar a una persona desde Inicio** (`Admin.gs`, `Index.html`, `Cliente.html`, `comprobar/reglas.js`): lupa en la barra de Inicio y panel con grupos, teléfono y última vez que vino. Probado con `node comprobar/reglas.js` y en la simulación a 375 px, como admin y como monitora. Falta en el móvil.
+- **20-dic-2026 — «Justificada» aparte** (`Config.gs`, `Servicio.gs`, `Admin.gs`, `Informes.gs`, `Importar.gs`, `Setup.gs`, `Cliente.html`, `comprobar/reglas.js`): nuevo tipo de estado `justificado`, fuera del % y de las faltas seguidas, con su cifra en el Informe, el Historial, la ficha y las exportaciones. Vale también para lo ya guardado. Probado con `node comprobar/reglas.js` y en la simulación a 375 px. Falta ver en Google el PDF y el Excel.
 - Pendiente: renovar grupos de un trimestre o curso a otro (Fase 3). Que Inicio avise de las sesiones hechas con usuarios sin marcar (ahora solo se ven en el Historial y en el pase). Fase 3 «Aviso de usuarios con faltas seguidas»: hecho en el pase de lista (3-nov-2026).
 
 ## 15. Convenciones de trabajo

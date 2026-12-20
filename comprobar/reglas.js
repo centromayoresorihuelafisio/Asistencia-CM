@@ -131,6 +131,30 @@ const pruebas = {
     assert.ok(!c.como(CARMEN, 'api_guardarSesion', payload(d, { fecha: '2026-11-10' })).ok);
     assert.ok(!c.como(CARMEN, 'api_guardarSesion', payload(d, { registros: [] })).ok);
   },
+  'Justificada: aparte, sin bajar el % ni contar como falta seguida'() {
+    const c = app('2026-11-06');
+    const f = (fecha, tipo) => ({ fecha, tipo });
+    assert.strictEqual(c.faltasSeguidas_([f('1', 'ausente'), f('2', 'justificado'), f('3', 'ausente')]), 2);
+    // Una hoja antigua, con JUS escrito como «ausente»
+    const hoja = c.SIM.libro.getSheetByName('Estados');
+    const fila = hoja.datos.find(x => x[0] === 'JUS');
+    fila[2] = 'ausente';
+    assert.strictEqual(c.bien(CARMEN, 'api_init').estados.find(e => e.codigo === 'JUS').tipo, 'justificado');
+    const d = c.bien(CARMEN, 'api_sesion', 'YOGA-SILLA', '2026-11-05');
+    const marcas = ['JUS', 'NOJ', 'ASI', 'ASI', 'ASI', 'EVE'];
+    c.bien(CARMEN, 'api_guardarSesion', payload(d, { registros: d.usuarios.map((u, i) =>
+      ({ usuario_id: u.usuario_id, estado: marcas[i] || '', observaciones: '' })) }));
+    const t = c.bien(CARMEN, 'api_informe', '2026-11-05', '2026-11-05', '').total;
+    assert.deepStrictEqual([t.presentes, t.ausentes, t.justificadas, t.neutros, t.porcentaje], [3, 1, 1, 1, 75]);
+    const h = c.bien(CARMEN, 'api_historial', 'YOGA-SILLA', '2026-11');
+    assert.ok(h.resumen.justificadas >= 1);
+    assert.strictEqual(h.resumen.justificadas, h.filas.reduce((s, x) => s + x.justificadas, 0));
+    // Ajustes: se guarda como «justificado» y no se puede volver a contar como falta
+    const jus = { codigo: 'JUS', etiqueta: 'Justificada', letra: 'J', color: '#f9a825', activo: true };
+    assert.ok(!c.como(CARMEN, 'api_guardarEstado', Object.assign({ tipo: 'ausente' }, jus), false).ok);
+    c.bien(CARMEN, 'api_guardarEstado', Object.assign({ tipo: 'justificado' }, jus), false);
+    assert.strictEqual(hoja.datos.find(x => x[0] === 'JUS')[2], 'justificado');
+  },
   'Faltas seguidas y porcentaje'() {
     const c = app('2026-11-06');
     const f = (fecha, tipo) => ({ fecha, tipo });

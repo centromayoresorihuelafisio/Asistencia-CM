@@ -113,10 +113,10 @@ Columnas: `codigo`, `etiqueta`, `tipo`, `color` (`#rrggbb`), `activo` (`SI`/`NO`
 |---|---|---|---|
 | ASI | Asistido (antes «X») | presente | verde |
 | NOJ | Falta (antes, casilla en blanco) | ausente | rojo |
-| JUS | Justificada (antes «J») | ausente | amarillo |
+| JUS | Justificada (antes «J») | justificado | amarillo |
 | EVE | Evento (antes «E») | neutro | azul |
 
-`tipo` (`presente` / `ausente` / `neutro`) define cómo cuenta cada estado en las estadísticas. El estado por defecto de un pase de lista nuevo es `ASI`. Añadir un estado nuevo en la hoja no debe requerir tocar código.
+`tipo` (`presente` / `ausente` / `justificado` / `neutro`) define cómo cuenta cada estado en las estadísticas. **`justificado`** (20-dic-2026, decisión del dueño): no entra en el % ni en las faltas seguidas y sale en su propia columna. En las hojas anteriores `JUS` está escrito como `ausente`: `tipoEstado_` lo lee como `justificado` sin tocar la hoja, y se escribe bien la próxima vez que se guarde ese estado en Ajustes. `JUS` no se puede volver a poner como `ausente`. El estado por defecto de un pase de lista nuevo es `ASI`. Añadir un estado nuevo en la hoja no debe requerir tocar código.
 
 ### Listas
 Columnas `lista` y `valor`. Inicialmente, la lista `motivo_baja` con: Cambio de grupo, Cambio de domicilio, Motivos de salud, Motivos personales, Otros. «Cambio de grupo» está reservado para la acción de cambiar de grupo. La lista `obs_rapida` (3-nov-2026) guarda los textos rápidos de observaciones del pase de lista: Avisó, Llegó tarde, Se fue antes, Enfermedad, Cita médica.
@@ -162,7 +162,7 @@ Columnas `fecha`, `tipo` (lista `tipo_dia`: Festivo, Asunto propio, Vacaciones, 
 
 Implementado en `Informes.gs` (pestaña Informe de la app y exportación en PDF u hoja de cálculo, para descargar o enviar por correo, en vez de una hoja «Informe» fija). Contenido:
 
-- **% de asistencia** = registros de tipo `presente` ÷ (registros `presente` + `ausente`), por grupo, taller y mes. Los estados `neutro` no entran en el cálculo.
+- **% de asistencia** = registros de tipo `presente` ÷ (registros `presente` + `ausente`), por grupo, taller y mes. Las faltas justificadas se cuentan aparte (20-dic-2026) y, como los estados `neutro`, no entran en el cálculo.
 - **Usuarios distintos atendidos**: IDs distintos con al menos un registro `presente`, en total y por taller.
 - **Altas y bajas por mes** y **motivos de baja**, desde Inscripciones.
 - **Participación en eventos y excursiones** por mes y grupo.

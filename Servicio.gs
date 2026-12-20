@@ -167,11 +167,19 @@ function estados_() {
     .map(estadoParaCliente_);
 }
 
+/**
+ * Cómo cuenta un estado de la hoja Estados. Usar siempre esto y no e.tipo: en las hojas anteriores al 20-dic-2026
+ * «Justificada» está escrita como «ausente», y desde entonces va aparte.
+ */
+function tipoEstado_(e) {
+  return e.codigo === ESTADO_JUSTIFICADA && e.tipo === TIPO_ESTADO.AUSENTE ? TIPO_ESTADO.JUSTIFICADO : e.tipo;
+}
+
 function estadoParaCliente_(e) {
   return {
     codigo: e.codigo,
     etiqueta: e.etiqueta || e.codigo,
-    tipo: e.tipo,
+    tipo: tipoEstado_(e),
     color: e.color,
     letra: e.letra || String(e.etiqueta || e.codigo).charAt(0).toUpperCase(),
     activo: e.activo !== NO
@@ -390,7 +398,7 @@ function datosSesion_(monitora, grupoId, fecha) {
   const avisoFaltas = config_().faltasSeguidas;
   const canceladas = sesionesCanceladas_();
   const tipos = {};
-  leerTabla_(HOJAS.ESTADOS).forEach(function (e) { tipos[e.codigo] = e.tipo; });
+  leerTabla_(HOJAS.ESTADOS).forEach(function (e) { tipos[e.codigo] = tipoEstado_(e); });
   const guardados = {};
   let version = sesion ? sesion.timestamp : '';   // último cambio de la lista: al guardar se compara (cambioDeOtra_)
   const anteriores = {};   // usuario_id → registros de este grupo anteriores a la fecha (sin los de sesiones canceladas)
@@ -438,7 +446,7 @@ function datosSesion_(monitora, grupoId, fecha) {
 
 /**
  * Faltas seguidas más recientes: registros de tipo ausente desde el último presente.
- * Los neutros (evento, excursión…) ni suman ni cortan la racha.
+ * Las justificadas y los neutros (evento, excursión…) ni suman ni cortan la racha.
  */
 function faltasSeguidas_(registros) {
   const ordenados = registros.slice().sort(function (a, b) { return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0; });
@@ -469,7 +477,7 @@ function usuariosAVigilar_(monitora) {
   });
   const canceladas = sesionesCanceladas_();
   const tipos = {};
-  leerTabla_(HOJAS.ESTADOS).forEach(function (e) { tipos[e.codigo] = e.tipo; });
+  leerTabla_(HOJAS.ESTADOS).forEach(function (e) { tipos[e.codigo] = tipoEstado_(e); });
   const registros = {};
   leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) {
     const clave = a.grupo_id + '\n' + normalizarId_(a.usuario_id);

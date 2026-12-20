@@ -148,8 +148,7 @@ function aplicarValidaciones_(libro) {
   rangoColumna_(libro, HOJAS.GRUPOS, 'taller_id').setDataValidation(enRango(HOJAS.TALLERES, 'taller_id'));
   rangoColumna_(libro, HOJAS.USUARIOS, 'activo').setDataValidation(siNo);
   rangoColumna_(libro, HOJAS.ESTADOS, 'activo').setDataValidation(siNo);
-  rangoColumna_(libro, HOJAS.ESTADOS, 'tipo').setDataValidation(
-    lista([TIPO_ESTADO.PRESENTE, TIPO_ESTADO.AUSENTE, TIPO_ESTADO.NEUTRO]));
+  aplicarValidacionTipoEstado_(libro);
   rangoColumna_(libro, HOJAS.SESIONES, 'estado').setDataValidation(
     lista([ESTADO_SESION.REALIZADA, ESTADO_SESION.CANCELADA]));
   rangoColumna_(libro, HOJAS.ASISTENCIA, 'estado').setDataValidation(enRango(HOJAS.ESTADOS, 'codigo'));
@@ -158,6 +157,12 @@ function aplicarValidaciones_(libro) {
   rangoColumna_(libro, HOJAS.DIAS_ESPECIALES, 'grupo_id').setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInRange(
       rangoColumna_(libro, HOJAS.GRUPOS, 'grupo_id'), true).setAllowInvalid(false).build());
+}
+
+/** Los valores que admite la columna «tipo» de Estados. También al guardar un estado: las hojas antiguas no admiten «justificado». */
+function aplicarValidacionTipoEstado_(libro) {
+  rangoColumna_(libro, HOJAS.ESTADOS, 'tipo').setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(TIPOS_ESTADO_VALIDOS, true).setAllowInvalid(false).build());
 }
 
 /** Validaciones de las columnas que dependen de la hoja Listas. Se repiten cada vez que cambia una lista. */
@@ -188,8 +193,8 @@ function validarDatos() {
   estados.forEach(function (e) {
     if (codigos[e.codigo]) avisos.push('Estados: el código «' + e.codigo + '» está repetido' + fila(e));
     codigos[e.codigo] = true;
-    if ([TIPO_ESTADO.PRESENTE, TIPO_ESTADO.AUSENTE, TIPO_ESTADO.NEUTRO].indexOf(e.tipo) < 0) {
-      avisos.push('Estados: el tipo de «' + e.codigo + '» debe ser presente, ausente o neutro' + fila(e));
+    if (TIPOS_ESTADO_VALIDOS.indexOf(e.tipo) < 0) {
+      avisos.push('Estados: el tipo de «' + e.codigo + '» debe ser presente, ausente, justificado o neutro' + fila(e));
     }
   });
   if (!estados.some(function (e) { return e.codigo === ESTADO_POR_DEFECTO && e.activo !== NO; })) {

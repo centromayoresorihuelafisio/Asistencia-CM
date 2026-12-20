@@ -63,7 +63,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 - **Inscrito en una fecha**: `fecha_alta ≤ fecha` y sin baja o `fecha ≤ fecha_baja` (la baja es el último día, inclusive).
 - **Horario de un grupo**: siempre con `horarioEn_(grupo, fecha)`, no con `grupo.dias`, que es solo el último.
 - **Pendiente**: día de clase del grupo, dentro del curso, anterior a hoy, en los últimos `dias_pendientes`, sin día libre, sin sesión y con alguien inscrito.
-- **% de asistencia** = presentes ÷ (presentes + ausentes). Los `neutro` y los «sin marcar» no cuentan.
+- **% de asistencia** = presentes ÷ (presentes + ausentes). «Justificada» (tipo `justificado`) va aparte: ni baja el % ni suma en las faltas seguidas. Los `neutro` y los «sin marcar» no cuentan. El tipo se lee con `tipoEstado_(e)`, no con `e.tipo`.
 - Una sesión cancelada conserva sus marcas, pero no cuentan: leer con `asistenciaQueCuenta_()`.
 - Guardar dos veces no duplica (`clave` = `fecha|grupo_id|usuario_id`). El payload lleva exactamente a los inscritos ese día. No se pisa lo que haya cambiado otra persona (`visto`, `conflicto`).
 - En el cliente, tras escribir hay que olvidar lo anticuado con `anticuar()`.

@@ -747,7 +747,7 @@ function contextoImportar_() {
   DATOS_INICIALES.estados.forEach(function (d) {
     if (letras[d.letra]) return;
     const e = estados.find(function (x) { return x.codigo === d.codigo; }) ||
-      estados.find(function (x) { return x.tipo === d.tipo && x.activo !== NO; });
+      estados.find(function (x) { return tipoEstado_(x) === d.tipo && x.activo !== NO; });
     if (e) letras[d.letra] = e.codigo;
   });
   return { letras: letras, inicioCurso: config_().inicio, hoy: hoy_() };

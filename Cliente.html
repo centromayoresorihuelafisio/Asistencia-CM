@@ -47,7 +47,8 @@
       'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const LETRAS_DIAS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
     const ORDEN_DIAS = [['L', 'Lun'], ['M', 'Mar'], ['X', 'Mié'], ['J', 'Jue'], ['V', 'Vie'], ['S', 'Sáb'], ['D', 'Dom']];
-    const TIPOS_ESTADO = [['presente', 'Cuenta como asistencia'], ['ausente', 'Cuenta como falta'], ['neutro', 'No cuenta (evento, excursión…)']];
+    const TIPOS_ESTADO = [['presente', 'Cuenta como asistencia'], ['ausente', 'Cuenta como falta'],
+      ['justificado', 'Aparte: no baja el % (justificada)'], ['neutro', 'No cuenta (evento, excursión…)']];
 
     function aFecha(texto) {
       const p = String(texto).split('-').map(Number);
@@ -190,7 +191,7 @@
     /**
      * Icono de cada estado (SVG propios, relleno con currentColor). Se elige por el tipo de la hoja Estados,
      * así un estado nuevo tiene icono sin tocar código: presente = marca, la falta (el primer «ausente») = aspa,
-     * otros «ausente» (Justificada…) = calendario tachado y «neutro» (Evento…) = estrella.
+     * «justificado» y otros «ausente» = calendario tachado y «neutro» (Evento…) = estrella.
      */
     const ICONOS_ESTADO = {
       presente: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8z"/>',
@@ -205,6 +206,7 @@
       if (e.codigo === SIN_MARCAR) clave = 'sinMarcar';
       else if (e.tipo === 'presente') clave = 'presente';
       else if (e.tipo === 'neutro') clave = 'neutro';
+      else if (e.tipo === 'justificado') clave = 'justificada';
       else if (e.tipo === 'ausente') {
         const par = estadosAlternar();
         clave = par && par.falta.codigo !== e.codigo ? 'justificada' : 'falta';
@@ -1953,7 +1955,8 @@
       const motivos = [];
       if (p.sesion && p.sesion.estado === 'cancelada') motivos.push('Estaba marcada sin clase: al guardar contará como clase hecha.');
       if (p.diaEspecial) motivos.push('Es un día libre (' + (p.diaEspecial.tipo || 'sin clase') + '). Guarda solo si hubo clase.');
-      const faltas = p.usuarios.filter(function (u) { return estadoInfo(u.estado).tipo === 'ausente'; }).length;
+      // Aquí cuentan todos los que no han venido, también los justificados: es para evitar un guardado por error.
+      const faltas = p.usuarios.filter(function (u) { return ['ausente', 'justificado'].indexOf(estadoInfo(u.estado).tipo) >= 0; }).length;
       const primero = n ? p.usuarios[0].estado : '';
       if (n >= 2 && faltas >= Math.max(2, Math.ceil(n / 2))) {
         motivos.push('Faltan ' + faltas + ' de ' + n + ' usuarios.');
@@ -3099,6 +3102,7 @@
         '<span class="etiqueta realizada">' + cuantas(r.realizadas, 'hecha', 'hechas') + '</span>' +
         (r.canceladas ? '<span class="etiqueta cancelada">' + r.canceladas + ' sin clase</span>' : '') +
         (r.pendientes ? '<span class="etiqueta pendiente">' + r.pendientes + ' sin pasar lista</span>' : '') +
+        (r.justificadas ? '<span class="etiqueta cancelada">' + cuantas(r.justificadas, 'justificada', 'justificadas') + '</span>' : '') +
         (r.especiales ? '<span class="etiqueta especial">' + cuantas(r.especiales, 'día libre', 'días libres') + '</span>' : '') +
         (sinMarcar ? '<span class="etiqueta sin-marcar">' + cuantas(sinMarcar, 'casilla sin marcar', 'casillas sin marcar') + '</span>' : '') +
         '</div></div>';
@@ -3444,7 +3448,8 @@
           (hayPct ? '<span class="comparacion" data-comp="total" data-pct="' + t.porcentaje + '"></span>' : '') +
           '</div>' +
           kpi(cifraQueSube(t.usuarios), 'usuarios distintos atendidos') + kpi(cifraQueSube(t.realizadas), 'clases hechas') +
-          kpi(cifraQueSube(t.canceladas), 'sin clase') + kpi(cifraQueSube(altas) + ' / ' + cifraQueSube(bajas), 'altas / bajas') + '</div>';
+          kpi(cifraQueSube(t.canceladas), 'sin clase') + kpi(cifraQueSube(altas) + ' / ' + cifraQueSube(bajas), 'altas / bajas') +
+          kpi(cifraQueSube(t.ausentes), 'faltas') + kpi(cifraQueSube(t.justificadas), 'justificadas (no bajan el %)') + '</div>';
 
         {   // también las monitoras, con sus grupos (6-nov-2026)
           html += '<div class="bloque exportar"><div class="exportar-texto"><h3>Exportar datos</h3>' +
@@ -3647,6 +3652,7 @@
     function abrirInfoPorcentaje() {
       abrirPanel('<div><h3>% de asistencia</h3>' +
         '<p>Asistencias ÷ (asistencias + faltas).</p>' +
+        '<p>Las faltas justificadas se cuentan aparte y no bajan el %.</p>' +
         '<p>Los estados que no cuentan (eventos, excursiones…) y los días sin clase no entran en el cálculo.</p>' +
         '<button type="button" class="boton ancho" data-accion="cerrar-panel">Entendido</button></div>');
     }
@@ -3670,17 +3676,17 @@
       if (!filas.length) return cabeza + '<p class="vacio">Sin datos en este periodo.</p>';
       return cabeza + '<div class="tabla-scroll"><table class="datos"><thead><tr>' +
         primeras.map(function (p) { return '<th class="texto">' + esc(p) + '</th>'; }).join('') +
-        '<th>Sesiones</th><th>Sin clase</th><th>Asistencias</th><th>Faltas</th><th>Otros</th><th>% asist.</th><th>Usuarios</th></tr></thead><tbody>' +
+        '<th>Sesiones</th><th>Sin clase</th><th>Asistencias</th><th>Faltas</th><th>Justificadas</th><th>Otros</th><th>% asist.</th><th>Usuarios</th></tr></thead><tbody>' +
         filas.map(function (r) {
           return '<tr>' + celdasIniciales(r).map(function (c) { return '<td class="texto">' + esc(c) + '</td>'; }).join('') +
             '<td>' + r.realizadas + '</td><td>' + r.canceladas + '</td><td>' + r.presentes + '</td><td>' + r.ausentes + '</td><td>' +
-            r.neutros + '</td><td>' + porcentaje(r.porcentaje) + '</td><td>' + r.usuarios + '</td></tr>';
+            r.justificadas + '</td><td>' + r.neutros + '</td><td>' + porcentaje(r.porcentaje) + '</td><td>' + r.usuarios + '</td></tr>';
         }).join('') + '</tbody></table></div>';
     }
 
     /**
      * «Por taller» y «Por grupo» como tarjetas: el nombre arriba y tres cifras grandes (sesiones, % y usuarios).
-     * Al tocar una, se despliega el desglose (sin clase, asistencias, faltas y otros). nombres(r): [nombre, detalle].
+     * Al tocar una, se despliega el desglose (sin clase, asistencias, faltas, justificadas y otros). nombres(r): [nombre, detalle].
      */
     /*
      * 30-nov-2026 (como las barras de categoría de Contabilidapp): el nombre y el % a la derecha, una barra fina del
@@ -3710,7 +3716,8 @@
           '<span class="ti-pie"><span>' + r.realizadas + (r.realizadas === 1 ? ' sesión' : ' sesiones') + ' · ' + r.usuarios + (r.usuarios === 1 ? ' usuario' : ' usuarios') + '</span>' +
           (hay ? '<span class="comparacion" data-comp="' + esc(clave) + '" data-pct="' + r.porcentaje + '"></span>' : '') + '</span>' +
           '</summary><dl class="ti-desglose">' +
-          linea('Sin clase', r.canceladas) + linea('Asistencias', r.presentes) + linea('Faltas', r.ausentes) + linea('Otros (no cuentan)', r.neutros) +
+          linea('Sin clase', r.canceladas) + linea('Asistencias', r.presentes) + linea('Faltas', r.ausentes) +
+          linea('Justificadas', r.justificadas) + linea('Otros (no cuentan)', r.neutros) +
           '</dl>' + (accion ? '<div class="ti-acciones">' + accion + '</div>' : '') + '</details>';
       }).join('') + '</div>';
     }
@@ -4446,10 +4453,10 @@
       html += '<p class="ayuda">Para dar de baja o cambiar de grupo, usa «Altas y bajas» del grupo.</p></div>';
 
       html += '<div class="bloque"><h3>Asistencia este curso</h3>' + (d.asistencia.length
-        ? '<div class="tabla-scroll"><table class="datos"><thead><tr><th>Grupo</th><th>Asistencias</th><th>Faltas</th><th>Otros</th><th>%</th></tr></thead><tbody>' +
+        ? '<div class="tabla-scroll"><table class="datos"><thead><tr><th>Grupo</th><th>%</th><th>Asistencias</th><th>Faltas</th><th>Justif.</th><th>Otros</th></tr></thead><tbody>' +
         d.asistencia.map(function (a) {
-          return '<tr><td>' + esc(tallerYGrupo(a.taller, a.grupo)) + '</td><td>' + a.presentes + '</td><td>' + a.ausentes + '</td><td>' +
-            a.neutros + '</td><td>' + porcentaje(a.porcentaje) + '</td></tr>';
+          return '<tr><td>' + esc(tallerYGrupo(a.taller, a.grupo)) + '</td><td>' + porcentaje(a.porcentaje) + '</td><td>' + a.presentes + '</td><td>' + a.ausentes + '</td><td>' +
+            a.justificadas + '</td><td>' + a.neutros + '</td></tr>';
         }).join('') + '</tbody></table></div>'
         : '<p class="vacio">Todavía no hay registros de asistencia.</p>') + '</div>';
       pintar(html);

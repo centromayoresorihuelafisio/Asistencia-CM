@@ -273,7 +273,7 @@ function fichaUsuario_(monitora, usuarioId) {
     }
     if (cfg.inicio && a.fecha < cfg.inicio) return;
     if (cfg.fin && a.fecha > cfg.fin) return;
-    const r = porGrupo[a.grupo_id] = porGrupo[a.grupo_id] || { grupo: a.grupo, taller: a.taller, presentes: 0, ausentes: 0, neutros: 0 };
+    const r = porGrupo[a.grupo_id] = porGrupo[a.grupo_id] || { grupo: a.grupo, taller: a.taller, presentes: 0, ausentes: 0, justificadas: 0, neutros: 0 };
     sumarTipo_(r, tipos, a.estado);
   });
   const asistencia = Object.keys(porGrupo).map(function (k) {
@@ -554,7 +554,10 @@ function guardarEstado_(monitora, datos, nuevo) {
   if (!/^[A-Z0-9]{1,6}$/.test(codigo)) throw errorApp_('El código debe tener de 1 a 6 letras o números, sin espacios.');
   if (!etiqueta) throw errorApp_('Escribe el nombre del estado.');
   if (!/^[A-Z0-9ÑÁÉÍÓÚ·-]{1,2}$/.test(letra)) throw errorApp_('La letra del historial debe tener 1 o 2 caracteres.');
-  if ([TIPO_ESTADO.PRESENTE, TIPO_ESTADO.AUSENTE, TIPO_ESTADO.NEUTRO].indexOf(tipo) < 0) throw errorApp_('Elige cómo cuenta el estado.');
+  if (TIPOS_ESTADO_VALIDOS.indexOf(tipo) < 0) throw errorApp_('Elige cómo cuenta el estado.');
+  if (codigo === ESTADO_JUSTIFICADA && tipo === TIPO_ESTADO.AUSENTE) {
+    throw errorApp_('«' + etiqueta + '» va siempre aparte de las faltas. Elige otra forma de contar.');
+  }
   if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw errorApp_('El color no es válido.');
   const activo = datos.activo === false ? NO : SI;
   if (codigo === ESTADO_POR_DEFECTO && activo === NO) {
@@ -563,6 +566,7 @@ function guardarEstado_(monitora, datos, nuevo) {
 
   return conBloqueo_(function () {
     completarCabeceras_(hoja_(HOJAS.ESTADOS), HOJAS.ESTADOS);
+    if (tipo === TIPO_ESTADO.JUSTIFICADO) aplicarValidacionTipoEstado_(libro_());
     const campos = { etiqueta: etiqueta, letra: letra, tipo: tipo, color: color, activo: activo };
     const existente = leerTabla_(HOJAS.ESTADOS).find(function (e) { return e.codigo === codigo; });
     if (nuevo) {

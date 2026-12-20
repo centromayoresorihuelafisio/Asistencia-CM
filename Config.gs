@@ -102,7 +102,10 @@ const NO = 'NO';
 
 const ROL = { ADMIN: 'admin', MONITORA: 'monitora' };
 
-const TIPO_ESTADO = { PRESENTE: 'presente', AUSENTE: 'ausente', NEUTRO: 'neutro' };
+// Cómo cuenta cada estado. «justificado» (20-dic-2026): no entra en el % ni en las faltas seguidas y se enseña aparte.
+const TIPO_ESTADO = { PRESENTE: 'presente', AUSENTE: 'ausente', JUSTIFICADO: 'justificado', NEUTRO: 'neutro' };
+const TIPOS_ESTADO_VALIDOS = [TIPO_ESTADO.PRESENTE, TIPO_ESTADO.AUSENTE, TIPO_ESTADO.JUSTIFICADO, TIPO_ESTADO.NEUTRO];
+const ESTADO_JUSTIFICADA = 'JUS';   // siempre cuenta como «justificado», aunque la hoja diga «ausente» (tipoEstado_)
 
 const ESTADO_SESION = { REALIZADA: 'realizada', CANCELADA: 'cancelada' };
 
@@ -222,7 +225,7 @@ const DATOS_INICIALES = {
   estados: [
     { codigo: 'ASI', etiqueta: 'Asistido', tipo: TIPO_ESTADO.PRESENTE, color: '#2e7d32', activo: SI, letra: 'X' },
     { codigo: 'NOJ', etiqueta: 'Falta', tipo: TIPO_ESTADO.AUSENTE, color: '#c62828', activo: SI, letra: 'F' },
-    { codigo: 'JUS', etiqueta: 'Justificada', tipo: TIPO_ESTADO.AUSENTE, color: '#f9a825', activo: SI, letra: 'J' },
+    { codigo: 'JUS', etiqueta: 'Justificada', tipo: TIPO_ESTADO.JUSTIFICADO, color: '#f9a825', activo: SI, letra: 'J' },
     { codigo: 'EVE', etiqueta: 'Evento', tipo: TIPO_ESTADO.NEUTRO, color: '#1565c0', activo: SI, letra: 'E' }
   ],
   listas: [
