@@ -1,0 +1,51 @@
+# Mapa de la app
+
+Qué ve la persona, qué archivos lo controlan y qué vigilar al tocarlo. Máximo, 2 páginas. El detalle está en `docs/`.
+
+**Cómo está hecha.** Lo que se ve son los archivos `Cliente….html` (qué hace) y `Estilos.html` (colores y tamaños). Lo que decide y guarda son los `.gs`, que viven en Google. Los datos están en la hoja de cálculo.
+
+**Pedir un cambio a un chat.** Pégale este mapa, `CLAUDE.md` y los archivos de la fila que toque. Pídele «el texto exacto que busco y el que pongo en su lugar», no el archivo entero: los largos los corta.
+
+## Pantallas
+
+| Lo que ve la persona | Archivos | Cuidado con |
+|---|---|---|
+| **Entrar** con Google | `pwa/api.js`, `Auth.gs` | Un fallo aquí deja a todas fuera. Solo entran los correos activos de Ajustes › Monitoras |
+| **Inicio**: listas del día, pendientes, «A vigilar», resumen de la semana, mis grupos, lupa | `ClienteInicio.html`, `Servicio.gs` | «Pendiente» tiene una regla exacta (`CLAUDE.md`) |
+| **Pasar lista**: tocar = Asistido o Falta, «⋮», nota, Guardar | `ClientePase.html`, `Servicio.gs` | Es lo más usado: 2 o 3 toques y Guardar. Guardar dos veces no puede duplicar |
+| **Envío de listas**: «Guardando…», «Por enviar», «No hubo clase» | `ClientePorGuardar.html`, `Servicio.gs` | Si se rompe, se pierden listas. Probar también sin conexión |
+| **Altas y bajas** de un grupo | `ClienteGrupo.html`, `Servicio.gs` | No se borra a nadie: se pone fecha de baja, y ese día aún cuenta |
+| **Historial**: cuadrícula del mes, se corrige tocando | `ClienteHistorial.html`, `Informes.gs` (ver), `Servicio.gs` (guardar) | Se guarda solo a los 1,5 s |
+| **Informe**: porcentajes, gráficos, PDF y Excel, correo | `ClienteInforme.html`, `Informes.gs` | El % es presentes ÷ (presentes + ausentes); «Justificada» va aparte |
+| **Gestión**: menú, grupos y horarios, «Gestos» | `ClienteGestion.html`, `Admin.gs` | Un horario nuevo vale desde una fecha; lo anterior no cambia |
+| **Gestión › Usuarios**: buscar, ficha, varios a la vez | `ClienteUsuarios.html`, `Admin.gs` | El ID es el del centro. Una monitora solo abre los de sus grupos |
+| **Gestión › Días libres** y **Tu cuenta** | `ClienteConfiguracion.html`, `Admin.gs`, `Auth.gs` | Un día libre quita ese pendiente |
+| **Gestión › Importar** desde Excel | `ClienteImportar.html`, `Importar.gs` | Lo más delicado: probar antes con pocos datos |
+| **Ajustes** (solo admin): curso, periodos no lectivos, estados, listas, monitoras, «Ver como» | `ClienteConfiguracion.html`, `Admin.gs`, `Auth.gs` | Cambiar cómo cuenta un estado cambia todos los porcentajes |
+| **Ajustes › Copias de seguridad** | `ClienteGestion.html`, `Copias.gs` | Se hace sola cada semana al guardar una lista |
+| **Menú «Asistencia» de la hoja**: configuración inicial, importar, validar | `Main.gs`, `Setup.gs`, `Importar.gs` | Las columnas nuevas, siempre al final |
+
+## Lo que se usa en todas
+
+| Qué es | Archivos | Cuidado con |
+|---|---|---|
+| Colores, letra, tamaños | `Estilos.html` | Cambiar las variables del principio (`:root`), no colores sueltos |
+| Barra de abajo, paneles, avisos, botón atrás, memoria | `Cliente.html` | Afecta a todas las pantallas |
+| Qué hace cada botón | `ClienteEventos.html` | Un botón nuevo necesita su línea `case` aquí |
+| Deslizar, mantener pulsado, tirar para actualizar | `ClienteGestos.html` | Apuntarlo también en `GESTOS` (`ClienteGestion.html`) |
+| Lista de peticiones al servidor | `Api.gs` | Una nueva va también en `accionesPWA_`, o no funciona en el móvil |
+| Leer y escribir en la hoja | `Repo.gs` | Afecta a todo. Mejor no tocarlo |
+| Nombres de hojas y columnas, administradoras fijas | `Config.gs` | Tienen que coincidir con la hoja |
+| Nombre, icono e instalación en el móvil | `pwa/`, `Main.gs` | El icono está en los dos sitios y tiene que ser igual |
+| Permisos de Google | `appsscript.json` | Un permiso nuevo hay que aceptarlo a mano en el editor de Apps Script o la app se para |
+| Pruebas y publicación | `comprobar/reglas.js`, `.github/workflows/pwa.yml` | Si una prueba falla, no se publica |
+
+Un archivo `Cliente….html` nuevo necesita su línea `// @incluir` en `Cliente.html`. Un `.gs` nuevo hay que añadirlo a las listas de `pwa/build.js`, `sim/build.js` y `comprobar/reglas.js`.
+
+## Publicar y volver atrás
+
+- **Publicar**: guardar en `main` (*Commit changes* en GitHub, o *Commit* y *Push* en GitHub Desktop). En la pestaña **Actions**, verde = publicado y rojo = sigue la versión de antes. Después, cerrar y abrir la app.
+- **Si el cambio toca varios archivos**, guardarlos juntos con GitHub Desktop: de uno en uno se publicaría a medias.
+- **Volver atrás**: GitHub Desktop › *History* › botón derecho sobre el cambio › *Revert changes in commit* › *Push origin*. Se publica solo. Si hay varios, del más nuevo al más antiguo.
+- **Los datos no vuelven atrás**: están en la hoja (*Archivo › Historial de versiones*, o Ajustes › Copias de seguridad).
+- **Nunca** guardar en GitHub contraseñas, claves ni datos de usuarios: el repositorio es público.

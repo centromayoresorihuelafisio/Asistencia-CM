@@ -51,6 +51,15 @@ const pruebas = {
     assert.ok(montado === require('../pwa/cliente.js')());
     assert.ok(!montado.includes('@incluir'));
   },
+  // Un paréntesis o una llave de menos en el cliente deja la app en blanco: se mira trozo a trozo, para decir en qué archivo
+  'El código del cliente no tiene errores de escritura'() {
+    const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
+    fs.readdirSync(RAIZ).filter(f => /^Cliente\w+\.html$/.test(f))
+      .forEach(f => new vm.Script('(function () {' + leer(f) + '\n});', { filename: f }));
+    new vm.Script(leer('Cliente.html').replace(/^<script>/, '').replace(/<\/script>\s*$/, ''), { filename: 'Cliente.html' });
+    new vm.Script(require('../pwa/cliente.js')().replace(/^<script>/, '').replace(/<\/script>\s*$/, ''), { filename: 'Cliente.html con sus trozos' });
+    ['pwa/api.js', 'pwa/sw.js'].forEach(f => new vm.Script(leer(f), { filename: f }));
+  },
   'Horario desde una fecha: lo de antes no cambia'() {
     const c = app('2026-11-06');
     const pend = () => c.bien(CARMEN, 'api_inicio', '2026-11-06').pendientes.filter(p => p.grupo_id === 'PILATES-MANANA').map(p => p.fecha);

@@ -42,7 +42,7 @@ pwa/                  ← app instalable (PWA, sección 17; no se sube a Apps Sc
   manifest.json, sw.js ← manifiesto y service worker (solo los archivos de la app)
   privacidad.html     ←   política de privacidad (6-dic-2026), la que pide la pantalla de Google Auth Platform
   iconos/             ←   icono de la app (5-dic-2026, skill de iconos): icono.svg, PNG transparentes de 512 y 192, y maskable y apple-touch-icon con el fondo de la app
-.github/workflows/pwa.yml ← publica pwa/dist/ en GitHub Pages al cambiar el cliente en main
+.github/workflows/pwa.yml ← al cambiar el código en main: pruebas, servidor en Apps Script y pwa/dist/ en GitHub Pages
 appsscript.json       ← zona horaria Europe/Madrid, webapp (ver sección 11) y servicio avanzado de Drive v3 (para borrar la hoja de paso del informe)
 Config.gs             ← constantes: nombres de hojas, columnas, valores
 Main.gs               ← doGet (con el icono de la app, `setFaviconUrl`), doPost (la PWA), include(), onOpen (menú de la hoja)
@@ -168,6 +168,7 @@ Se considera completa cuando:
 - **20-dic-2026 — `Cliente.html` en trozos, paso 8 y último: gestos y eventos** (`Cliente.html`; nuevos `ClienteGestos.html` y `ClienteEventos.html`): el cliente montado sigue siendo idéntico byte a byte al de antes de empezar; `Cliente.html` queda en unas 1.280 líneas (antes, 6.046), solo con lo común y el arranque. Probado con toques reales en Chrome a 375 px (pestañas, días, tirar, arrastrar el panel, atrás, pulsación larga y deslizar una fila), como admin y como monitora, en la web app y en la PWA. Probado por el dueño en el móvil y en `/exec`.
   - Visto, y arreglado después: si la app se recarga con un panel o una pantalla abierta por encima de Inicio (por ejemplo, con «Ver como»), la primera pulsación de atrás puede no hacer nada, porque el navegador conserva el estado `{ n }` de antes y la app empieza a contar de cero.
 - **20-dic-2026 — El primer atrás tras recargar la app** (`Cliente.html`, `pwa/api.js`): al recargarse con algo abierto (por ejemplo, con «Ver como»), la primera pulsación de atrás no hacía nada. Ahora la app sigue contando desde la entrada que conserva el navegador (`PWA.historia.estado`). Solo en la PWA: `google.script.history` no da ese dato. Reproducido y probado con toques en Chrome a 375 px. Falta en el móvil.
+- **22-dic-2026 — Mantener la app sin Claude Code** (`MAPA.md` nuevo, `.github/workflows/pwa.yml`, `comprobar/reglas.js`, `CLAUDE.md`): mapa de pantallas y archivos para el dueño, y publicación completa al guardar en `main` (antes, solo la PWA): pruebas, `clasp push` y `clasp deploy` con el secreto `CLASPRC_JSON`, y Pages. Prueba nueva: errores de escritura en el cliente, archivo por archivo. Probado que una llave de menos la hace fallar. **Falta**: que el dueño ponga el secreto y comprobar la parte de Apps Script.
 - Pendiente: renovar grupos de un trimestre o curso a otro (Fase 3). Que Inicio avise de las sesiones hechas con usuarios sin marcar (ahora solo se ven en el Historial y en el pase). Fase 3 «Aviso de usuarios con faltas seguidas»: hecho en el pase de lista (3-nov-2026).
 
 ## 15. Convenciones de trabajo

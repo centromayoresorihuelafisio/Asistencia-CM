@@ -8,6 +8,7 @@ Este archivo es el resumen. Lo demás está en `docs/`, con los números de secc
 
 | Archivo | Secciones | Para qué |
 |---|---|---|
+| `MAPA.md` | | Cada pantalla como la ve el usuario, sus archivos y qué vigilar. Para el dueño y para un chat sin Claude Code |
 | `docs/DATOS-Y-REGLAS.md` | 3, 5, 6, 14 | Hojas, columnas, reglas de negocio y estadísticas |
 | `docs/PANTALLAS.md` | 4, 7 | Memoria del cliente, carga, avisos y cada pantalla |
 | `docs/API.md` | 8 | Funciones `api_*` y el contrato de guardado |
@@ -97,11 +98,12 @@ Navegador (/exec) ─── google.script.run ───────────�
 
 ### Publicar (al terminar y probar cada cambio)
 
-1. `clasp push`, commit y push a `main` (esto publica la PWA).
-2. `clasp deploy -i <id> -d "…"`, con el id de `clasp deployments` que empieza por `AKfycbwL_`: la URL no cambia.
-3. Si el código necesita un **permiso nuevo de Google**, avisar antes de actualizar la implementación: el dueño tiene que aceptarlo en el editor o la app deja de funcionar.
+1. Commit y push a `main`: `.github/workflows/pwa.yml` pasa las pruebas, sube el servidor a Apps Script, actualiza la implementación (la URL no cambia) y publica la PWA. Comprobar que acaba en verde (`gh run list`).
+2. Si avisa de que falta el secreto `CLASPRC_JSON`, el servidor no se ha publicado: `clasp push` y `clasp deploy -i <id> -d "…"`, con el id de `clasp deployments` que empieza por `AKfycbwL_`.
+3. Si el código necesita un **permiso nuevo de Google**, avisar antes del push: el dueño tiene que aceptarlo en el editor o la app deja de funcionar.
 
 ### Documentar
 
+- **Con cada cambio, actualizar `MAPA.md` en el mismo commit**: lo que ve el usuario, los archivos que lo controlan y qué vigilar. Si nada de eso cambia, revisarlo y dejarlo igual. Máximo 2 páginas, sin tecnicismos ni historial.
 - Aquí, solo lo que haga falta en casi cualquier conversación: cambiar líneas, no añadir historial.
 - Lo que se hizo y lo que falta probar, en `docs/HISTORIAL.md` (al final de la sección 16). El detalle, en su archivo de `docs/`.

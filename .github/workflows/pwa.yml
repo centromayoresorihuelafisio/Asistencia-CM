@@ -1,13 +1,18 @@
-# Publica la app instalable (PWA) en GitHub Pages cada vez que cambia su código en main (6-nov-2026).
-# Monta pwa/dist/ con node pwa/build.js (sin dependencias) y lo sube a Pages.
-# Hace falta, una vez: Settings › Pages › Build and deployment › Source: «GitHub Actions», y la variable URL_SERVIDOR
-# (Settings › Secrets and variables › Actions › Variables) con la dirección /exec de la implementación.
-name: Publicar PWA
+# Publica la app entera cada vez que se guarda un cambio de código en main (PWA, 6-nov-2026; también el servidor, 22-dic-2026):
+#   1. Pasa las pruebas y monta la PWA. Si algo falla, no se publica nada y sigue la versión de antes.
+#   2. Sube el código a Apps Script y actualiza la implementación de siempre (la dirección /exec no cambia).
+#   3. Publica pwa/dist/ en GitHub Pages.
+# Hace falta, una vez (Settings › Secrets and variables › Actions):
+#   - Settings › Pages › Build and deployment › Source: «GitHub Actions».
+#   - Variable URL_SERVIDOR: la dirección /exec de la implementación. De ella sale también qué implementación actualizar.
+#   - Secreto CLASPRC_JSON: el contenido de .clasprc.json, que crea «clasp login». Da acceso a la cuenta de Google del
+#     dueño: nunca en un archivo del repositorio. Sin él, el paso 2 se salta con un aviso y solo se publica la PWA.
+name: Publicar la app
 
 on:
   push:
     branches: [main]
-    paths: ['Index.html', 'Estilos.html', 'Cliente*.html', 'Main.gs', 'Config.gs', 'pwa/**', '.github/workflows/pwa.yml']
+    paths: ['*.gs', '*.html', 'appsscript.json', '.clasp.json', '.claspignore', 'pwa/**', '.github/workflows/pwa.yml']
   workflow_dispatch:
 
 permissions:
@@ -15,9 +20,10 @@ permissions:
   pages: write
   id-token: write
 
+# De una en una y sin cortar la que está en marcha: a medias, el servidor y la PWA quedarían en versiones distintas
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   publicar:
@@ -25,16 +31,37 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.despliegue.outputs.page_url }}
+    env:
+      # Dirección /exec de la implementación. Sin ella, la app la pide en la pantalla de entrada.
+      URL_SERVIDOR: ${{ vars.URL_SERVIDOR }}
+      HAY_CLAVE: ${{ secrets.CLASPRC_JSON != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: node pwa/build.js
+          node-version: 22
+
+      - name: Pruebas (si fallan, no se publica nada)
+        run: node comprobar/reglas.js
+      - name: Montar la PWA
+        run: node pwa/build.js
+
+      - name: Aviso de que falta la clave de Google
+        if: env.HAY_CLAVE != 'true'
+        run: echo "::warning::Falta el secreto CLASPRC_JSON. Se publica la PWA, pero los cambios de los .gs NO llegan a la app."
+      - name: Publicar el servidor (Apps Script)
+        if: env.HAY_CLAVE == 'true'
         env:
-          # Dirección /exec de la implementación (Settings › Secrets and variables › Actions › Variables).
-          # Sin ella, la app pide la dirección en la pantalla de entrada.
-          URL_SERVIDOR: ${{ vars.URL_SERVIDOR }}
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          id=$(printf '%s' "$URL_SERVIDOR" | sed -nE 's#^https://script\.google\.com/.*macros/s/([A-Za-z0-9_-]+)/exec$#\1#p')
+          if [ -z "$id" ]; then echo "::error::La variable URL_SERVIDOR falta o no acaba en /exec."; exit 1; fi
+          npm install --global --silent @google/clasp@3.4.1
+          (umask 077; printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json)
+          clasp push --force
+          clasp deploy -i "$id" -d "$(git log -1 --format=%s | head -c 100)"
+          rm -f ~/.clasprc.json
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
