@@ -22,6 +22,7 @@ Qué ve la persona, qué archivos lo controlan y qué vigilar al tocarlo. Máxim
 | **Gestión › Días libres** y **Tu cuenta** | `ClienteConfiguracion.html`, `Admin.gs`, `Auth.gs` | Un día libre quita ese pendiente |
 | **Gestión › Importar** desde Excel | `ClienteImportar.html`, `Importar.gs` | Lo más delicado: probar antes con pocos datos |
 | **Ajustes** (solo admin): curso, periodos no lectivos, estados, listas, monitoras, «Ver como» | `ClienteConfiguracion.html`, `Admin.gs`, `Auth.gs` | Cambiar cómo cuenta un estado cambia todos los porcentajes |
+| **Ajustes › Curso › Fin de curso**: cerrar el curso y preparar el siguiente, grupo por grupo | `ClienteCurso.html`, `Curso.gs` | Solo al terminar el curso. No se deshace desde la app: hace una copia antes |
 | **Ajustes › Registro de cambios**: quién corrigió qué y qué ponía antes | `ClienteCambios.html`, `Cambios.gs` | Nunca guarda teléfonos ni observaciones |
 | **Ajustes › Copias de seguridad** | `ClienteGestion.html`, `Copias.gs` | Se hace sola cada semana al guardar una lista |
 | **Menú «Asistencia» de la hoja**: configuración inicial, importar, validar | `Main.gs`, `Setup.gs`, `Importar.gs` | Las columnas nuevas, siempre al final |

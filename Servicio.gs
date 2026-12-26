@@ -155,6 +155,7 @@ function config_() {
     curso: o[CLAVES_CONFIG.CURSO] || '',
     inicio: inicio,
     fin: esFechaValida_(o[CLAVES_CONFIG.FIN]) ? o[CLAVES_CONFIG.FIN] : '',
+    cerradoHasta: esFechaValida_(o[CLAVES_CONFIG.CERRADO]) ? o[CLAVES_CONFIG.CERRADO] : '',   // Curso.gs
     trimestre2: esFechaValida_(o[CLAVES_CONFIG.TRIMESTRE2]) ? o[CLAVES_CONFIG.TRIMESTRE2] : trimestrePorDefecto_(inicio, 'TRIMESTRE2'),
     trimestre3: esFechaValida_(o[CLAVES_CONFIG.TRIMESTRE3]) ? o[CLAVES_CONFIG.TRIMESTRE3] : trimestrePorDefecto_(inicio, 'TRIMESTRE3'),
     diasPendientes: parseInt(o[CLAVES_CONFIG.DIAS_PENDIENTES], 10) || DIAS_PENDIENTES_POR_DEFECTO,
@@ -328,11 +329,12 @@ function datosIniciales_(monitora) {
     curso: cfg.curso,
     inicioCurso: cfg.inicio,
     finCurso: cfg.fin,
+    cerradoHasta: cfg.cerradoHasta,
     trimestre2: cfg.trimestre2,
     trimestre3: cfg.trimestre3,
     estados: estados_(),
     estadoPorDefecto: ESTADO_POR_DEFECTO,
-    motivosBaja: valoresLista_(LISTA_MOTIVO_BAJA).filter(function (m) { return m !== MOTIVO_CAMBIO_GRUPO; }),
+    motivosBaja: valoresLista_(LISTA_MOTIVO_BAJA).filter(function (m) { return MOTIVOS_RESERVADOS.indexOf(m) < 0; }),
     obsRapidas: valoresLista_(LISTA_OBS_RAPIDA),
     grupos: gruposAccesibles_(monitora).map(function (g) { return grupoParaCliente_(g, talleres); })
       .sort(function (a, b) { return (a.taller + a.nombre).localeCompare(b.taller + b.nombre, 'es'); })
@@ -396,7 +398,10 @@ function datosSesion_(monitora, grupoId, fecha) {
 
   const usuarios = usuariosPorId_();
   const sesion = sesionesPorClave_()[fecha + '|' + grupoId] || null;
-  const avisoFaltas = config_().faltasSeguidas;
+  const cfg = config_();
+  const avisoFaltas = cfg.faltasSeguidas;
+  // Las faltas seguidas empiezan de cero con cada curso.
+  const desdeCurso = cfg.inicio && fecha >= cfg.inicio ? cfg.inicio : '';
   const canceladas = sesionesCanceladas_();
   const tipos = {};
   leerTabla_(HOJAS.ESTADOS).forEach(function (e) { tipos[e.codigo] = tipoEstado_(e); });
@@ -410,7 +415,7 @@ function datosSesion_(monitora, grupoId, fecha) {
       // Si la sesión está cancelada, se muestran las marcas que se conservan, por si se vuelve a guardar.
       if (sesion) guardados[id] = a;
       if (sesion && a.timestamp > version) version = a.timestamp;
-    } else if (a.fecha < fecha && !canceladas[a.fecha + '|' + grupoId]) {
+    } else if (a.fecha < fecha && a.fecha >= desdeCurso && !canceladas[a.fecha + '|' + grupoId]) {
       (anteriores[id] = anteriores[id] || []).push({ fecha: a.fecha, tipo: tipos[a.estado] });
     }
   });
@@ -466,7 +471,8 @@ function faltasSeguidas_(registros) {
  */
 function usuariosAVigilar_(monitora) {
   const hoy = hoy_();
-  const aviso = config_().faltasSeguidas;
+  const cfg = config_();
+  const aviso = cfg.faltasSeguidas;
   const talleres = talleresPorId_();
   const grupos = {};
   gruposAccesibles_(monitora).forEach(function (g) { grupos[g.grupo_id] = g; });
@@ -482,7 +488,7 @@ function usuariosAVigilar_(monitora) {
   const registros = {};
   leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) {
     const clave = a.grupo_id + '\n' + normalizarId_(a.usuario_id);
-    if (!inscritos[clave] || !a.fecha || a.fecha > hoy || canceladas[a.fecha + '|' + a.grupo_id]) return;
+    if (!inscritos[clave] || !a.fecha || a.fecha > hoy || (cfg.inicio && hoy >= cfg.inicio && a.fecha < cfg.inicio) || canceladas[a.fecha + '|' + a.grupo_id]) return;
     (registros[clave] = registros[clave] || []).push({ fecha: a.fecha, tipo: tipos[a.estado] });
   });
   const usuarios = usuariosPorId_();
@@ -537,6 +543,7 @@ function guardarSesion_(monitora, payload) {
   const fecha = String(payload.fecha || '');
   comprobarFecha_(fecha, 'de la clase');
   if (fecha > hoy_()) throw errorApp_('No se puede guardar la lista de un día que todavía no ha llegado.');
+  comprobarCursoAbierto_(monitora, fecha);
   if (!Array.isArray(payload.registros)) throw errorApp_('La lista recibida no es válida.');
 
   return conBloqueo_(function () {
@@ -670,6 +677,7 @@ function guardarCeldas_(monitora, grupoId, cambios) {
     const estado = String(c && c.estado || '');
     comprobarFecha_(fecha, 'de la clase');
     if (fecha > hoy) throw errorApp_('No se puede pasar lista de un día que todavía no ha llegado.');
+    comprobarCursoAbierto_(monitora, fecha);
     if (!id) throw errorApp_('Hay un cambio sin usuario.');
     if (estado !== ESTADO_SIN_MARCAR && !codigos[estado]) throw errorApp_('El estado «' + estado + '» no existe en la hoja Estados.');
     porClave[fecha + '|' + id] = { fecha: fecha, usuario_id: id, estado: estado,   // si se repite, manda el último
@@ -783,6 +791,7 @@ function guardarFilaSesion_(grupoId, fecha, estado, nota, email, ahora) {
 function cancelarSesion_(monitora, grupoId, fecha, nota, opciones) {
   comprobarFecha_(fecha, 'de la clase');
   if (fecha > hoy_()) throw errorApp_('Ese día todavía no ha llegado. Si no va a haber clase, apúntalo en Gestión › Días libres.');
+  comprobarCursoAbierto_(monitora, fecha);
   return conBloqueo_(function () {
     const grupo = grupoPorId_(grupoId);
     comprobarAccesoGrupo_(monitora, grupo);
@@ -865,6 +874,7 @@ function altaUsuario_(monitora, grupoId, datos) {
   const fechaAlta = String(datos.fecha_alta || hoy_());
   if (!id) throw errorApp_('Falta el ID del usuario.');
   comprobarFecha_(fechaAlta, 'de alta');
+  comprobarCursoAbierto_(monitora, fechaAlta);
 
   return conBloqueo_(function () {
     const grupo = grupoPorId_(grupoId);
@@ -932,7 +942,8 @@ function marcasPosteriores_(insc, ultimoDia, asistencia) {
 /** opciones.avisar: si hay marcas después de la baja, no la da y devuelve { posteriores } para preguntar. */
 function baja_(monitora, inscripcionId, fechaBaja, motivo, opciones) {
   comprobarFecha_(fechaBaja, 'de baja');
-  if (valoresLista_(LISTA_MOTIVO_BAJA).indexOf(motivo) < 0 || motivo === MOTIVO_CAMBIO_GRUPO) {
+  comprobarCursoAbierto_(monitora, fechaBaja);
+  if (valoresLista_(LISTA_MOTIVO_BAJA).indexOf(motivo) < 0 || MOTIVOS_RESERVADOS.indexOf(motivo) >= 0) {
     throw errorApp_('Elige un motivo de baja de la lista.');
   }
   return conBloqueo_(function () {
@@ -963,6 +974,7 @@ function deshacerBaja_(monitora, inscripcionId) {
     if (!insc) throw errorApp_('No se encuentra esa inscripción. Vuelve a abrir el grupo.');
     comprobarAccesoGrupo_(monitora, grupoPorId_(insc.grupo_id));
     if (!insc.fecha_baja) throw errorApp_('Este usuario ya no tiene la baja en este grupo.');
+    comprobarCursoAbierto_(monitora, insc.fecha_baja);
     if (insc.motivo_baja === MOTIVO_CAMBIO_GRUPO) throw errorApp_('Un cambio de grupo no se puede deshacer desde aquí.');
     // Si después de la baja se ha vuelto a inscribir en el mismo grupo, quitar la baja solaparía las dos (regla 7).
     if (haySolape_(normalizarId_(insc.usuario_id), insc.grupo_id, insc.fecha_alta, insc.inscripcion_id)) {
@@ -988,6 +1000,7 @@ function deshacerAlta_(monitora, inscripcionId) {
     if (!insc) throw errorApp_('No se encuentra esa inscripción. Vuelve a abrir el grupo.');
     comprobarAccesoGrupo_(monitora, grupoPorId_(insc.grupo_id));
     if (insc.fecha_baja) throw errorApp_('No se puede deshacer: la inscripción ya tiene una baja.');
+    comprobarCursoAbierto_(monitora, insc.fecha_alta);
     const id = normalizarId_(insc.usuario_id);
     const conAsistencia = leerTabla_(HOJAS.ASISTENCIA).some(function (a) {
       return a.grupo_id === insc.grupo_id && normalizarId_(a.usuario_id) === id && a.fecha >= insc.fecha_alta;
@@ -1006,6 +1019,7 @@ function deshacerAlta_(monitora, inscripcionId) {
  */
 function deshacerCancelar_(monitora, grupoId, fecha, nota) {
   comprobarFecha_(fecha, 'de la clase');
+  comprobarCursoAbierto_(monitora, fecha);
   return conBloqueo_(function () {
     const grupo = grupoPorId_(grupoId);
     comprobarAccesoGrupo_(monitora, grupo);
@@ -1025,6 +1039,7 @@ function deshacerCancelar_(monitora, grupoId, fecha, nota) {
 /** Regla 8: cambio de grupo. opciones.avisar, como en baja_. */
 function cambiarGrupo_(monitora, inscripcionId, grupoDestino, fecha, opciones) {
   comprobarFecha_(fecha, 'del cambio');
+  comprobarCursoAbierto_(monitora, sumarDias_(fecha, -1));
   return conBloqueo_(function () {
     const insc = inscripcionPorId_(inscripcionId);
     if (!insc) throw errorApp_('No se encuentra esa inscripción. Vuelve a abrir el grupo.');

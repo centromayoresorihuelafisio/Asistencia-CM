@@ -130,6 +130,10 @@ const LISTA_OBS_RAPIDA = 'obs_rapida';
 
 // Motivo reservado para la acción «Cambiar de grupo».
 const MOTIVO_CAMBIO_GRUPO = 'Cambio de grupo';
+/** Baja que pone «Preparar el curso siguiente» (Curso.gs). No es una baja de verdad: el informe no la cuenta. */
+const MOTIVO_FIN_CURSO = 'Fin de curso';
+/** Motivos que solo pone la app: no se eligen al dar una baja. */
+const MOTIVOS_RESERVADOS = [MOTIVO_CAMBIO_GRUPO, MOTIVO_FIN_CURSO];
 
 // Gestión › Usuarios: cuántos usuarios se pueden cambiar a la vez con la selección múltiple (9-nov-2026)
 const MAX_USUARIOS_BLOQUE = 500;
@@ -158,7 +162,9 @@ const CLAVES_CONFIG = {
   FALTAS_SEGUIDAS: 'faltas_seguidas',
   // Primer día del 2.º y del 3.º trimestre (6-nov-2026): el periodo «Este trimestre» del Informe.
   TRIMESTRE2: 'inicio_trimestre2',
-  TRIMESTRE3: 'inicio_trimestre3'
+  TRIMESTRE3: 'inicio_trimestre3',
+  // Último día del curso cerrado (26-dic-2026, Curso.gs): hasta ese día solo cambia datos el admin. Vacío = ninguno.
+  CERRADO: 'cerrado_hasta'
 };
 
 // Si la hoja Config no dice otra cosa, el 2.º trimestre empieza el 1 de enero y el 3.º el 1 de abril

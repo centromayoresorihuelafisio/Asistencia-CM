@@ -914,7 +914,9 @@ function importarExcel_(monitora, libro, decisiones) {
       // Solo usuarios, o una lista sin días: se inscriben desde la fecha elegida.
       t.fechaAlta = String(d.fecha_alta || '');
       comprobarFecha_(t.fechaAlta, 'de alta');
+      comprobarCursoAbierto_(monitora, t.fechaAlta);
     }
+    if (conAsistencia) b.fechas.forEach(function (x) { comprobarCursoAbierto_(monitora, x.fecha); });
     return t;
   });
   if (!conUsuarios && !trabajos.some(function (t) { return t.b.conFechas; })) {

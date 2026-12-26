@@ -1,0 +1,170 @@
+    // --- Curso cerrado y curso siguiente (26-dic-2026, Curso.gs). Solo admin ---
+
+    /** ¿Ese día es de un curso cerrado? Entonces solo lo cambia el admin. */
+    function cursoCerrado(fecha) { return !!(app.init.cerradoHasta && fecha <= app.init.cerradoHasta); }
+    function soloVer(fecha) { return cursoCerrado(fecha) && !esAdmin(); }
+    const AVISO_CERRADO = 'Ese curso está cerrado. Si hay que corregir algo, pídeselo a la persona administradora.';
+
+    /** Bloque del final de Ajustes › Curso. */
+    function htmlCierreCurso(c) {
+      const terminado = c.fin && app.init.hoy > c.fin;
+      let html = '<div class="bloque"><h3>Fin de curso</h3>';
+      if (c.cerradoHasta) {
+        html += '<p class="ayuda">Cerrado hasta el ' + esc(fechaNumerica(c.cerradoHasta)) + ': lo anterior solo lo cambia administración.</p>' +
+          '<button type="button" class="boton ancho" data-accion="g-abrir-curso">Volver a abrirlo</button>';
+      }
+      if (!terminado) {
+        html += '<p class="ayuda">Cuando termine el curso' + (c.fin ? ' (' + esc(fechaNumerica(c.fin)) + ')' : '') + ', aquí podrás cerrarlo y preparar el siguiente.</p>';
+      } else {
+        if (c.cerradoHasta !== c.fin) {
+          html += '<p class="ayuda">Al cerrarlo, las monitoras ya no pueden cambiar sus listas, y las cifras de la memoria no se mueven.</p>' +
+            '<button type="button" class="boton ancho separado" data-accion="g-cerrar-curso">Cerrar el curso ' + esc(c.curso) + '</button>';
+        }
+        html += '<button type="button" class="boton primario ancho separado" data-accion="g-renovar">Preparar el curso siguiente</button>';
+      }
+      return html + '</div>';
+    }
+
+    function pedirCerrarCurso(cerrar) {
+      const c = app.conf.config;
+      confirmar(cerrar ? '¿Cerrar el curso ' + c.curso + '?' : '¿Volver a abrirlo?',
+        cerrar ? 'Las monitoras podrán ver sus listas hasta el ' + esc(fechaNumerica(c.fin)) + ', pero no cambiarlas. Puedes volver a abrirlo cuando quieras.'
+          : 'Las monitoras podrán cambiar otra vez las listas anteriores al ' + esc(fechaNumerica(c.cerradoHasta)) + '.',
+        cerrar ? 'Cerrar el curso' : 'Abrir', false, function () {
+          llamar('api_cerrarCurso', cerrar).then(function () {
+            cerrarPanel();
+            aviso(cerrar ? 'Curso cerrado.' : 'Curso abierto.');
+            return recargarDatos('curso');
+          }).then(siSigue(irCurso)).catch(avisoError);
+        }, 'Guardando…');
+    }
+
+    // --- Preparar el curso siguiente ---
+    // app.renovar: { d: datos del servidor, e: lo elegido }. Lo elegido se guarda en el móvil (sin nombres), para poder
+    // dejarlo a medias: { de, curso, inicio, fin, grupos: { id: { sigue, dias, hora, monitoras, no: [ids que no siguen] } } }.
+
+    const CLAVE_RENOVAR = 'asistencia|renovar';
+
+    function guardarRenovar() {
+      try { window.localStorage.setItem(CLAVE_RENOVAR, JSON.stringify(app.renovar.e)); } catch (e) { /* sin localStorage: se ignora */ }
+    }
+
+    function irRenovar() {
+      olvidar('api_datosRenovar');   // siempre con los inscritos de ahora
+      pantallaSecundaria('g-renovar', 'Curso siguiente', '', irCurso);
+      pintar(esqueleto('gestion'), true);
+      const n = app.nav;
+      Promise.all([pedir('api_datosRenovar'), pedir('api_gestion')]).then(function (r) {
+        if (n !== app.nav) return;
+        app.gest = r[1];
+        prepararRenovar(r[0]);
+        pintarRenovar();
+      }).catch(function (e) { if (n === app.nav) errorEnVista(e, irRenovar); });
+    }
+
+    function prepararRenovar(d) {
+      const g = leerBorrador(CLAVE_RENOVAR);
+      const e = g && g.de === d.fin ? g : Object.assign({ de: d.fin, grupos: {} }, d.propuesta);
+      d.grupos.forEach(function (x) {
+        if (!e.grupos[x.grupo_id]) e.grupos[x.grupo_id] = { sigue: true, dias: x.dias.split(',').filter(Boolean), hora: x.hora, monitoras: x.monitoras, no: [] };
+      });
+      app.renovar = { d: d, e: e };
+    }
+
+    function volverRenovar() {
+      pantallaSecundaria('g-renovar', 'Curso siguiente', '', irCurso);
+      pintarRenovar();
+    }
+
+    function siguenDe(g) {
+      const no = app.renovar.e.grupos[g.grupo_id].no;
+      return g.usuarios.filter(function (u) { return no.indexOf(u.usuario_id) < 0; });
+    }
+
+    function pintarRenovar() {
+      const d = app.renovar.d;
+      const e = app.renovar.e;
+      let html = '<div class="bloque"><div class="campo"><label for="rCurso">Años del curso</label><input type="text" id="rCurso" enterkeyhint="done" value="' + esc(e.curso) + '"></div>' +
+        '<div class="fila-campos"><div class="campo"><label for="rInicio">Inicio de curso</label><input type="date" id="rInicio" value="' + esc(e.inicio) + '"></div>' +
+        '<div class="campo"><label for="rFin">Fin de curso</label><input type="date" id="rFin" value="' + esc(e.fin) + '"></div></div></div>' +
+        '<h2 class="seccion">Grupos</h2><p class="ayuda">Toca cada grupo para revisar su horario y quién sigue. Lo que elijas se guarda en este móvil hasta que termines.</p><div class="lista">';
+      d.grupos.forEach(function (g) {
+        const x = e.grupos[g.grupo_id];
+        html += '<button type="button" class="tarjeta' + (x.sigue ? '' : ' inactiva') + '" data-accion="g-renovar-grupo" data-grupo="' + esc(g.grupo_id) + '">' +
+          '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(tallerYGrupo(g.taller, g.nombre)) + '</div><div class="tarjeta-detalle">' +
+          esc(x.sigue ? [horario({ dias: x.dias.join(','), hora: x.hora }), 'siguen ' + siguenDe(g).length + ' de ' + g.usuarios.length].filter(Boolean).join(' · ') : 'No sigue') +
+          '</div></div>' + FLECHA + '</button>';
+      });
+      pintar(html + '</div><button type="button" class="boton primario ancho separado" data-accion="g-renovar-revisar">Revisar y empezar el curso</button>');
+    }
+
+    function leerCursoRenovar() {
+      if (!$('rCurso') || !app.renovar) return;
+      Object.assign(app.renovar.e, { curso: valor('rCurso'), inicio: valor('rInicio'), fin: valor('rFin') });
+      guardarRenovar();
+    }
+
+    function irRenovarGrupo(grupoId) {
+      leerCursoRenovar();
+      const g = app.renovar.d.grupos.find(function (x) { return x.grupo_id === grupoId; });
+      const x = app.renovar.e.grupos[grupoId];
+      app.renovar.grupo = grupoId;
+      pantallaSecundaria('g-renovar-grupo', g.nombre, 'Curso siguiente', volverRenovar);
+      pintar('<div class="bloque"><label class="check"><input type="checkbox" id="rSigue"' + (x.sigue ? ' checked' : '') + '> El grupo sigue el curso que viene</label></div>' +
+        '<div id="rDetalle"' + (x.sigue ? '' : ' class="oculto"') + '><div class="bloque">' + casillasDias(x.dias) +
+        '<div class="campo"><label for="gHora">Hora</label><input type="time" id="gHora" value="' + esc(/^\d:/.test(x.hora) ? '0' + x.hora : x.hora) + '"></div>' +
+        casillasMonitoras(x.monitoras) + '</div>' +
+        '<h2 class="seccion">Quién sigue</h2>' + (g.usuarios.length ? '<p class="ayuda">Desmarca a quien no continúa.</p><div class="opciones-radio">' + g.usuarios.map(function (u) {
+          return '<label class="opcion-radio"><input type="checkbox" name="rUsuario" value="' + esc(u.usuario_id) + '"' + (x.no.indexOf(u.usuario_id) < 0 ? ' checked' : '') +
+            '><span class="opcion-texto">' + esc(nombreVisible(u.nombre)) + '<small>' + (u.ultima ? 'Última vez que vino: ' + esc(fechaNumerica(u.ultima)) : 'No consta que haya venido') + '</small></span></label>';
+        }).join('') + '</div>' : '<p class="vacio">No tiene a nadie inscrito.</p>') + '</div>' +
+        '<button type="button" class="boton primario ancho separado" data-accion="g-renovar-hecho">Hecho</button>');
+    }
+
+    /** Cada cambio de la pantalla de un grupo se apunta al momento: volver atrás no pierde nada. */
+    function leerRenovarGrupo() {
+      const casillas = function (nombre, marcadas) {
+        return Array.prototype.filter.call(document.querySelectorAll('input[name="' + nombre + '"]'), function (c) { return c.checked === marcadas; })
+          .map(function (c) { return c.value; });
+      };
+      const x = app.renovar.e.grupos[app.renovar.grupo];
+      Object.assign(x, { sigue: marcado('rSigue'), dias: casillas('gDia', true), hora: valor('gHora'), monitoras: casillas('gMonitora', true).join(','), no: casillas('rUsuario', false) });
+      $('rDetalle').classList.toggle('oculto', !x.sigue);
+      guardarRenovar();
+    }
+
+    function revisarRenovar() {
+      leerCursoRenovar();
+      const d = app.renovar.d;
+      const e = app.renovar.e;
+      if (!e.curso) return errorCampo('rCurso', 'Escribe los años del curso nuevo.');
+      if (!e.inicio || e.inicio <= d.fin) return errorCampo('rInicio', 'Tiene que ser después del ' + fechaNumerica(d.fin) + '.');
+      if (!e.fin || e.fin <= e.inicio) return errorCampo('rFin', 'Tiene que ser después del inicio.');
+      const siguen = d.grupos.filter(function (g) { return e.grupos[g.grupo_id].sigue; });
+      if (!siguen.length) { aviso('Elige al menos un grupo que siga.', true); return; }
+      const mal = siguen.find(function (g) { const x = e.grupos[g.grupo_id]; return !x.dias.length || !x.monitoras; });
+      if (mal) { aviso('«' + mal.nombre + '»: elige al menos un día y una monitora.', true); return; }
+      let personas = 0;
+      let total = 0;
+      d.grupos.forEach(function (g) { total += g.usuarios.length; if (e.grupos[g.grupo_id].sigue) personas += siguenDe(g).length; });
+      const no = d.grupos.length - siguen.length;
+      confirmar('¿Empezar el curso ' + e.curso + '?', 'Del ' + esc(fechaNumerica(e.inicio)) + ' al ' + esc(fechaNumerica(e.fin)) + '.<br><strong>' +
+        siguen.length + (siguen.length === 1 ? ' grupo sigue' : ' grupos siguen') + '</strong>' + (no ? ' y ' + no + (no === 1 ? ' se desactiva' : ' se desactivan') : '') + '.<br><strong>' +
+        personas + (personas === 1 ? ' inscripción sigue' : ' inscripciones siguen') + '</strong>' + (total > personas ? ' y ' + (total - personas) + ' no' : '') + '.<br><br>El curso ' +
+        esc(d.curso) + ' queda cerrado, con todo su historial. Antes se hace una copia de seguridad. No se puede deshacer desde la app.',
+        'Empezar el curso', false, enviarRenovar, 'Preparando…');
+    }
+
+    function enviarRenovar() {
+      const e = app.renovar.e;
+      llamar('api_renovarCurso', { curso: e.curso, inicio: e.inicio, fin: e.fin, grupos: app.renovar.d.grupos.map(function (g) {
+        const x = e.grupos[g.grupo_id];
+        return { grupo_id: g.grupo_id, sigue: x.sigue, dias: x.dias, hora: x.hora, monitoras: x.monitoras,
+          usuarios: siguenDe(g).map(function (u) { return u.usuario_id; }), vistos: g.usuarios.map(function (u) { return u.usuario_id; }) };
+      }) }).then(function (r) {
+        try { window.localStorage.removeItem(CLAVE_RENOVAR); } catch (x) { /* se ignora */ }
+        cerrarPanel();
+        aviso('Curso ' + e.curso + ' preparado: ' + r.siguen + ' grupos y ' + r.personas + ' inscripciones.');
+        return recargarDatos('curso');
+      }).then(siSigue(irConfiguracion)).catch(avisoError);
+    }

@@ -207,7 +207,7 @@
 
     /** ¿Se puede cambiar esta casilla? Quien estaba en el grupo, en un día con clase (hecho, sin pasar lista o libre). */
     function celdaEditable(d, codigo, c) {
-      return codigo !== '-' && c.estado !== 'cancelada';
+      return codigo !== '-' && c.estado !== 'cancelada' && !soloVer(c.fecha);
     }
 
     /** Casilla de la cuadrícula: f es la fila (usuario), nf su índice y i el de la columna (día). */
@@ -237,6 +237,15 @@
       const f = d.filas[nf];
       const c = d.columnas[i];
       if (!f || !c || !celdaEditable(d, f.celdas[i], c)) return;
+      if (cursoCerrado(c.fecha) && !app.hist.cerradoAceptado) {
+        // El admin puede corregir un curso cerrado, pero se le pregunta la primera vez.
+        confirmar('Curso cerrado', 'Si cambias esta asistencia, cambian las cifras de la memoria de ese curso.', 'Cambiar', false, function () {
+          cerrarPanel();
+          app.hist.cerradoAceptado = true;
+          ponerCelda(nf, i, codigo);
+        });
+        return;
+      }
       const antes = f.celdas[i];
       f.celdas[i] = codigo;
       const clave = c.fecha + '|' + f.usuario_id;

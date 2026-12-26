@@ -11,7 +11,7 @@ function app(hoy) {
   c.window = c;
   const cargar = f => vm.runInContext(fs.readFileSync(path.join(RAIZ, f), 'utf8'), c, { filename: f });
   cargar('sim/mock.js');
-  ['Config', 'Repo', 'Auth', 'Servicio', 'Api', 'Admin', 'Informes', 'Importar', 'Copias', 'Cambios', 'Setup', 'Main'].forEach(n => cargar(n + '.gs'));
+  ['Config', 'Repo', 'Auth', 'Servicio', 'Api', 'Admin', 'Informes', 'Importar', 'Copias', 'Cambios', 'Curso', 'Setup', 'Main'].forEach(n => cargar(n + '.gs'));
   cargar('sim/datos.js');
   let reloj = 0;
   c.poner = (dia) => {
@@ -338,6 +338,62 @@ const pruebas = {
     assert.ok(!c.como(CARMEN, 'api_altaUsuario', 'COSTURA', { usuario_id: u.usuario_id, fecha_alta: '2026-11-06' }).ok);
     c.bien(CARMEN, 'api_altaUsuario', 'COSTURA', { usuario_id: u.usuario_id, nombre: 'Vuelve Otra Vez', fecha_alta: '2026-11-06' });
     assert.strictEqual(c.bien(CARMEN, 'api_usuario', u.usuario_id).usuario.nombre, 'VUELVE OTRA VEZ');
+  },
+  'Curso cerrado: la monitora no cambia nada, el admin sí, y se puede volver a abrir'() {
+    const c = app('2027-07-05');
+    c.bien(CARMEN, 'api_altaUsuario', 'COSTURA', { usuario_id: '1400', fecha_alta: '2027-05-01' });
+    const insc = c.bien(CARMEN, 'api_grupo', 'COSTURA').inscritos[0].inscripcion_id;
+    const f = '2027-06-02';
+    const lista = () => payload(c.bien(LUCIA, 'api_sesion', 'COSTURA', f));
+    c.bien(LUCIA, 'api_guardarSesion', lista());
+    assert.ok(!c.como(LUCIA, 'api_cerrarCurso', true).ok);
+    c.bien(CARMEN, 'api_cerrarCurso', true);
+    [['api_guardarSesion', lista()], ['api_guardarCeldas', 'COSTURA', [{ fecha: f, usuario_id: '1400', estado: 'NOJ' }]], ['api_cancelarSesion', 'COSTURA', f, 'x'],
+      ['api_altaUsuario', 'COSTURA', { usuario_id: '1401', fecha_alta: '2027-06-01' }], ['api_baja', insc, '2027-06-20', 'Otros']]
+      .forEach(l => assert.ok(/cerrado/.test(c.como(LUCIA, ...l).error), l[0]));
+    c.bien(CARMEN, 'api_guardarCeldas', 'COSTURA', [{ fecha: f, usuario_id: '1400', estado: 'NOJ' }]);
+    c.bien(CARMEN, 'api_cerrarCurso', false);
+    c.bien(LUCIA, 'api_guardarSesion', lista());
+    assert.ok(!app('2026-11-06').como(CARMEN, 'api_cerrarCurso', true).ok);   // todavía no ha terminado
+  },
+  'Curso siguiente: quien sigue, quien no, horario nuevo, historial y nada a medias'() {
+    assert.strictEqual(app('2026-11-06').bien(CARMEN, 'api_datosRenovar').puede, false);
+    const c = app('2027-07-05');
+    let copias = 0;
+    c.hacerCopia_ = () => { copias++; };
+    assert.ok(!c.como(LUCIA, 'api_datosRenovar').ok);
+    const marcas = () => JSON.stringify(c.bien(CARMEN, 'api_historial', 'YOGA-SUELO', '2026-10').filas.map(x => [x.nombre, x.celdas.filter(Boolean), x.porcentaje]));
+    const antes = marcas();
+    const informe = () => { const i = c.bien(CARMEN, 'api_informe', '2026-09-01', '2027-06-30', ''); return JSON.stringify([i.total, i.altasBajas, i.motivosBaja]); };
+    const cifras = informe();
+    const d = c.bien(CARMEN, 'api_datosRenovar');
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(d.propuesta)), { curso: '2027-2028', inicio: '2027-09-01', fin: '2028-06-30' });
+    const datos = Object.assign({}, d.propuesta, { grupos: d.grupos.map(g => ({ grupo_id: g.grupo_id, sigue: g.grupo_id !== 'COSTURA', dias: g.grupo_id === 'YOGA-SUELO' ? ['V'] : g.dias.split(','),
+      hora: g.hora, monitoras: g.monitoras, usuarios: g.usuarios.map(u => u.usuario_id), vistos: g.usuarios.map(u => u.usuario_id) })) });
+    const yoga = datos.grupos.find(g => g.grupo_id === 'YOGA-SUELO');
+    const fuera = yoga.usuarios.shift();
+    assert.ok(!c.como(LUCIA, 'api_renovarCurso', datos).ok);
+    // Si alguien ha entrado o salido mientras se revisaba, no se toca nada
+    const vistos = yoga.vistos;
+    yoga.vistos = vistos.slice(1);
+    const filasAntes = filas(c, 'Inscripciones');
+    assert.ok(/han cambiado/.test(c.como(CARMEN, 'api_renovarCurso', datos).error));
+    assert.strictEqual(filas(c, 'Inscripciones'), filasAntes);
+    yoga.vistos = vistos;
+    const r = c.bien(CARMEN, 'api_renovarCurso', datos);
+    assert.ok(copias >= 1 && r.siguen === 4 && r.noSiguen === 1 && r.personasNo === 1);
+    assert.strictEqual(informe(), cifras);
+    assert.strictEqual(marcas(), antes);
+    const cuantos = c.bien(CARMEN, 'api_gestion').grupos.find(g => g.grupo_id === 'YOGA-SUELO');
+    assert.strictEqual(cuantos.inscritos, yoga.usuarios.length);
+    const nuevos = c.bien(CARMEN, 'api_grupo', 'YOGA-SUELO').inscritos;
+    assert.ok(nuevos.length === yoga.usuarios.length && !nuevos.some(u => u.usuario_id === fuera) && nuevos.every(u => u.fecha_alta === '2027-09-01'));
+    assert.ok(!c.bien(CARMEN, 'api_init').motivosBaja.includes('Fin de curso'));
+    assert.ok(!c.como(CARMEN, 'api_renovarCurso', datos).ok);   // dos veces, no
+    c.poner('2027-09-06');
+    const ini = c.bien(CARMEN, 'api_inicio', '2027-09-03');
+    assert.ok(ini.grupos.some(g => g.grupo_id === 'YOGA-SUELO' && g.inscritos === yoga.usuarios.length));
+    assert.ok(c.bien(CARMEN, 'api_sesion', 'YOGA-SUELO', '2027-09-03').usuarios.every(u => !u.faltasSeguidas));
   },
   'Faltas seguidas y porcentaje'() {
     const c = app('2026-11-06');

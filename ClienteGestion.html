@@ -192,11 +192,7 @@
         '<div class="campo oculto" id="campoTallerNuevo"><label for="gTallerNuevo">Nombre del taller nuevo</label>' +
         '<input type="text" id="gTallerNuevo" enterkeyhint="next" placeholder="Ej.: Pilates"></div>' +
         '<div class="campo"><label for="gNombre">Nombre del grupo</label><input type="text" id="gNombre" value="' + esc(g.nombre) + '" enterkeyhint="next" placeholder="Ej.: Yoga silla martes y jueves"></div>' +
-        '<div class="campo"><span class="etiqueta-campo" id="et-gDias">Días de clase</span><div class="dias" id="gDias" role="group" aria-labelledby="et-gDias">' +
-        ORDEN_DIAS.map(function (d) {
-          return '<label class="dia"><input type="checkbox" name="gDia" value="' + d[0] + '"' + (dias.indexOf(d[0]) >= 0 ? ' checked' : '') +
-            '><span>' + d[1] + '</span></label>';
-        }).join('') + '</div></div>' +
+        casillasDias(dias) +
         '<div class="campo"><label for="gHora">Hora</label><input type="time" id="gHora" value="' + esc(horaCampo) + '"></div>' +
         (antes.length ? antes.map(function (h) {
           return '<p class="ayuda">Hasta el ' + esc(fechaCorta(h.hasta)) + ': ' + esc(horario(h)) + '</p>';
@@ -210,6 +206,15 @@
         html += '<button type="button" class="boton ancho" data-accion="g-inscritos" data-grupo="' + esc(g.grupo_id) + '">Ver inscritos, altas y bajas</button>';
       }
       pintar(html);
+    }
+
+    /** Días de clase como casillas (también en «Preparar el curso siguiente»). */
+    function casillasDias(dias) {
+      return '<div class="campo"><span class="etiqueta-campo" id="et-gDias">Días de clase</span><div class="dias" id="gDias" role="group" aria-labelledby="et-gDias">' +
+        ORDEN_DIAS.map(function (d) {
+          return '<label class="dia"><input type="checkbox" name="gDia" value="' + d[0] + '"' + (dias.indexOf(d[0]) >= 0 ? ' checked' : '') +
+            '><span>' + d[1] + '</span></label>';
+        }).join('') + '</div></div>';
     }
 
     /**

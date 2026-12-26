@@ -208,7 +208,7 @@ function informe_(monitora, desde, hasta, tallerId) {
       const m = i.fecha_alta.substring(0, 7);
       (movimientos[m] = movimientos[m] || { mes: m, altas: 0, bajas: 0 }).altas++;
     }
-    if (i.fecha_baja && i.fecha_baja >= desde && i.fecha_baja <= hasta) {
+    if (i.fecha_baja && i.fecha_baja >= desde && i.fecha_baja <= hasta && i.motivo_baja !== MOTIVO_FIN_CURSO) {
       const m = i.fecha_baja.substring(0, 7);
       (movimientos[m] = movimientos[m] || { mes: m, altas: 0, bajas: 0 }).bajas++;
       const motivo = i.motivo_baja || '(sin motivo)';

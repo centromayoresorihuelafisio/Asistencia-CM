@@ -79,7 +79,14 @@ function diasParaCliente_(filas) {
 
 // ---------- Datos de la pestaña Gestión (todas, cada una con lo suyo) ----------
 
+/** Día en que contar inscritos: hoy o, antes de que empiece el curso, su primer día. */
+function diaDeInscritos_() {
+  const inicio = config_().inicio;
+  return inicio && hoy_() < inicio ? inicio : hoy_();
+}
+
 function datosGestion_(monitora) {
+  const dia = diaDeInscritos_();
   const talleres = talleresPorId_();
   const admin = esAdmin_(monitora);
   const grupos = leerTabla_(HOJAS.GRUPOS).filter(function (g) { return g.grupo_id && puedeGrupo_(monitora, g); });
@@ -91,7 +98,7 @@ function datosGestion_(monitora) {
         // Último horario (puede empezar más adelante) y los anteriores, para el formulario del grupo.
         ultimoHorario: { dias: diasDeGrupo_(g).join(','), hora: g.hora }, horariosAntes: horariosAntes_(g),
         monitoras: g.monitoras, curso: g.curso, activo: g.activo !== NO,
-        inscritos: inscritosEn_(g.grupo_id, hoy_()).length
+        inscritos: inscritosEn_(g.grupo_id, dia).length
       });
     }).sort(function (a, b) { return (a.taller + a.nombre).localeCompare(b.taller + b.nombre, 'es'); }),
     // Todos los talleres, para elegir al crear o editar un grupo (solo nombres).
@@ -120,7 +127,7 @@ function datosConfiguracion_(monitora) {
     estados: leerTabla_(HOJAS.ESTADOS).filter(function (e) { return e.codigo; }).map(estadoParaCliente_),
     config: config_(),
     listas: {
-      motivo_baja: valoresLista_(LISTA_MOTIVO_BAJA),
+      motivo_baja: valoresLista_(LISTA_MOTIVO_BAJA).filter(function (m) { return m !== MOTIVO_FIN_CURSO; }),
       tipo_dia: valoresLista_(LISTA_TIPO_DIA),
       obs_rapida: valoresLista_(LISTA_OBS_RAPIDA)
     },
@@ -233,7 +240,7 @@ function escribirGrupo_(monitora, datos, v) {
 function usuariosGestion_(monitora, texto) {
   const suyos = usuariosDeMonitora_(monitora);
   const esSuyo = function (id) { return !suyos || !!suyos[id]; };
-  const hoy = hoy_();
+  const hoy = diaDeInscritos_();
   const gruposActivos = {};
   const inactivos = {};   // los inscritos en un grupo desactivado no cuentan como «con grupo»
   leerTabla_(HOJAS.GRUPOS).forEach(function (g) { if (g.activo === NO) inactivos[g.grupo_id] = true; });
@@ -383,10 +390,12 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
   if (accion === ACCION_BLOQUE.INSCRIBIR) {
     if (!datos.grupo_id) throw errorApp_('Elige el grupo.');
     comprobarFecha_(datos.fecha_alta, 'de alta');
+    comprobarCursoAbierto_(monitora, datos.fecha_alta);
   }
   if (accion === ACCION_BLOQUE.BAJA) {
     comprobarFecha_(datos.fecha_baja, 'de baja');
-    if (valoresLista_(LISTA_MOTIVO_BAJA).indexOf(datos.motivo) < 0 || datos.motivo === MOTIVO_CAMBIO_GRUPO) {
+    comprobarCursoAbierto_(monitora, datos.fecha_baja);
+    if (valoresLista_(LISTA_MOTIVO_BAJA).indexOf(datos.motivo) < 0 || MOTIVOS_RESERVADOS.indexOf(datos.motivo) >= 0) {
       throw errorApp_('Elige un motivo de baja de la lista.');
     }
   }
@@ -394,6 +403,7 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
     if (!datos.grupo_id || !datos.grupo_destino) throw errorApp_('Elige el grupo nuevo.');
     if (datos.grupo_id === datos.grupo_destino) throw errorApp_('El grupo de destino es el mismo que el de origen.');
     comprobarFecha_(datos.fecha, 'del cambio');
+    comprobarCursoAbierto_(monitora, sumarDias_(datos.fecha, -1));
   }
 
   return conBloqueo_(function () {
@@ -549,6 +559,7 @@ function guardarDiaEspecial_(monitora, datos) {
   const hasta = String(datos.hasta || '') || desde;
   comprobarFecha_(desde, 'de inicio');
   comprobarFecha_(hasta, 'de fin');
+  comprobarCursoAbierto_(monitora, desde);
   if (hasta < desde) throw errorApp_('La fecha final no puede ser anterior a la inicial.');
   const tipo = String(datos.tipo || '');
   if (valoresLista_(LISTA_TIPO_DIA).indexOf(tipo) < 0) throw errorApp_('Elige el tipo de día.');
@@ -590,6 +601,7 @@ function guardarDiaEspecial_(monitora, datos) {
 function borrarDiaEspecial_(monitora, fecha, grupoId) {
   comprobarDiaDeMonitora_(monitora, String(grupoId || ''));
   comprobarFecha_(fecha, 'del día');
+  comprobarCursoAbierto_(monitora, fecha);
   return conBloqueo_(function () {
     const filas = leerTabla_(HOJAS.DIAS_ESPECIALES)
       .filter(function (d) { return d.fecha === fecha && String(d.grupo_id || '') === String(grupoId || ''); })
@@ -680,6 +692,10 @@ function guardarConfig_(monitora, datos) {
   return conBloqueo_(function () {
     const filas = leerTabla_(HOJAS.CONFIG);
     const cfg = config_();
+    // Cambiar solo las fechas dejaría los grupos con la gente y las listas del curso anterior.
+    if (cfg.fin && datos.inicio > cfg.fin && leerTabla_(HOJAS.INSCRIPCIONES).some(function (i) { return !i.fecha_baja && i.fecha_alta <= cfg.fin; })) {
+      throw errorApp_('Para empezar otro curso usa «Preparar el curso siguiente», más abajo: así se renuevan también los grupos.');
+    }
     const cambios = cambiosDeCampos_({ accion: CAMBIO.CURSO }, { curso: 'Curso', inicio: 'Inicio', fin: 'Fin', trimestre2: '2.º trimestre',
       trimestre3: '3.º trimestre', diasPendientes: 'Días de pendientes', faltasSeguidas: 'Faltas seguidas' }, cfg,
       Object.assign({}, datos, { curso: curso, diasPendientes: dias, faltasSeguidas: faltas }));
@@ -708,6 +724,8 @@ function guardarLista_(monitora, lista, valores) {
     if (t && limpios.indexOf(t) < 0) limpios.push(t);
   });
   if (lista === LISTA_MOTIVO_BAJA && limpios.indexOf(MOTIVO_CAMBIO_GRUPO) < 0) limpios.unshift(MOTIVO_CAMBIO_GRUPO);
+  // «Fin de curso» no se enseña en la lista, pero si ya se ha usado tiene que seguir en ella (validación de la hoja).
+  if (lista === LISTA_MOTIVO_BAJA && limpios.indexOf(MOTIVO_FIN_CURSO) < 0 && valoresLista_(lista).indexOf(MOTIVO_FIN_CURSO) >= 0) limpios.push(MOTIVO_FIN_CURSO);
   if (!limpios.length) throw errorApp_('La lista no puede quedar vacía.');
 
   return conBloqueo_(function () {

@@ -20,7 +20,6 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 | 9 | Filtros en Usuarios | Fisioterapia | Medio | Medio |
 | 10 | Unir usuarios duplicados | Propia | Medio | Medio |
 | 11 | Excursiones y eventos con su lista | Propia | Por decidir | Grande |
-| 12 | Renovar grupos para otro curso | Pendiente de la Fase 3 | Alto (junio) | Grande |
 | 13 | Correos: recordatorio e informe del mes | Contabilidapp, Tareas | Medio | Medio |
 
 ## 2. Pasar lista y seguir a los usuarios
@@ -73,10 +72,6 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 ### 11. Excursiones y eventos
 - Crear «Excursión a Murcia · 15 mar», apuntar a gente de varios grupos, pasar lista ese día y que cuente en la memoria. A los apuntados se les pondría solo «Evento» en su clase de ese día.
 
-### 12. Renovar para otro curso
-- Asistente: eliges los grupos que siguen, revisas días, hora y monitora, y desmarcas a quien no continúa. Resumen antes de escribir. Los grupos antiguos conservan su historial.
-- Hace falta en junio o septiembre, no antes: para un cambio de horario en enero ya basta con el horario desde una fecha.
-
 ## 6. Orden recomendado
 
 1. **2 + 3:** pequeñas y se notan desde el primer día.
@@ -84,7 +79,7 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 3. **7 + 6:** para cuando haya sustituciones.
 4. **9 + 10:** limpiar la base de usuarios.
 5. **8** y **13**.
-6. **5** y **11**, si el centro las quiere en esta app. **12**, hacia mayo.
+6. **5** y **11**, si el centro las quiere en esta app.
 
 ## 7. Técnicas, sin prisa
 

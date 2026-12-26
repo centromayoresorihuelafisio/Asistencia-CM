@@ -130,13 +130,16 @@
             : 'Esta lista se quedó sin enviar. Tus marcas se conservan: revísalas y pulsa Guardar otra vez.') + '</div>';
       }
       else if (p.borradorRecuperado) html += '<div class="banda info">Se han recuperado cambios sin guardar de la última vez.</div>';
+      if (cursoCerrado(p.fecha)) {
+        html += '<div class="banda info">Curso cerrado: ' + (esAdmin() ? 'si cambias esta lista, cambian las cifras de la memoria.' : 'esta lista solo se puede ver.') + '</div>';
+      }
       if (p.diaEspecial) {
         html += '<div class="banda especial">Día libre: ' + esc(p.diaEspecial.tipo || '') +
           (p.diaEspecial.descripcion ? ' – ' + esc(p.diaEspecial.descripcion) : '') +
           '. Si hubo clase, puedes pasar lista.</div>';
       }
       if (p.sesion && p.sesion.estado === 'realizada') {
-        html += '<div class="banda realizada">Hecha el ' + esc(fechaHora(p.sesion.timestamp)) + '. Puedes corregirla y volver a guardar.</div>';
+        html += '<div class="banda realizada">Hecha el ' + esc(fechaHora(p.sesion.timestamp)) + (soloVer(p.fecha) ? '.' : '. Puedes corregirla y volver a guardar.') + '</div>';
         const sinMarcar = p.usuarios.filter(function (u) { return u.estado === SIN_MARCAR; }).length;
         if (sinMarcar) {
           html += '<div class="banda neutra">' + (sinMarcar === 1 ? 'Hay 1 usuario sin marcar' : 'Hay ' + sinMarcar + ' usuarios sin marcar') +
@@ -164,7 +167,7 @@
         html += '<div id="listaUsuarios" class="lista">' + p.usuarios.map(function (u, i) { return filaUsuario(u, i); }).join('') + '</div>';
       }
       pintar(html);
-      $('btnMenuBarra').classList.remove('oculto');
+      $('btnMenuBarra').classList.toggle('oculto', soloVer(p.fecha));
       pintarPiePase();
     }
 
@@ -261,6 +264,7 @@
     function alternarEstado(i) {
       const par = estadosAlternar();
       if (!par) { abrirPanelUsuario(i); return; }
+      if (soloVer(app.pase.fecha)) { aviso(AVISO_CERRADO); return; }
       const u = app.pase.usuarios[i];
       u.estado = u.estado === par.presente.codigo ? par.falta.codigo : par.presente.codigo;
       vibrar();
@@ -305,7 +309,7 @@
         html += chipEstado(e.codigo, '<span class="numero">' + cuenta[e.codigo] + '</span><span class="solo-lector"> ' + esc(e.etiqueta) + '</span>');
       });
       // Sin nadie inscrito no hay pie: la pantalla ofrece «Inscribir usuarios» (pintarPase).
-      if (!app.pase.usuarios.length) { pie(''); return; }
+      if (!app.pase.usuarios.length || soloVer(app.pase.fecha)) { pie(''); return; }
       // Un solo botón a todo el ancho (4-nov-2026); «No hubo clase» está en el menú «⋮» de la barra.
       // Si queda otro pase por hacer (abierto desde Inicio), Guardar abre ese a continuación (guardarPase).
       const haySiguiente = siguientePase(app.pase);
@@ -324,6 +328,7 @@
       const n = p.usuarios.length;
       const motivos = [];
       if (p.sesion && p.sesion.estado === 'cancelada') motivos.push('Estaba marcada sin clase: al guardar contará como clase hecha.');
+      if (cursoCerrado(p.fecha)) motivos.push('Ese curso está cerrado: al guardar cambian las cifras de la memoria.');
       if (p.diaEspecial) motivos.push('Es un día libre (' + (p.diaEspecial.tipo || 'sin clase') + '). Guarda solo si hubo clase.');
       // Aquí cuentan todos los que no han venido, también los justificados: es para evitar un guardado por error.
       const faltas = p.usuarios.filter(function (u) { return ['ausente', 'justificado'].indexOf(estadoInfo(u.estado).tipo) >= 0; }).length;
@@ -364,6 +369,7 @@
     function abrirPanelUsuario(i) {
       const u = app.pase.usuarios[i];
       app.pase.indice = i;
+      if (soloVer(app.pase.fecha)) { aviso(AVISO_CERRADO); return; }
       abrirPanel('<div><h3>' + esc(nombreVisible(u.nombre)) + '</h3>' +
         botonesEstados('elegir-estado').replace('data-estado="' + esc(u.estado) + '"', 'data-estado="' + esc(u.estado) + '" data-elegido="1"') +
         '<div class="campo"><label for="obsUsuario">Observaciones</label><textarea id="obsUsuario" rows="2">' + esc(u.observaciones) + '</textarea>' +

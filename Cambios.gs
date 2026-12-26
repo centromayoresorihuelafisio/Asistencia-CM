@@ -91,7 +91,7 @@ function borrarDatosUsuario_(monitora, usuarioId) {
     Object.assign(u, { nombre: NOMBRE_BORRADO, telefono: '', activo: NO });
     actualizarFilas_(HOJAS.USUARIOS, [u]);
     // «Cambio de grupo» no dice nada de la persona y los cálculos lo usan; los demás motivos («Motivos de salud»), fuera.
-    const conMotivo = suyas.filter(function (i) { return i.motivo_baja && i.motivo_baja !== MOTIVO_CAMBIO_GRUPO; });
+    const conMotivo = suyas.filter(function (i) { return i.motivo_baja && MOTIVOS_RESERVADOS.indexOf(i.motivo_baja) < 0; });
     conMotivo.forEach(function (i) { i.motivo_baja = ''; });
     actualizarFilas_(HOJAS.INSCRIPCIONES, conMotivo);
     const conObs = leerTabla_(HOJAS.ASISTENCIA).filter(function (a) { return a.observaciones && normalizarId_(a.usuario_id) === id; });
