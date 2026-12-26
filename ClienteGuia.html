@@ -1,0 +1,105 @@
+    // ---------- Gestión › Guía rápida (26-dic-2026) ----------
+    // Cómo se hace cada cosa, paso a paso, para una monitora nueva o una sustituta. Los nombres de botones y
+    // pantallas van entre « » y tienen que ser los de la app: si cambia uno, cambiarlo también aquí.
+
+    const ICONO_GUIA_NUBE = dibujoLinea('<path d="M3 3l18 18M8.6 7.2A6 6 0 0 1 17.7 11 4 4 0 0 1 20.4 17M16 19H7a4.5 4.5 0 0 1-1-8.9"/>');
+    const ICONO_GUIA_CAMBIO = dibujoLinea('<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>');
+
+    // [título del apartado, [[icono, tarea, pasos, nota (opcional), práctica (opcional)]…]]
+    const GUIA = [
+      ['Cada día', [
+        [ICONO_ABRIR_PASE, 'Pasar lista', [
+          'En Inicio, toca la clase.',
+          'Todos empiezan como asistidos. Toca solo a quien falte.',
+          'Toca «Guardar». Si pone «Guardar y seguir», después se abre la siguiente lista sin pasar.'
+        ], '¿Te has equivocado? Toca otra vez a esa persona.', true],
+        [ICONO_NOTA, 'Justificar una falta o apuntar algo', [
+          'En la lista, toca los tres puntos «⋮» de la persona.',
+          'Elige el estado, por ejemplo «Justificada».',
+          'Si hace falta, escribe una observación, toca «Hecho» y guarda la lista.'
+        ], 'Sin detalles médicos en las observaciones.'],
+        [ICONO_ALTAS, 'Alguien viene solo un día', [
+          'En la lista, toca los tres puntos «⋮» de arriba.',
+          'Toca «Añadir a alguien solo hoy…».',
+          'Búscalo y toca «Añadir». Después, guarda la lista.'
+        ], 'Para quien viene a probar o de visita. No cuenta como alta.'],
+        [ICONO_SIN_CLASE, 'No hubo clase', [
+          'Abre la lista de esa clase.',
+          'Toca los tres puntos «⋮» de arriba y «No hubo clase…».',
+          'Escribe el motivo si quieres y toca «Sin clase».'
+        ]]
+      ]],
+      ['Si algo queda por hacer', [
+        [ICONO_ABRIR_PASE, 'Se me olvidó una lista', [
+          'En Inicio, toca «Pendientes».',
+          'Toca la clase, marca quién faltó y guarda.'
+        ], 'Si ese día no hubo clase, toca sus tres puntos «⋮» y «No hubo clase…».'],
+        [ICONO_NOTA, 'Corregir una lista ya guardada', [
+          'Abre «Historial» y elige el grupo y el mes.',
+          'Toca la casilla para cambiar entre asistido y falta.',
+          'Para otro estado, mantén pulsada la casilla.'
+        ], 'Se guarda solo.'],
+        [ICONO_GUIA_NUBE, 'Se ha ido internet al guardar', [
+          'No cierres la app: la lista se envía sola cuando vuelve internet.',
+          'Si la cerraste, ábrela con internet y toca «Reintentar ahora» en Inicio.'
+        ], 'Tus marcas no se pierden.']
+      ]],
+      ['Usuarios y grupos', [
+        [ICONO_ALTAS, 'Dar de alta', [
+          'En Inicio, abre «Mis grupos» y toca los tres puntos «⋮» del grupo.',
+          'Toca «Altas y bajas» y después «Alta».',
+          'Busca a la persona por su nombre o su ID y toca «Inscribir».'
+        ], 'Si no aparece, rellena sus datos en «¿No aparece?», con su ID del centro.'],
+        [ICONO_GUIA_CAMBIO, 'Dar de baja o cambiar de grupo', [
+          'En Inicio, abre «Mis grupos» y toca los tres puntos «⋮» del grupo.',
+          'Toca «Altas y bajas» y, en la lista, a la persona.',
+          'Elige «Dar de baja» o «Cambiar de grupo» y rellena la fecha.'
+        ], 'En una baja, la fecha es el último día que está en el grupo.'],
+        [ICONO_TELEFONO, 'Alguien lleva varias faltas', [
+          'En Inicio, toca «A vigilar».',
+          'Toca el teléfono para llamar.',
+          'Después, toca «Ya he hablado» y elige qué ha dicho.'
+        ], 'Si no hay nadie con varias faltas seguidas, «A vigilar» no sale.'],
+        [ICONO_SIN_CLASE, 'Apuntar un día libre del grupo', [
+          'En Gestión, toca «Días libres» y «Añadir día».',
+          'Elige el día, el tipo y el grupo, y guarda.'
+        ], 'Así esa clase no sale en «Pendientes».']
+      ]]
+    ];
+
+    function irGuia() {
+      app.guiaPrueba = {};
+      pantallaSecundaria('g-guia', 'Guía rápida', 'Cómo se hace cada cosa', volverGestion);
+      pintar(GUIA.map(function (s) {
+        return '<h2 class="seccion">' + esc(s[0]) + '</h2><div class="lista">' + s[1].map(htmlTareaGuia).join('') + '</div>';
+      }).join('') + '<div class="lista separado">' + entradaGestion('g-gestos', 'gestos', 'Gestos', 'Atajos con el dedo') + '</div>');
+    }
+
+    // Abrir una tarea no cierra las demás: si se cerrara una de más arriba, la pantalla daría un salto.
+    function htmlTareaGuia(t) {
+      return '<details class="tarea-guia"><summary><span class="icono-entrada" aria-hidden="true">' + t[0] + '</span><span>' + esc(t[1]) + '</span></summary>' +
+        '<div class="cuerpo-guia"><ol>' + t[2].map(function (p) { return '<li><span>' + esc(p) + '</span></li>'; }).join('') + '</ol>' +
+        (t[3] ? '<p class="nota-guia">' + esc(t[3]) + '</p>' : '') + (t[4] ? htmlPruebaGuia() : '') + '</div></details>';
+    }
+
+    /** Dos filas como las de la lista, para probar a tocar. No guardan nada. */
+    function htmlPruebaGuia() {
+      return estadosAlternar() ? '<div class="prueba-guia"><h3>Pruébalo aquí</h3><p>Es un ejemplo: no se guarda nada.</p>' +
+        '<div class="lista">' + filaPruebaGuia(0) + filaPruebaGuia(1) + '</div></div>' : '';
+    }
+    function filaPruebaGuia(i, recien) {
+      const par = estadosAlternar();
+      const falta = !!app.guiaPrueba[i];
+      const e = falta ? par.falta : par.presente;
+      const nombre = ['Persona de ejemplo', 'Otra persona'][i];
+      return '<div class="fila-usuario" role="button" tabindex="0" data-accion="guia-probar" data-indice="' + i + '" id="prueba' + i + '"' +
+        (falta ? ' style="--tinte:' + esc(e.color) + '"' : '') + ' aria-label="' + esc(nombre + ': ' + e.etiqueta) + '. Tocar para cambiar">' +
+        '<span class="marca-pase' + (recien ? ' recien' : '') + '" style="' + estiloEstado(e.codigo) + '" aria-hidden="true">' + marcaEstado(e) + '</span>' +
+        '<div class="nombre">' + esc(nombre) + (falta ? '<span class="nombre-estado">' + esc(e.etiqueta) + '</span>' : '') + '</div></div>';
+    }
+    function probarGuia(i) {
+      app.guiaPrueba[i] = !app.guiaPrueba[i];
+      vibrar();
+      $('prueba' + i).outerHTML = filaPruebaGuia(i, true);
+      $('prueba' + i).focus({ preventScroll: true });
+    }

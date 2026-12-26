@@ -65,6 +65,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `ClienteCurso.html` | Cerrar el curso y preparar el siguiente (`cursoCerrado`, `soloVer`) |
 | `ClienteSeguimiento.html` | «Ya he hablado», alguien solo un día, grupo lleno, lista de espera y sustituciones |
 | `ClienteTalleres.html` | Icono y color de cada taller (`iconoTaller`) y el panel para cambiarlos |
+| `ClienteGuia.html` | Gestión › Guía rápida: tareas y pasos en `GUIA` |
 | `ClienteCambios.html` | Ajustes › Registro de cambios |
 | `ClienteImportar.html` | Pantalla Importar y la lectura del `.xlsx` en el navegador |
 | `ClienteGestos.html` | Pulsación larga, deslizar (filas, pestañas, días y meses) y tirar para actualizar |
@@ -99,7 +100,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 - Incrementos pequeños y verificables. Al terminar, explicar qué cambió y por qué.
 - No registrar datos personales en logs ni subir Excel reales (`ejemplos/` no va a git; el repositorio es público).
 - Una pantalla nueva del cliente va en su propio `ClienteX.html`, con su línea `// @incluir` en `Cliente.html`.
-- Si cambia un gesto, apuntarlo en `GESTOS` de `ClienteGestion.html`.
+- Si cambia un gesto, apuntarlo en `GESTOS` de `ClienteGestion.html`; si cambia un botón o un paso que cuenta la guía, en `GUIA` de `ClienteGuia.html`.
 - Archivos en LF.
 
 ### Probar

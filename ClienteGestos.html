@@ -15,7 +15,7 @@
       if (ev.button !== 0) return;
       // Una casilla del Historial (9-nov-2026) abre su panel con todos los estados.
       const celda = ev.target.closest('td.editable[data-accion="celda"]');
-      const fila = ev.target.closest('.fila-usuario');
+      const fila = app.vista === 'pase' ? ev.target.closest('.fila-usuario') : null;   // no en el ejemplo de la guía
       // Gestión › Usuarios (9-nov-2026): mantener pulsada una fila empieza a seleccionar, con ella marcada.
       const filaSel = app.vista === 'g-usuarios' && !seleccionandoUsuarios() ? ev.target.closest('#gListaUsuarios .fila-persona[data-usuario]') : null;
       // Lo mismo en la Lista de Altas y bajas (sin tocar el botón de llamar)

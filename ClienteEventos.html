@@ -242,6 +242,8 @@
         // Importar desde Excel (9-nov-2026)
         case 'g-importar': irImportar(); break;
         case 'g-gestos': irGestos(); break;
+        case 'g-guia': irGuia(); break;
+        case 'guia-probar': probarGuia(Number(dato('indice'))); break;
         case 'imp-otro': pie(''); pintarElegirArchivo(); break;
         case 'imp-grupo': abrirPanelGrupoImportar(dato('bloque')); break;
         case 'imp-elegir-grupo': elegirGrupoImportar(dato('bloque'), dato('grupo')); break;

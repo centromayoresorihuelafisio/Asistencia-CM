@@ -37,6 +37,7 @@
       monitoras: '<path d="M20 6h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zM10 4h4v2h-4zm2 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm4 8H8v-1c0-1.3 2.7-2 4-2s4 .7 4 2z"/>',
       cuenta: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-6.2-3c.9-1.8 3.9-2.8 6.2-2.8s5.3 1 6.2 2.8A8 8 0 0 1 12 20z"/>',
       salir: '<path d="M10.1 15.6 11.5 17l5-5-5-5-1.4 1.4 2.6 2.6H3v2h9.7zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/>',
+      guia: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.7-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3c.4-.3.6-.8.6-1.4a2 2 0 1 0-4 0H8a4 4 0 1 1 8 0c0 .9-.4 1.7-.9 2.3z"/>',
       gestos: '<path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/>',
       importar: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm4 18H6V4h7v5h5zM8 15.4l1.4 1.4 1.6-1.6V19h2v-3.8l1.6 1.6 1.4-1.4-4-4z"/>'
     };
@@ -61,7 +62,8 @@
         entradaGestion('g-usuarios', 'usuarios', 'Usuarios', g.totalUsuarios + ' en la base de datos') +
         entradaGestion('g-dias', 'dias', 'Días libres', textoProximos(proximos)) +
         entradaGestion('g-importar', 'importar', 'Importar asistencia y usuarios', 'Desde Excel') + '</div>' +
-        '<div class="lista separado">' + entradaGestion('g-gestos', 'gestos', 'Gestos', 'Atajos con el dedo') + '</div>' +
+        '<div class="lista separado">' + entradaGestion('g-guia', 'guia', 'Guía rápida', 'Cómo se hace cada cosa') +
+          entradaGestion('g-gestos', 'gestos', 'Gestos', 'Atajos con el dedo') + '</div>' +
         // Solo en la app instalable (9-nov-2026), y no mientras el admin ve la app como otra monitora
         (window.PWA && !app.init.monitora.real ? '<div class="lista separado">' +
           entradaGestion('g-cuenta', 'cuenta', 'Tu cuenta', app.init.monitora.email) + '</div>' : '')

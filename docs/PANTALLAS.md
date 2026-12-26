@@ -108,6 +108,8 @@ Periodo (por defecto, del inicio de curso a hoy) y taller (o todos). El periodo 
 ### 7.6 Gestión y Configuración (hecho el 3-nov-2026; separadas el 6-nov-2026)
 
 Desde el 6-nov-2026 son dos pestañas (regla 10): **Gestión**, para todas, cada una con lo suyo (Grupos y talleres, Usuarios y Días libres; `api_gestion`), y **Configuración**, en la pestaña «Ajustes», solo admin (Curso, Periodos no lectivos, Estados de asistencia, Listas y Monitoras; `api_configuracion`, `pintarConfiguracion`; «Conexión de la app» se quitó el 9-nov-2026). En la PWA, Gestión tiene además **«Tu cuenta»** (9-nov-2026, `irCuenta`; no sale mientras el admin ve la app como otra): debajo del título su correo y, desde el 6-dic-2026, solo **«Cerrar sesión»** (pide confirmación; no deja si hay listas sin enviar). Lo que pasó de Gestión a Configuración no cambió.
+**Guía rápida** (26-dic-2026, `ClienteGuia.html`, para todas): 11 tareas en tres apartados (Cada día, Si algo queda por hacer, Usuarios y grupos); cada una se despliega con sus pasos numerados y, si hace falta, una nota. «Pasar lista» lleva dos filas de ejemplo para probar a tocar, que no guardan nada. No pide nada al servidor. Abajo, enlace a Gestos.
+
 **Icono de un taller** (26-dic-2026, `ClienteTalleres.html`): en Grupos y talleres, tocar el icono de un taller abre un panel con 10 dibujos y 5 colores.
 
 Para no tener que tocar la hoja de cálculo. Desde el 4-nov-2026 (fase 7), cada entrada lleva un icono de 24 px en un círculo; las listas de grupos (por taller), usuarios, días libres y estados son listas agrupadas (`.lista`), y para crear hay un **botón flotante** abajo a la derecha (Nuevo grupo, Nuevo usuario, Añadir día, Nuevo estado; ya no hay «+ Nuevo…» arriba).
