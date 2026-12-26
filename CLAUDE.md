@@ -70,7 +70,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `ClienteImportar.html` | Pantalla Importar y la lectura del `.xlsx` en el navegador |
 | `ClienteGestos.html` | Pulsación larga, deslizar (filas, pestañas, días y meses) y tirar para actualizar |
 | `ClienteEventos.html` | `accionClic` (qué hace cada `data-accion`), campos, aviso, arrastre del panel, volver a la app y onda |
-| `pwa/` | Montaje de la PWA (`build.js`), `api.js`, service worker, iconos |
+| `pwa/` | Montaje de la PWA (`build.js`), `api.js`, service worker, iconos y la página para instalarla (`instalar.html`) |
 | `sim/` | Simulación en el navegador con hojas en memoria |
 | `comprobar/` | Pruebas de las reglas en Node |
 

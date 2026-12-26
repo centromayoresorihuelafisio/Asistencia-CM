@@ -30,7 +30,9 @@ self.addEventListener('fetch', function (ev) {
   if (pet.mode === 'navigate') {
     // Primero la red; sin red, la página guardada
     ev.respondWith(fetch(pet).then(function (r) {
-      if (r.ok) {
+      // Solo la app: instalar.html y privacidad.html no pueden ocupar su sitio en la caché (26-dic-2026)
+      const ruta = pet.url.split(/[?#]/)[0];
+      if (r.ok && (ruta === self.registration.scope || ruta === self.registration.scope + 'index.html')) {
         const copia = r.clone();
         caches.open(CACHE).then(function (c) { c.put('index.html', copia); });
       }

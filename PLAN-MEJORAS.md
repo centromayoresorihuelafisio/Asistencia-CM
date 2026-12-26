@@ -6,9 +6,6 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 
 **Ya hecho el 26-dic-2026:** registro de cambios, borrado de datos personales, cierre de curso y preparar el siguiente, «Ya he hablado», alguien solo un día, plazas y lista de espera, y sustituciones con fechas.
 
-**Lo siguiente (pedido por el dueño el 26-dic-2026, por decidir):**
-- **Hacerles llegar la app:** una forma mejor de enviarla para que se la instalen.
-
 **Esfuerzo:** pequeño = cambio suelto; medio = una conversación; grande = varias.
 
 ## 1. Resumen

@@ -528,6 +528,24 @@ const pruebas = {
   }
 };
 
+// La página para instalar la app: montada con los pasos de la guía, y sin que ocupe el sitio de la app sin conexión
+pruebas['Página para instalar la app'] = () => {
+  const dir = path.join(RAIZ, 'pwa');
+  const pagina = fs.readFileSync(path.join(dir, 'instalar.html'), 'utf8');
+  assert.ok(pagina.includes('<ol>__PASOS_LISTA__</ol>') && !/__QR|__DIRECCION__/.test(pagina));
+  assert.ok(/, 'Pasar lista', \[[^\]]*'[^\]]*\]/.test(fs.readFileSync(path.join(RAIZ, 'ClienteGuia.html'), 'utf8')));
+  assert.ok(!/<(script|link|img)[^>]+(src|href)="https?:/.test(pagina), 'no carga nada de fuera');
+  const oyentes = {};
+  const guardadas = [];
+  const cache = { put: (k) => guardadas.push(k), addAll: () => {} };
+  const self = { addEventListener: (n, f) => { oyentes[n] = f; }, location: { origin: 'https://x.io' }, registration: { scope: 'https://x.io/A/' } };
+  const inmediata = (v) => ({ then: (f) => { const r = f(v); return r && r.then ? r : inmediata(r); }, catch: () => inmediata(v) });
+  new Function('self', 'caches', 'fetch', fs.readFileSync(path.join(dir, 'sw.js'), 'utf8'))(self,
+    { open: () => inmediata(cache), match: () => inmediata(null) }, () => inmediata({ ok: true, clone: () => ({}) }));
+  const abrir = (url) => { guardadas.length = 0; oyentes.fetch({ request: { method: 'GET', url, mode: 'navigate' }, respondWith: () => {} }); return guardadas.length; };
+  assert.deepStrictEqual(['', 'index.html', '?v=2', 'instalar.html', 'privacidad.html'].map(u => abrir('https://x.io/A/' + u)), [1, 1, 1, 0, 0]);
+};
+
 let mal = 0;
 Object.keys(pruebas).forEach(n => {
   try { pruebas[n](); console.log('bien  ' + n); } catch (e) { mal++; console.log('MAL   ' + n + '\n' + (e.stack || e)); }

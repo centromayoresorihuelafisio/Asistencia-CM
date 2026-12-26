@@ -95,6 +95,17 @@ if (new Function('return ' + svgMain)() !== leer(p.join(DIR_ICONOS, 'icono.svg')
   throw new Error('ICONO_APP_SVG de Main.gs no es igual que pwa/iconos/icono.svg.');
 }
 
+// ---------- Página para instalar la app (26-dic-2026) ----------
+
+// Los pasos de «Pasar lista» salen de la guía de la app (ClienteGuia.html), para no tenerlos escritos dos veces
+const pasosLista = (leer(p.join(RAIZ, 'ClienteGuia.html')).match(/, 'Pasar lista', (\[[^\]]*\])/) || [])[1];
+if (!pasosLista) throw new Error('No se encuentran los pasos de «Pasar lista» en ClienteGuia.html.');
+const instalar = leer(p.join(PWA, 'instalar.html'));
+if (instalar.split('<ol>__PASOS_LISTA__</ol>').length !== 2) throw new Error('Falta __PASOS_LISTA__ en pwa/instalar.html.');
+const paginaInstalar = instalar.replace('<ol>__PASOS_LISTA__</ol>', () => '<ol>' + new Function('return ' + pasosLista)().map(function (t) {
+  return '<li><span>' + t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span></li>';
+}).join('') + '</ol>');
+
 // ---------- Escribir ----------
 
 const manifiesto = leer(p.join(PWA, 'manifest.json'));
@@ -107,6 +118,7 @@ fs.mkdirSync(p.join(SALIDA, 'iconos'), { recursive: true });
 fs.writeFileSync(p.join(SALIDA, 'index.html'), pagina);
 fs.writeFileSync(p.join(SALIDA, 'manifest.json'), manifiesto);
 fs.writeFileSync(p.join(SALIDA, 'sw.js'), sw);
+fs.writeFileSync(p.join(SALIDA, 'instalar.html'), paginaInstalar);
 fs.copyFileSync(p.join(PWA, 'privacidad.html'), p.join(SALIDA, 'privacidad.html'));   // política de privacidad (pantalla de Google)
 ARCHIVOS_ICONOS.forEach(function (n, i) { fs.writeFileSync(p.join(SALIDA, 'iconos', n), iconos[i]); });
 fs.writeFileSync(p.join(SALIDA, '.nojekyll'), '');   // GitHub Pages: servir tal cual
