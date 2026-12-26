@@ -18,7 +18,8 @@ const HOJAS = {
   LISTAS: 'Listas',
   CONFIG: 'Config',
   DIAS_ESPECIALES: 'Dias especiales',
-  ACCESOS: 'Accesos'
+  ACCESOS: 'Accesos',
+  CAMBIOS: 'Cambios'
 };
 
 /**
@@ -44,6 +45,11 @@ const ESQUEMA = {
   [HOJAS.ACCESOS]: {
     columnas: ['token_hash', 'email', 'aparato', 'creada', 'ultimo_uso', 'ver_como'],
     texto: ['token_hash', 'email', 'aparato', 'creada', 'ultimo_uso', 'ver_como']
+  },
+  // Registro de cambios (26-dic-2026, Cambios.gs). Se crea sola la primera vez que hace falta.
+  [HOJAS.CAMBIOS]: {
+    columnas: ['cuando', 'quien', 'accion', 'usuario_id', 'grupo_id', 'fecha', 'antes', 'despues'],
+    texto: ['cuando', 'quien', 'accion', 'usuario_id', 'grupo_id', 'fecha', 'antes', 'despues']
   },
   [HOJAS.TALLERES]: {
     columnas: ['taller_id', 'nombre', 'activo'],
@@ -273,3 +279,14 @@ const CORREO_AVISOS = 'fabio291090@gmail.com';
 // 'sesion' = sin sesión o cerrada (sale la pantalla de entrada); 'sin_acceso' = el correo no tiene acceso todavía.
 const CODIGO_SESION_PWA = 'sesion';
 const CODIGO_SIN_ACCESO_PWA = 'sin_acceso';
+
+/** Lo que se apunta en la hoja Cambios (se lee tal cual en Ajustes › Registro de cambios). */
+const CAMBIO = {
+  MARCA: 'Asistencia corregida', SIN_CLASE: 'No hubo clase', CON_CLASE: 'Clase recuperada', ALTA: 'Alta', BAJA: 'Baja',
+  CAMBIO_GRUPO: 'Cambio de grupo', DESHACER_ALTA: 'Alta deshecha', DESHACER_BAJA: 'Baja deshecha', USUARIO: 'Datos de usuario',
+  USUARIO_NUEVO: 'Usuario nuevo', BORRADO: 'Datos personales borrados', GRUPO: 'Grupo', DIA: 'Día libre', ESTADO: 'Estado',
+  CURSO: 'Curso', LISTA: 'Lista de ajustes', MONITORA: 'Monitora', IMPORTACION: 'Importación'
+};
+
+/** Nombre de quien ha pedido borrar sus datos (borrarDatosUsuario_): quedan sus cifras. */
+const NOMBRE_BORRADO = 'DATOS BORRADOS';

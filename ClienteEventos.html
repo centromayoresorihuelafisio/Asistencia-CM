@@ -185,6 +185,8 @@
         case 'grupo-desde-menu': { const id = dato('grupo'); cerrarPanel(); abrirGrupo(id, 'lista', irInicio); break; }
         case 'g-crear-usuario': crearUsuario(); break;
         case 'g-guardar-usuario': guardarFicha(); break;
+        case 'g-borrar-datos': pedirBorrarDatos(); break;
+        case 'g-cambios': irCambios(); break;
         case 'g-inscribir-usuario': inscribirDesdeFicha(); break;
         case 'g-dias': irDias(); break;
         case 'g-periodos': irPeriodos(); break;
@@ -233,6 +235,7 @@
       if (ev.target.id === 'textoBuscar') buscar();
       if (ev.target.id === 'textoPersona') buscarPersona();
       if (ev.target.id === 'gBuscarUsuario') programar(buscarUsuariosGestion);
+      if (ev.target.id === 'gBuscarCambio') programar(buscarCambios);
       if (ev.target.id === 'notaSesion' && app.pase) { app.pase.nota = ev.target.value.trim(); guardarBorrador(); pintarNotaPase(); }
       // Campos de texto de la vista previa de importar (las casillas y desplegables, en «change»)
       if (ev.target.getAttribute && ev.target.getAttribute('data-imp') && ev.target.type !== 'checkbox' && ev.target.tagName !== 'SELECT') cambioImportar(ev.target);

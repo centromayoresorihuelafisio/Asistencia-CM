@@ -46,6 +46,24 @@ function usuariosDeMonitora_(monitora) {
   return mapa;
 }
 
+/**
+ * Motivo por el que un usuario no se puede marcar como inactivo, o '' (26-dic-2026): si sigue en un grupo activo seguiría
+ * saliendo en sus listas, así que antes hay que darle de baja.
+ */
+function motivoSigueInscrito_(monitora, usuarioId) {
+  const hoy = hoy_();
+  const grupos = {};
+  leerTabla_(HOJAS.GRUPOS).forEach(function (g) { grupos[g.grupo_id] = g; });
+  const suyas = leerTabla_(HOJAS.INSCRIPCIONES).filter(function (i) {
+    const g = grupos[i.grupo_id];
+    return normalizarId_(i.usuario_id) === usuarioId && g && g.activo !== NO && (!i.fecha_baja || i.fecha_baja > hoy);
+  });
+  if (!suyas.length) return '';
+  const visibles = suyas.filter(function (i) { return puedeGrupo_(monitora, grupos[i.grupo_id]); });
+  return visibles.length ? 'Sigue inscrito en ' + visibles.map(function (i) { return '«' + (grupos[i.grupo_id].nombre || i.grupo_id) + '»'; }).join(' y ')
+    : 'Sigue inscrito en un grupo de otra monitora';
+}
+
 function comprobarUsuarioDeMonitora_(monitora, usuarioId) {
   const suyos = usuariosDeMonitora_(monitora);
   if (suyos && !suyos[usuarioId]) throw errorApp_('Este usuario no está en ninguno de tus grupos.');
@@ -193,12 +211,16 @@ function escribirGrupo_(monitora, datos, v) {
       campos.horarios_antes = cambiarHorario_(g, campos.dias, campos.hora, datos.desde || hoy_());
       completarCabeceras_(hoja_(HOJAS.GRUPOS), HOJAS.GRUPOS);   // hojas de antes del 19-dic-2026
     }
+    const cambios = cambiosDeCampos_({ accion: CAMBIO.GRUPO, grupo_id: g.grupo_id },
+      { nombre: 'Nombre', taller_id: 'Taller', dias: 'Días', hora: 'Hora', monitoras: 'Monitoras', activo: 'Activo' }, g, campos);
     Object.assign(g, campos);
     actualizarFilas_(HOJAS.GRUPOS, [g]);
+    apuntarCambios_(monitora, cambios);
     return { grupo_id: g.grupo_id };
   }
   const id = identificadorLibre_(aIdentificador_(nombre), grupos.map(function (g) { return g.grupo_id; }));
   anadirFilas_(HOJAS.GRUPOS, [Object.assign({ grupo_id: id, curso: config_().curso }, campos)]);
+  apuntarCambios_(monitora, [{ accion: CAMBIO.GRUPO, grupo_id: id, despues: 'Grupo nuevo' }]);
   return { grupo_id: id };
 }
 
@@ -213,8 +235,10 @@ function usuariosGestion_(monitora, texto) {
   const esSuyo = function (id) { return !suyos || !!suyos[id]; };
   const hoy = hoy_();
   const gruposActivos = {};
+  const inactivos = {};   // los inscritos en un grupo desactivado no cuentan como «con grupo»
+  leerTabla_(HOJAS.GRUPOS).forEach(function (g) { if (g.activo === NO) inactivos[g.grupo_id] = true; });
   leerTabla_(HOJAS.INSCRIPCIONES).forEach(function (i) {
-    if (i.fecha_alta <= hoy && (!i.fecha_baja || i.fecha_baja >= hoy)) {
+    if (!inactivos[i.grupo_id] && i.fecha_alta <= hoy && (!i.fecha_baja || i.fecha_baja >= hoy)) {
       const id = normalizarId_(i.usuario_id);
       gruposActivos[id] = (gruposActivos[id] || 0) + 1;
     }
@@ -316,9 +340,15 @@ function guardarUsuario_(monitora, datos, nuevo) {
     } else {
       if (!existente) throw errorApp_('No se encuentra el usuario. Vuelve a abrir la pantalla.');
       comprobarUsuarioDeMonitora_(monitora, id);
+      const sigue = campos.activo === NO && existente.activo !== NO ? motivoSigueInscrito_(monitora, id) : '';
+      if (sigue) throw errorApp_(sigue + '. Para marcarlo como inactivo, dale antes de baja.');
+      const cambios = cambiosDeCampos_({ accion: CAMBIO.USUARIO, usuario_id: id }, { nombre: 'Nombre', activo: 'Activo' }, existente, campos);
+      if (existente.telefono !== campos.telefono) cambios.push({ accion: CAMBIO.USUARIO, usuario_id: id, despues: 'Teléfono cambiado' });
       Object.assign(existente, campos);
       actualizarFilas_(HOJAS.USUARIOS, [existente]);
+      apuntarCambios_(monitora, cambios);
     }
+    if (nuevo) apuntarCambios_(monitora, [{ accion: CAMBIO.USUARIO_NUEVO, usuario_id: id }]);
     return { usuario_id: id, nombre: nombre };
   });
 }
@@ -333,7 +363,7 @@ function guardarUsuario_(monitora, datos, nuevo) {
  *   empezado ese día o antes; de un solo grupo si se elige. La monitora, solo de sus grupos.
  * - cambiar { grupo_id, grupo_destino, fecha } (Lista de Altas y bajas, 9-nov-2026): cambio de grupo (regla 8) de
  *   quien sigue en grupo_id: baja el día anterior con «Cambio de grupo» y alta en el destino desde la fecha.
- * - inactivo / activo: cambia el campo activo (no toca las inscripciones). La monitora, solo usuarios de sus grupos.
+ * - inactivo / activo: cambia el campo activo. Quien sigue en un grupo no pasa a inactivo (motivoSigueInscrito_). La monitora, solo usuarios de sus grupos.
  * Con datos.avisar, una baja o un cambio que deje marcas después del último día no se hace: { posteriores } (como baja_).
  * Lo que no se puede hacer con alguno no para a los demás: va en saltados, con el motivo.
  * Devuelve { hechos, saltados: [{ usuario_id, nombre, motivo }] }.
@@ -381,7 +411,8 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
     // Marcas que quedarían después de esas bajas (marcasPosteriores_), para preguntar antes de escribir nada.
     const posterioresDe = function (inscripciones, ultimoDia) {
       if (!datos.avisar) return null;
-      const con = inscripciones.map(function (i) { return marcasPosteriores_(i, ultimoDia); }).filter(Boolean);
+      const despues = asistenciaQueCuenta_().filter(function (a) { return a.fecha > ultimoDia; });
+      const con = inscripciones.map(function (i) { return marcasPosteriores_(i, ultimoDia, despues); }).filter(Boolean);
       if (!con.length) return null;
       return { usuarios: con.length, cuantas: con.reduce(function (s, p) { return s + p.cuantas; }, 0),
         ultima: con.map(function (p) { return p.ultima; }).sort().pop() };
@@ -393,6 +424,7 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
       const nuevas = [];
       const reactivados = [];
       existentes.forEach(function (id) {
+        if (usuarios[id].nombre === NOMBRE_BORRADO) { saltar(id, 'Sus datos están borrados'); return; }
         if (haySolape_(id, datos.grupo_id, datos.fecha_alta, null)) { saltar(id, 'Ya está en el grupo en esas fechas'); return; }
         nuevas.push({ inscripcion_id: nuevoId_(), usuario_id: id, grupo_id: datos.grupo_id,
           fecha_alta: datos.fecha_alta, fecha_baja: '', motivo_baja: '' });
@@ -401,6 +433,7 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
       });
       anadirFilas_(HOJAS.INSCRIPCIONES, nuevas);
       actualizarFilas_(HOJAS.USUARIOS, reactivados);
+      apuntarCambios_(monitora, nuevas.map(function (i) { return { accion: CAMBIO.ALTA, usuario_id: i.usuario_id, grupo_id: i.grupo_id, fecha: i.fecha_alta }; }));
       hechos = nuevas.length;
 
     } else if (accion === ACCION_BLOQUE.BAJA) {
@@ -424,6 +457,9 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
       const posteriores = posterioresDe(cambiadas, datos.fecha_baja);
       if (posteriores) return { posteriores: posteriores };
       actualizarFilas_(HOJAS.INSCRIPCIONES, cambiadas);
+      apuntarCambios_(monitora, cambiadas.map(function (i) {
+        return { accion: CAMBIO.BAJA, usuario_id: normalizarId_(i.usuario_id), grupo_id: i.grupo_id, fecha: i.fecha_baja, despues: i.motivo_baja };
+      }));
       existentes.forEach(function (id) {
         const r = elegidos[id];
         if (r.abiertas) hechos++;
@@ -462,6 +498,7 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
       if (posteriores) return { posteriores: posteriores };
       actualizarFilas_(HOJAS.INSCRIPCIONES, bajas);
       anadirFilas_(HOJAS.INSCRIPCIONES, altas);
+      apuntarCambios_(monitora, altas.map(function (i) { return cambioDeGrupo_(i.usuario_id, datos.grupo_id, destino.grupo_id, datos.fecha); }));
       hechos = altas.length;
 
     } else {
@@ -471,10 +508,18 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
       existentes.forEach(function (id) {
         if (suyos && !suyos[id]) { saltar(id, 'No es de tus grupos'); return; }
         const u = usuarios[id];
-        if ((u.activo === NO ? NO : SI) !== activo) { u.activo = activo; cambiados.push(u); }
+        if ((u.activo === NO ? NO : SI) !== activo) {
+          const sigue = activo === NO ? motivoSigueInscrito_(monitora, id) : '';
+          if (sigue) { saltar(id, sigue); return; }
+          u.activo = activo;
+          cambiados.push(u);
+        }
         hechos++;
       });
       actualizarFilas_(HOJAS.USUARIOS, cambiados);
+      apuntarCambios_(monitora, cambiados.map(function (u) {
+        return { accion: CAMBIO.USUARIO, usuario_id: normalizarId_(u.usuario_id), antes: 'Activo: ' + (activo === SI ? NO : SI), despues: 'Activo: ' + activo };
+      }));
     }
     return { hechos: hechos, saltados: saltados };
   });
@@ -537,6 +582,7 @@ function guardarDiaEspecial_(monitora, datos) {
     });
     actualizarFilas_(HOJAS.DIAS_ESPECIALES, actualizar);
     anadirFilas_(HOJAS.DIAS_ESPECIALES, nuevas);
+    apuntarCambios_(monitora, [{ accion: CAMBIO.DIA, grupo_id: grupoId, fecha: desde, despues: tipo + (hasta > desde ? ' hasta el ' + fechaLegible_(hasta) : '') }]);
     return { dias: fechas.length };
   });
 }
@@ -549,6 +595,7 @@ function borrarDiaEspecial_(monitora, fecha, grupoId) {
       .filter(function (d) { return d.fecha === fecha && String(d.grupo_id || '') === String(grupoId || ''); })
       .map(function (d) { return d._fila; });
     borrarFilas_(HOJAS.DIAS_ESPECIALES, filas);
+    if (filas.length) apuntarCambios_(monitora, [{ accion: CAMBIO.DIA, grupo_id: String(grupoId || ''), fecha: fecha, antes: 'Día libre', despues: 'Quitado' }]);
     return { borrados: filas.length };
   });
 }
@@ -587,9 +634,14 @@ function guardarEstado_(monitora, datos, nuevo) {
       anadirFilas_(HOJAS.ESTADOS, [Object.assign({ codigo: codigo }, campos)]);
     } else {
       if (!existente) throw errorApp_('No se encuentra el estado. Vuelve a abrir la pantalla.');
+      const cambios = cambiosDeCampos_({ accion: CAMBIO.ESTADO }, { etiqueta: 'Nombre', tipo: 'Cuenta como', activo: 'Activo' },
+        Object.assign({}, existente, { tipo: tipoEstado_(existente) }), campos);
+      cambios.forEach(function (c) { c.antes = existente.etiqueta + ' · ' + c.antes; });
       Object.assign(existente, campos);
       actualizarFilas_(HOJAS.ESTADOS, [existente]);
+      apuntarCambios_(monitora, cambios);
     }
+    if (nuevo) apuntarCambios_(monitora, [{ accion: CAMBIO.ESTADO, despues: 'Estado nuevo: ' + etiqueta }]);
     return { codigo: codigo };
   });
 }
@@ -627,6 +679,10 @@ function guardarConfig_(monitora, datos) {
 
   return conBloqueo_(function () {
     const filas = leerTabla_(HOJAS.CONFIG);
+    const cfg = config_();
+    const cambios = cambiosDeCampos_({ accion: CAMBIO.CURSO }, { curso: 'Curso', inicio: 'Inicio', fin: 'Fin', trimestre2: '2.º trimestre',
+      trimestre3: '3.º trimestre', diasPendientes: 'Días de pendientes', faltasSeguidas: 'Faltas seguidas' }, cfg,
+      Object.assign({}, datos, { curso: curso, diasPendientes: dias, faltasSeguidas: faltas }));
     const actualizar = [];
     const nuevas = [];
     Object.keys(valores).forEach(function (clave) {
@@ -635,6 +691,7 @@ function guardarConfig_(monitora, datos) {
     });
     actualizarFilas_(HOJAS.CONFIG, actualizar);
     anadirFilas_(HOJAS.CONFIG, nuevas);
+    apuntarCambios_(monitora, cambios);
     return { ok: true };
   });
 }
@@ -658,6 +715,7 @@ function guardarLista_(monitora, lista, valores) {
     borrarFilas_(HOJAS.LISTAS, filas);
     anadirFilas_(HOJAS.LISTAS, limpios.map(function (v) { return { lista: lista, valor: v }; }));
     aplicarValidacionesListas_(libro_());
+    apuntarCambios_(monitora, [{ accion: CAMBIO.LISTA, despues: { motivo_baja: 'Motivos de baja', tipo_dia: 'Tipos de día libre', obs_rapida: 'Observaciones rápidas' }[lista] || lista }]);
     return { valores: limpios };
   });
 }
@@ -709,6 +767,7 @@ function guardarMonitora_(monitora, datos, nuevo) {
     const existente = leerTabla_(HOJAS.MONITORAS).find(function (m) { return String(m.email).toLowerCase() === email; });
     let cerradas = 0;
     let darAcceso = false;
+    let cambios = [{ accion: CAMBIO.MONITORA, despues: 'Nueva: ' + email }];
     if (nuevo) {
       if (existente) throw errorApp_('Ya hay una monitora con el correo ' + email + '.');
       anadirFilas_(HOJAS.MONITORAS, [{ email: email, nombre: nombre, rol: rol, activa: activa, solicitada: '' }]);
@@ -716,11 +775,14 @@ function guardarMonitora_(monitora, datos, nuevo) {
     } else {
       if (!existente) throw errorApp_('No se encuentra la monitora. Vuelve a abrir la pantalla.');
       darAcceso = activa === SI && existente.activa !== SI;
+      cambios = cambiosDeCampos_({ accion: CAMBIO.MONITORA }, { nombre: 'Nombre', rol: 'Rol', activa: 'Activa' }, existente, { nombre: nombre, rol: rol, activa: activa });
+      cambios.forEach(function (c) { c.antes = email + ' · ' + c.antes; });
       Object.assign(existente, { nombre: nombre, rol: rol, activa: activa });
       if (activa === SI) existente.solicitada = '';
       actualizarFilas_(HOJAS.MONITORAS, [existente]);
       if (activa === NO) cerradas = cerrarSesiones_(email, '');
     }
+    apuntarCambios_(monitora, cambios);
     return { email: email, sesionesCerradas: cerradas, darAcceso: darAcceso };
   });
   const avisada = r.darAcceso && !esAdminFijo_(email) ? avisarAccesoDado_(email, nombre) : false;

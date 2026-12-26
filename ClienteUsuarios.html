@@ -166,7 +166,7 @@
       const n = idsSeleccionados().length;
       const que = (activo ? 'activo' : 'inactivo') + (n === 1 ? '' : 's');
       confirmar('¿Marcar ' + (n === 1 ? 'como ' : n + ' usuarios como ') + que + '?',
-        activo ? 'Vuelven a salir como activos.' : 'Siguen inscritos en sus grupos. Para quitarlos de las listas, dalos de baja.',
+        activo ? 'Vuelven a salir como activos.' : 'Quien siga inscrito en algún grupo no se cambia: antes hay que darle de baja.',
         'Marcar ' + que, false, function () {
           usuariosEnBloque(activo ? 'activo' : 'inactivo', {}, 'usuario', function (h) {
             return h === 1 ? '1 usuario marcado como ' + (activo ? 'activo' : 'inactivo') : h + ' usuarios marcados como ' + que;
@@ -355,7 +355,28 @@
             a.justificadas + '</td><td>' + a.neutros + '</td></tr>';
         }).join('') + '</tbody></table></div>'
         : '<p class="vacio">Todavía no hay registros de asistencia.</p>') + '</div>';
+      if (esAdmin() && u.nombre !== NOMBRE_BORRADO) html += '<button type="button" class="boton peligro ancho" data-accion="g-borrar-datos">Borrar sus datos personales…</button>';
       pintar(html);
+    }
+
+    /** Borrar los datos personales de alguien que lo pide y conservar sus cifras (26-dic-2026, Cambios.gs). Solo admin. */
+    const NOMBRE_BORRADO = 'DATOS BORRADOS';
+    function pedirBorrarDatos() {
+      const u = app.ficha.usuario;
+      const volver = app.ficha.volver;
+      confirmar('¿Borrar sus datos personales?', 'Se borran para siempre el nombre, el teléfono, las observaciones y los motivos de baja de <strong>' +
+        esc(nombreVisible(u.nombre)) + '</strong>. Quedan su ID y su asistencia, para que las estadísticas no cambien.<br><br>' +
+        'No se puede deshacer. Las copias de seguridad anteriores los conservan hasta que se renuevan. Si su nombre está escrito en la nota de alguna clase, quítalo tú.',
+        'Borrar datos', true, function () {
+          const sigue = siSiguePara();
+          llamar('api_borrarDatosUsuario', u.usuario_id).then(function () {
+            anticuar('usuario');
+            olvidar('api_cambios');
+            aviso('Datos borrados.');
+            sigue(function () { abrirFicha(u.usuario_id, volver, NOMBRE_BORRADO, true); })();
+            precargar();
+          }).catch(avisoError);
+        }, 'Borrando…');
     }
 
     function guardarFicha() {

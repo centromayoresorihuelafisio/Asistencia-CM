@@ -11,7 +11,7 @@ function app(hoy) {
   c.window = c;
   const cargar = f => vm.runInContext(fs.readFileSync(path.join(RAIZ, f), 'utf8'), c, { filename: f });
   cargar('sim/mock.js');
-  ['Config', 'Repo', 'Auth', 'Servicio', 'Api', 'Admin', 'Informes', 'Importar', 'Copias', 'Setup', 'Main'].forEach(n => cargar(n + '.gs'));
+  ['Config', 'Repo', 'Auth', 'Servicio', 'Api', 'Admin', 'Informes', 'Importar', 'Copias', 'Cambios', 'Setup', 'Main'].forEach(n => cargar(n + '.gs'));
   cargar('sim/datos.js');
   let reloj = 0;
   c.poner = (dia) => {
@@ -287,6 +287,57 @@ const pruebas = {
     c.como(LUCIA, 'api_sesion', 'YOGA-SILLA', '2026-11-05');   // un error previsto no avisa
     c.poner('2026-11-07'); c.como(CARMEN, 'api_inicio', '2026-11-06');
     assert.strictEqual(c.SIM.correos.length, 2);
+  },
+  'Registro de cambios: apunta las correcciones, no las listas nuevas, y solo lo ve el admin'() {
+    const c = app('2026-11-06');
+    assert.ok(!c.SIM.libro.getSheetByName('Cambios'));   // no está: se crea sola
+    const f = '2026-11-04';
+    c.bien(CARMEN, 'api_altaUsuario', 'COSTURA', { usuario_id: '1400', fecha_alta: '2026-11-01' });
+    const n = () => c.bien(CARMEN, 'api_cambios', '').total;
+    const tras = n();
+    c.bien(LUCIA, 'api_guardarSesion', payload(c.bien(LUCIA, 'api_sesion', 'COSTURA', f)));
+    assert.strictEqual(n(), tras);
+    c.bien(CARMEN, 'api_guardarSesion', payload(c.bien(CARMEN, 'api_sesion', 'COSTURA', f), { registros: [{ usuario_id: '1400', estado: 'NOJ' }] }));
+    c.bien(CARMEN, 'api_guardarCeldas', 'COSTURA', [{ fecha: f, usuario_id: '1400', estado: 'JUS' }]);
+    c.bien(LUCIA, 'api_guardarUsuario', { usuario_id: '1400', nombre: 'Otro Nombre', telefono: '600000001' }, false);
+    const u = c.bien(CARMEN, 'api_cambios', 'costura').cambios;
+    assert.deepStrictEqual(u.slice(0, 2).map(x => [x.quien, x.antes, x.despues]), [['Carmen', 'Falta', 'Justificada'], ['Carmen', 'Asistido', 'Falta']]);
+    const ficha = c.bien(CARMEN, 'api_cambios', 'datos de usuario').cambios;
+    assert.ok(ficha.some(x => x.quien === 'Lucía' && /OTRO NOMBRE/.test(x.despues)));
+    assert.ok(!JSON.stringify(ficha).includes('600000001'));
+    assert.ok(!c.como(LUCIA, 'api_cambios', '').ok);
+  },
+  'Inactivo: no mientras siga en un grupo'() {
+    const c = app('2026-11-06');
+    const u = c.bien(CARMEN, 'api_grupo', 'YOGA-SUELO').inscritos[0];
+    const ficha = { usuario_id: u.usuario_id, nombre: u.nombre, telefono: '', activo: false };
+    assert.ok(/baja/.test(c.como(CARMEN, 'api_guardarUsuario', ficha, false).error));
+    const r = c.bien(CARMEN, 'api_usuariosEnBloque', [u.usuario_id], 'inactivo', {});
+    assert.deepStrictEqual([r.hechos, r.saltados.length], [0, 1]);
+    c.bien(CARMEN, 'api_usuariosEnBloque', [u.usuario_id], 'baja', { fecha_baja: '2026-11-06', motivo: 'Otros' });
+    c.bien(CARMEN, 'api_guardarUsuario', ficha, false);
+  },
+  'Borrar los datos personales: se van, las cifras quedan'() {
+    const c = app('2026-11-06');
+    const u = c.bien(CARMEN, 'api_grupo', 'YOGA-SUELO').inscritos.find(x => x.telefono);
+    const cifras = () => { const i = c.bien(CARMEN, 'api_informe', '2026-09-01', '2026-11-06', ''); return JSON.stringify([i.total || i.totales || i.resumen, i.grupos && i.grupos.map(g => [g.presentes, g.ausentes])]); };
+    const s = payload(c.bien(CARMEN, 'api_sesion', 'YOGA-SUELO', '2026-11-04'));
+    s.registros.find(r => r.usuario_id === u.usuario_id).observaciones = 'Cita médica';
+    c.bien(CARMEN, 'api_guardarSesion', s);
+    c.bien(CARMEN, 'api_guardarUsuario', { usuario_id: u.usuario_id, nombre: u.nombre + ' BIS', telefono: u.telefono }, false);
+    assert.ok(!c.como(CARMEN, 'api_borrarDatosUsuario', u.usuario_id).ok);
+    c.bien(CARMEN, 'api_baja', u.inscripcion_id, '2026-11-05', 'Motivos de salud');
+    const antes = cifras(), marcas = filas(c, 'Asistencia');
+    assert.ok(!c.como(LUCIA, 'api_borrarDatosUsuario', u.usuario_id).ok);
+    c.bien(CARMEN, 'api_borrarDatosUsuario', u.usuario_id);
+    assert.strictEqual(cifras(), antes);
+    assert.strictEqual(filas(c, 'Asistencia'), marcas);
+    const todo = JSON.stringify(['Usuarios', 'Inscripciones', 'Asistencia', 'Cambios'].map(h => c.SIM.libro.getSheetByName(h).datos.filter(x => x.map(String).includes(u.usuario_id))));
+    assert.ok(!todo.includes(u.nombre) && !todo.includes(u.telefono) && !todo.includes('médica') && !todo.includes('salud'));
+    assert.ok(!c.bien(CARMEN, 'api_usuariosAlta').some(x => x.usuario_id === u.usuario_id));
+    assert.ok(!c.como(CARMEN, 'api_altaUsuario', 'COSTURA', { usuario_id: u.usuario_id, fecha_alta: '2026-11-06' }).ok);
+    c.bien(CARMEN, 'api_altaUsuario', 'COSTURA', { usuario_id: u.usuario_id, nombre: 'Vuelve Otra Vez', fecha_alta: '2026-11-06' });
+    assert.strictEqual(c.bien(CARMEN, 'api_usuario', u.usuario_id).usuario.nombre, 'VUELVE OTRA VEZ');
   },
   'Faltas seguidas y porcentaje'() {
     const c = app('2026-11-06');

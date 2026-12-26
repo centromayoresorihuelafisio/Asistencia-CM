@@ -7,7 +7,7 @@ const fs = require('fs'), p = require('path');
 const montarCliente = require('../pwa/cliente.js');
 const S = __dirname, R = p.join(S, '..');
 let idx = fs.readFileSync(p.join(R, 'Index.html'), 'utf8');
-const gs = ['Config', 'Repo', 'Auth', 'Servicio', 'Api', 'Admin', 'Informes', 'Importar', 'Copias', 'Setup', 'Main']
+const gs = ['Config', 'Repo', 'Auth', 'Servicio', 'Api', 'Admin', 'Informes', 'Importar', 'Copias', 'Cambios', 'Setup', 'Main']
   .map(n => '<script>\n' + fs.readFileSync(p.join(R, n + '.gs'), 'utf8') + '\n</script>').join('\n');
 // Con función (no con texto) para que un «$'» o «$&» del código no se tome como patrón de reemplazo
 idx = idx.replace("<?!= include('Estilos'); ?>", () => '<meta name="viewport" content="width=device-width, initial-scale=1">' + fs.readFileSync(p.join(R, 'Estilos.html'), 'utf8'));

@@ -1095,6 +1095,8 @@ function importarExcel_(monitora, libro, decisiones) {
     anadirFilas_(HOJAS.SESIONES, filasSesion);
     anadirFilas_(HOJAS.ASISTENCIA, filasAsistencia);
     borrarFilas_(HOJAS.ASISTENCIA, borrarAsistencia);   // al final: están por encima de las añadidas
+    apuntarCambios_(monitora, [{ accion: CAMBIO.IMPORTACION, despues: res.usuariosCreados + ' usuarios nuevos, ' + res.inscripciones +
+      ' inscripciones y ' + (res.registros || 0) + ' marcas' + (res.sustituidos ? '; ' + res.sustituidos + ' días sustituidos' : '') }]);
     return res;
   });
 }

@@ -26,6 +26,7 @@
 
     // Iconos de 24 px de las entradas de Gestión (SVG propios, sin descargas)
     const ICONOS_GESTION = {
+      cambios: '<path d="M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2 4.9l-1.4 1.4A9 9 0 1 0 13 3zm-1 5v5l4.3 2.5.7-1.2-3.5-2.1V8z"/>',
       copias: '<path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/>',
       grupos: '<path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/>',
       usuarios: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/>',
@@ -121,7 +122,8 @@
         entradaGestion('g-estados', 'estados', 'Estados de asistencia', c.estados.map(function (e) { return e.etiqueta; }).join(', ')) +
         entradaGestion('g-listas', 'listas', 'Listas', 'Motivos de baja, días libres y observaciones') +
         entradaGestion('g-monitoras', 'monitoras', 'Monitoras', c.monitoras.filter(function (m) { return m.activa; }).length + ' activas') +
-        entradaGestion('g-copias', 'copias', 'Copias de seguridad', textoUltimaCopia(c.copia)) + '</div>'
+        entradaGestion('g-copias', 'copias', 'Copias de seguridad', textoUltimaCopia(c.copia)) +
+        entradaGestion('g-cambios', 'cambios', 'Registro de cambios', 'Quién ha cambiado qué') + '</div>'
       );
     }
 

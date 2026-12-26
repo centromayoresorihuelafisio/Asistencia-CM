@@ -86,6 +86,7 @@ function nuevoIndiceNombres_() {
 }
 
 function anadirAIndiceNombres_(indice, usuario) {
+  if (usuario.nombre === NOMBRE_BORRADO) return;
   const palabras = palabrasNombre_(usuario.nombre);
   const entrada = { usuario_id: normalizarId_(usuario.usuario_id), nombre: usuario.nombre, activo: usuario.activo !== NO, palabras: palabras };
   palabras.forEach(function (p) {
@@ -616,7 +617,16 @@ function guardarSesion_(monitora, payload) {
     // Se borra al final: las filas sobrantes están por encima de las añadidas y no se descolocan.
     borrarFilas_(HOJAS.ASISTENCIA, sobrantes);
 
+    const yaEstaba = (sesionesPorClave_()[fecha + '|' + grupoId] || {}).estado === ESTADO_SESION.REALIZADA;
     guardarFilaSesion_(grupoId, fecha, ESTADO_SESION.REALIZADA, nota, emailRegistro_(monitora), ahora);
+    // Al registro, solo lo que corrige una lista que ya estaba hecha.
+    if (yaEstaba) {
+      const antes = {};
+      filasDia.forEach(function (a) { antes[normalizarId_(a.usuario_id)] = a; });
+      apuntarCambios_(monitora, Object.keys(recibidos).map(function (id) {
+        return cambioDeMarca_(grupoId, fecha, id, antes[id], recibidos[id]);
+      }).filter(Boolean));
+    }
     return { guardados: actualizar.length + nuevas.length };
   });
 }
@@ -703,6 +713,7 @@ function guardarCeldas_(monitora, grupoId, cambios) {
     const actualizar = [];
     const borrar = [];
     const vistos = {};
+    const corregidas = [];   // para el registro de cambios
     const quedan = {};   // fecha → filas de Asistencia que le quedan tras los cambios
     leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) {
       if (a.grupo_id !== grupoId || !fechas[a.fecha]) return;
@@ -710,6 +721,7 @@ function guardarCeldas_(monitora, grupoId, cambios) {
       const c = porClave[k];
       if (!c || (!vistos[k] && c.estado !== ESTADO_SIN_MARCAR)) quedan[a.fecha] = (quedan[a.fecha] || 0) + 1;
       if (!c) return;
+      if (!vistos[k]) corregidas.push(cambioDeMarca_(grupoId, a.fecha, c.usuario_id, a, { estado: c.estado, observaciones: a.observaciones }));
       if (vistos[k] || c.estado === ESTADO_SIN_MARCAR) { borrar.push(a._fila); return; }   // sobrante o «sin marcar»
       vistos[k] = true;
       const fila = filaAsistencia_(grupo, taller, a.fecha, c.usuario_id, c.estado, a.observaciones, email, ahora);
@@ -721,6 +733,7 @@ function guardarCeldas_(monitora, grupoId, cambios) {
       const c = porClave[k];
       if (vistos[k] || c.estado === ESTADO_SIN_MARCAR) return;
       nuevas.push(filaAsistencia_(grupo, taller, c.fecha, c.usuario_id, c.estado, '', email, ahora));
+      if (sesiones[c.fecha + '|' + grupoId]) corregidas.push(cambioDeMarca_(grupoId, c.fecha, c.usuario_id, null, c));
       quedan[c.fecha] = (quedan[c.fecha] || 0) + 1;
     });
     actualizarFilas_(HOJAS.ASISTENCIA, actualizar);
@@ -738,6 +751,7 @@ function guardarCeldas_(monitora, grupoId, cambios) {
     }).map(function (s) { return s._fila; });
     borrarFilas_(HOJAS.SESIONES, sesionesVacias);
     anadirFilas_(HOJAS.SESIONES, sesionesNuevas);
+    apuntarCambios_(monitora, corregidas.filter(Boolean));
     return { guardados: Object.keys(porClave).length, sesionesNuevas: sesionesNuevas.length, sesionesQuitadas: sesionesVacias.length, conflictos: conflictos };
   });
 }
@@ -779,6 +793,8 @@ function cancelarSesion_(monitora, grupoId, fecha, nota, opciones) {
       if (conflicto) return { conflicto: conflicto };
     }
     guardarFilaSesion_(grupoId, fecha, ESTADO_SESION.CANCELADA, String(nota || '').trim(), emailRegistro_(monitora), marcaDeTiempo_());
+    apuntarCambios_(monitora, [{ accion: CAMBIO.SIN_CLASE, grupo_id: grupoId, fecha: fecha,
+      antes: sesion ? (sesion.estado === ESTADO_SESION.REALIZADA ? 'Hecha' : 'Sin clase') : 'Sin pasar lista', despues: 'Sin clase' }]);
     return { cancelada: true, notaAntes: sesion && sesion.estado === ESTADO_SESION.REALIZADA ? sesion.nota : '' };
   });
 }
@@ -837,7 +853,7 @@ function datosGrupo_(monitora, grupoId) {
  */
 function usuariosParaAlta_(monitora) {
   return leerTabla_(HOJAS.USUARIOS)
-    .filter(function (u) { return normalizarId_(u.usuario_id); })
+    .filter(function (u) { return normalizarId_(u.usuario_id) && u.nombre !== NOMBRE_BORRADO; })
     .map(function (u) { return { usuario_id: normalizarId_(u.usuario_id), nombre: u.nombre }; })
     .sort(compararNombres_);
 }
@@ -856,7 +872,10 @@ function altaUsuario_(monitora, grupoId, datos) {
 
     const existente = usuariosPorId_()[id];
     const creado = !existente;
-    const nombre = existente ? existente.nombre : normalizarNombre_(datos.nombre);
+    // Quien pidió borrar sus datos y vuelve: se escriben otra vez.
+    const vuelve = !!existente && existente.nombre === NOMBRE_BORRADO;
+    const nombre = existente && !vuelve ? existente.nombre : normalizarNombre_(datos.nombre);
+    if (!nombre && vuelve) throw errorApp_('Los datos del ID ' + id + ' se borraron. Escribe su nombre para volver a inscribirle.');
     if (!nombre) throw errorApp_('No existe ningún usuario con el ID ' + id + '. Escribe su nombre para crearlo.');
     if (existente && haySolape_(id, grupoId, fechaAlta, null)) {
       throw errorApp_(nombre + ': ya está en el grupo en esas fechas.');
@@ -869,8 +888,9 @@ function altaUsuario_(monitora, grupoId, datos) {
 
     if (creado) {
       anadirFilas_(HOJAS.USUARIOS, [{ usuario_id: id, nombre: nombre, telefono: normalizarTelefono_(datos.telefono), activo: SI }]);
-    } else if (existente.activo === NO) {
+    } else if (existente.activo === NO || vuelve) {
       existente.activo = SI;
+      if (vuelve) Object.assign(existente, { nombre: nombre, telefono: normalizarTelefono_(datos.telefono) });
       actualizarFilas_(HOJAS.USUARIOS, [existente]);
     }
     const inscripcionId = nuevoId_();
@@ -878,6 +898,8 @@ function altaUsuario_(monitora, grupoId, datos) {
       inscripcion_id: inscripcionId, usuario_id: id, grupo_id: grupoId,
       fecha_alta: fechaAlta, fecha_baja: '', motivo_baja: ''
     }]);
+    apuntarCambios_(monitora, (creado ? [{ accion: CAMBIO.USUARIO_NUEVO, usuario_id: id }] : [])
+      .concat([{ accion: CAMBIO.ALTA, usuario_id: id, grupo_id: grupoId, fecha: fechaAlta }]));
     // inscripcion_id: para poder deshacer la inscripción desde el aviso («Deshacer», deshacerAlta_).
     return { creado: creado, nombre: nombre, inscripcion_id: inscripcionId };
   });
@@ -890,15 +912,19 @@ function inscripcionPorId_(inscripcionId) {
 /**
  * Marcas de un usuario en un grupo después de ese último día y que ninguna otra inscripción suya cubre (26-dic-2026):
  * { cuantas, ultima } o null. No se borran nunca: siguen contando, pero conviene saberlo antes de dar la baja.
+ * asistencia: filas ya filtradas (asistenciaQueCuenta_), para no volver a leerlas con cada usuario.
  */
-function marcasPosteriores_(insc, ultimoDia) {
+function marcasPosteriores_(insc, ultimoDia, asistencia) {
   const id = normalizarId_(insc.usuario_id);
+  const suyas = (asistencia || asistenciaQueCuenta_()).filter(function (a) {
+    return a.fecha > ultimoDia && a.grupo_id === insc.grupo_id && normalizarId_(a.usuario_id) === id;
+  });
+  if (!suyas.length) return null;
   const otras = leerTabla_(HOJAS.INSCRIPCIONES).filter(function (i) {
     return i.grupo_id === insc.grupo_id && i.inscripcion_id !== insc.inscripcion_id && normalizarId_(i.usuario_id) === id;
   });
-  const fechas = asistenciaQueCuenta_().filter(function (a) {
-    return a.grupo_id === insc.grupo_id && a.fecha > ultimoDia && normalizarId_(a.usuario_id) === id &&
-      !otras.some(function (i) { return i.fecha_alta <= a.fecha && (!i.fecha_baja || a.fecha <= i.fecha_baja); });
+  const fechas = suyas.filter(function (a) {
+    return !otras.some(function (i) { return i.fecha_alta <= a.fecha && (!i.fecha_baja || a.fecha <= i.fecha_baja); });
   }).map(function (a) { return a.fecha; }).sort();
   return fechas.length ? { cuantas: fechas.length, ultima: fechas[fechas.length - 1] } : null;
 }
@@ -920,6 +946,7 @@ function baja_(monitora, inscripcionId, fechaBaja, motivo, opciones) {
     insc.fecha_baja = fechaBaja;
     insc.motivo_baja = motivo;
     actualizarFilas_(HOJAS.INSCRIPCIONES, [insc]);
+    apuntarCambios_(monitora, [{ accion: CAMBIO.BAJA, usuario_id: normalizarId_(insc.usuario_id), grupo_id: insc.grupo_id, fecha: fechaBaja, despues: motivo }]);
     return { ok: true };
   });
 }
@@ -941,9 +968,11 @@ function deshacerBaja_(monitora, inscripcionId) {
     if (haySolape_(normalizarId_(insc.usuario_id), insc.grupo_id, insc.fecha_alta, insc.inscripcion_id)) {
       throw errorApp_('No se puede deshacer: este usuario ya tiene otra inscripción en el grupo.');
     }
+    const bajaAntes = insc.fecha_baja;
     insc.fecha_baja = '';
     insc.motivo_baja = '';
     actualizarFilas_(HOJAS.INSCRIPCIONES, [insc]);
+    apuntarCambios_(monitora, [{ accion: CAMBIO.DESHACER_BAJA, usuario_id: normalizarId_(insc.usuario_id), grupo_id: insc.grupo_id, fecha: bajaAntes }]);
     return { ok: true };
   });
 }
@@ -965,6 +994,7 @@ function deshacerAlta_(monitora, inscripcionId) {
     });
     if (conAsistencia) throw errorApp_('No se puede deshacer: ya se ha pasado lista con este usuario en el grupo.');
     borrarFilas_(HOJAS.INSCRIPCIONES, [insc._fila]);
+    apuntarCambios_(monitora, [{ accion: CAMBIO.DESHACER_ALTA, usuario_id: id, grupo_id: insc.grupo_id, fecha: insc.fecha_alta }]);
     return { ok: true };
   });
 }
@@ -987,6 +1017,7 @@ function deshacerCancelar_(monitora, grupoId, fecha, nota) {
     } else {
       borrarFilas_(HOJAS.SESIONES, [sesion._fila]);
     }
+    apuntarCambios_(monitora, [{ accion: CAMBIO.CON_CLASE, grupo_id: grupoId, fecha: fecha, antes: 'Sin clase', despues: conMarcas ? 'Hecha' : 'Sin pasar lista' }]);
     return { estado: conMarcas ? ESTADO_SESION.REALIZADA : '' };
   });
 }
@@ -1017,6 +1048,13 @@ function cambiarGrupo_(monitora, inscripcionId, grupoDestino, fecha, opciones) {
       inscripcion_id: nuevoId_(), usuario_id: id, grupo_id: destino.grupo_id,
       fecha_alta: fecha, fecha_baja: '', motivo_baja: ''
     }]);
+    apuntarCambios_(monitora, [cambioDeGrupo_(id, insc.grupo_id, destino.grupo_id, fecha)]);
     return { ok: true };
   });
+}
+
+/** Un cambio de grupo para el registro, con los nombres de los dos grupos. */
+function cambioDeGrupo_(usuarioId, origenId, destinoId, fecha) {
+  const nombre = function (gid) { const g = grupoPorId_(gid); return (g && g.nombre) || gid; };
+  return { accion: CAMBIO.CAMBIO_GRUPO, usuario_id: usuarioId, grupo_id: destinoId, fecha: fecha, antes: nombre(origenId), despues: nombre(destinoId) };
 }

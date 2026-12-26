@@ -167,6 +167,15 @@ function api_usuariosEnBloque(ids, accion, datos) {
   return responder_(function (m) { return usuariosEnBloque_(m, ids, accion, datos); });
 }
 
+/** 26-dic-2026 (Cambios.gs). Borra los datos personales de un usuario y conserva sus cifras. Solo admin. */
+function api_borrarDatosUsuario(usuario_id) {
+  return responder_(function (m) { return borrarDatosUsuario_(m, usuario_id); });
+}
+
+function api_cambios(texto) {
+  return responder_(function (m) { return listaCambios_(m, texto); });
+}
+
 function api_guardarDiaEspecial(datos) {
   return responder_(function (m) { return guardarDiaEspecial_(m, datos); });
 }
@@ -223,6 +232,7 @@ function accionesPWA_() {
     guardarDiaEspecial: api_guardarDiaEspecial, borrarDiaEspecial: api_borrarDiaEspecial,
     guardarEstado: api_guardarEstado, guardarConfig: api_guardarConfig, guardarLista: api_guardarLista,
     guardarMonitora: api_guardarMonitora, cerrarSesionesMonitora: api_cerrarSesionesMonitora, copiaAhora: api_copiaAhora,
+    borrarDatosUsuario: api_borrarDatosUsuario, cambios: api_cambios,
     guardarCeldas: api_guardarCeldas, analizarImportacion: api_analizarImportacion, importarExcel: api_importarExcel
   };
 }

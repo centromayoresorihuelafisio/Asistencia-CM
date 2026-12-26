@@ -252,6 +252,19 @@ function validarDatos() {
     }
   });
 
+  // Inactivos que siguen en un grupo activo y grupos desactivados con gente dentro (26-dic-2026).
+  const hoy = hoy_();
+  const inactivos = {};
+  leerTabla_(HOJAS.USUARIOS).forEach(function (u) { if (u.activo === NO) inactivos[normalizarId_(u.usuario_id)] = true; });
+  const dentro = {};
+  leerTabla_(HOJAS.INSCRIPCIONES).forEach(function (i) {
+    const g = grupos[i.grupo_id];
+    if (!g || (i.fecha_baja && i.fecha_baja <= hoy)) return;
+    if (g.activo === NO) dentro[i.grupo_id] = (dentro[i.grupo_id] || 0) + 1;
+    else if (inactivos[normalizarId_(i.usuario_id)]) avisos.push('Usuarios: el ' + normalizarId_(i.usuario_id) + ' está inactivo, pero sigue inscrito en «' + i.grupo_id + '» y sale en sus listas. Dale de baja' + fila(i));
+  });
+  Object.keys(dentro).forEach(function (g) { avisos.push('Grupos: «' + g + '» está desactivado y tiene ' + dentro[g] + ' inscritos sin baja.'); });
+
   // Marcas de quien no estaba inscrito ese día (una baja con fecha anterior): cuentan, pero no salen en el pase.
   const sueltas = {};
   leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) {

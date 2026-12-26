@@ -92,6 +92,11 @@ function textoACelda_(valor, esquema, columna) {
   if ((esquema.fecha || []).indexOf(columna) >= 0) {
     return valor ? textoAFecha_(valor) : '';
   }
+  // Una fecha y hora leída antes (texto) vuelve a la hoja como fecha.
+  if (typeof valor === 'string' && (esquema.fechaHora || []).indexOf(columna) >= 0) {
+    const p = valor.split(/[- :]/).map(Number);
+    return p.length === 6 ? new Date(p[0], p[1] - 1, p[2], p[3], p[4], p[5]) : valor;
+  }
   // Un texto que empieza por «=» se guardaría como fórmula: con la comilla delante, Sheets lo deja como texto.
   if (typeof valor === 'string' && valor.charAt(0) === '=') return "'" + valor;
   return valor;

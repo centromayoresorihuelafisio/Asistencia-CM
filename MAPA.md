@@ -18,10 +18,11 @@ Qué ve la persona, qué archivos lo controlan y qué vigilar al tocarlo. Máxim
 | **Historial**: cuadrícula del mes, se corrige tocando | `ClienteHistorial.html`, `Informes.gs` (ver), `Servicio.gs` (guardar) | Se guarda solo a los 1,5 s. No pisa la casilla que haya cambiado otra persona |
 | **Informe**: porcentajes, gráficos, PDF y Excel, correo | `ClienteInforme.html`, `Informes.gs` | El % es presentes ÷ (presentes + ausentes); «Justificada» va aparte |
 | **Gestión**: menú, grupos y horarios, «Gestos» | `ClienteGestion.html`, `Admin.gs` | Un horario nuevo vale desde una fecha; lo anterior no cambia |
-| **Gestión › Usuarios**: buscar, ficha, varios a la vez | `ClienteUsuarios.html`, `Admin.gs` | El ID es el del centro. Una monitora solo abre los de sus grupos |
+| **Gestión › Usuarios**: buscar, ficha, varios a la vez | `ClienteUsuarios.html`, `Admin.gs` | El ID es el del centro. Una monitora solo abre los de sus grupos. «Borrar sus datos personales» (solo admin) no tiene vuelta atrás; las cifras quedan |
 | **Gestión › Días libres** y **Tu cuenta** | `ClienteConfiguracion.html`, `Admin.gs`, `Auth.gs` | Un día libre quita ese pendiente |
 | **Gestión › Importar** desde Excel | `ClienteImportar.html`, `Importar.gs` | Lo más delicado: probar antes con pocos datos |
 | **Ajustes** (solo admin): curso, periodos no lectivos, estados, listas, monitoras, «Ver como» | `ClienteConfiguracion.html`, `Admin.gs`, `Auth.gs` | Cambiar cómo cuenta un estado cambia todos los porcentajes |
+| **Ajustes › Registro de cambios**: quién corrigió qué y qué ponía antes | `ClienteCambios.html`, `Cambios.gs` | Nunca guarda teléfonos ni observaciones |
 | **Ajustes › Copias de seguridad** | `ClienteGestion.html`, `Copias.gs` | Se hace sola cada semana al guardar una lista |
 | **Menú «Asistencia» de la hoja**: configuración inicial, importar, validar | `Main.gs`, `Setup.gs`, `Importar.gs` | Las columnas nuevas, siempre al final |
 
