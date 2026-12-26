@@ -1,10 +1,15 @@
 # Plan de mejoras de Asistencia
 
-_19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no hace. Nada de la lista está aplicado._
+_19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no hace. Nada de la tabla está aplicado._
 
 **Ya hecho el 19-dic-2026:** horario de un grupo desde una fecha, no pisar la lista de otra persona, copia de seguridad semanal, buscar a una persona desde Inicio, primeras pruebas automáticas y `CLAUDE.md` corto.
 
 **Ya hecho el 26-dic-2026:** registro de cambios, borrado de datos personales, cierre de curso y preparar el siguiente, «Ya he hablado», alguien solo un día, plazas y lista de espera, y sustituciones con fechas.
+
+**Lo siguiente (pedido por el dueño el 26-dic-2026, por decidir):**
+- **Guía rápida para las monitoras:** cómo hacerla y dónde, dentro de la app o fuera.
+- **Hacerles llegar la app:** una forma mejor de enviarla para que se la instalen.
+- **Aspecto:** mirar la app Tareas, la más conseguida, y ver qué se puede traer aquí.
 
 **Esfuerzo:** pequeño = cambio suelto; medio = una conversación; grande = varias.
 
