@@ -160,9 +160,12 @@
       let html = '';
       if (!n) html += '<p class="vacio">' + (esAdmin() ? 'Todavía no hay grupos.' : 'Todavía no tienes grupos.') + ' Crea el primero con «Nuevo grupo».</p>';
       let tallerActual = null;
+      // El icono del taller es un botón: abre «Icono de Yoga» (ClienteTalleres.html).
       app.gest.grupos.forEach(function (g) {
         if (g.taller !== tallerActual) {
-          html += (tallerActual === null ? '' : '</div>') + '<h3 class="taller">' + esc(g.taller) + '</h3><div class="lista">';
+          html += (tallerActual === null ? '' : '</div>') + '<h3 class="taller"><button type="button" class="boton-icono-taller" data-accion="icono-taller" data-taller="' + esc(g.taller_id) +
+            '" data-nombre="' + esc(g.taller) + '" aria-label="Cambiar el icono de ' + esc(g.taller) + '">' + iconoTaller(g.taller, 'pequeno') + '</button><span>' + esc(g.taller) + '</span>' +
+            cuentaTitulo(app.gest.grupos.filter(function (x) { return x.taller === g.taller; }).length) + '</h3><div class="lista">';
           tallerActual = g.taller;
         }
         html += '<button type="button" class="tarjeta' + (g.activo ? '' : ' inactiva') + '" data-accion="g-grupo" data-grupo="' + esc(g.grupo_id) + '">' +

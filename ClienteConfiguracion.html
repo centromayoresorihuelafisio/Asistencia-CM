@@ -103,11 +103,11 @@
     function irEstados() {
       pantallaSecundaria('g-estados', 'Estados de asistencia', 'Lo que se marca en el pase de lista', volverConfiguracion);
       const tipoTexto = function (t) { const x = TIPOS_ESTADO.find(function (y) { return y[0] === t; }); return x ? x[1] : t; };
-      pintar('<p class="ayuda">La letra es la que se ve en el historial. Cada pase de lista empieza con todos en «' +
+      pintar('<p class="ayuda">Cada estado se ve con su letra; el habitual, con ✓, y la falta, con ✕. Cada pase de lista empieza con todos en «' +
         esc(estadoInfo(app.init.estadoPorDefecto).etiqueta) + '». Toca un estado para cambiarlo.</p>' +
         '<div class="lista">' + app.conf.estados.map(function (e) {
           return '<button type="button" class="tarjeta' + (e.activo ? '' : ' inactiva') + '" data-accion="g-estado" data-codigo="' + esc(e.codigo) + '">' +
-            '<span class="celda grande" style="' + estiloColor(e.color) + '" aria-hidden="true">' + esc(e.letra) + '</span>' +
+            '<span class="celda grande" style="' + estiloColor(e.color) + '" aria-hidden="true">' + marcaEstado(e) + '</span>' +
             '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(e.etiqueta) + '</div><div class="tarjeta-detalle">' + esc(tipoTexto(e.tipo)) + '</div></div>' +
             (e.activo ? '' : '<span class="etiqueta cancelada">Inactivo</span>') + FLECHA + '</button>';
         }).join('') + '</div>' + fab('g-estado-nuevo', 'Nuevo estado'));

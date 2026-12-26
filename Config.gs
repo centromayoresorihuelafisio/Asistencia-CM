@@ -70,8 +70,9 @@ const ESQUEMA = {
     fecha: ['desde', 'hasta']
   },
   [HOJAS.TALLERES]: {
-    columnas: ['taller_id', 'nombre', 'activo'],
-    texto: ['taller_id', 'nombre']
+    // icono y color (26-dic-2026): los elegidos en Gestión › Grupos y talleres; vacíos = automáticos, por el nombre.
+    columnas: ['taller_id', 'nombre', 'activo', 'icono', 'color'],
+    texto: ['taller_id', 'nombre', 'icono', 'color']
   },
   [HOJAS.GRUPOS]: {
     // dias y hora son el último horario. horarios_antes (19-dic-2026): los anteriores, «L,X|10:00|2027-01-10; …»
@@ -325,3 +326,7 @@ const CAMBIO = {
 
 /** Nombre de quien ha pedido borrar sus datos (borrarDatosUsuario_): quedan sus cifras. */
 const NOMBRE_BORRADO = 'DATOS BORRADOS';
+
+// Dibujos y colores que se pueden elegir para un taller (26-dic-2026). Los dibujos están en ClienteTalleres.html.
+const ICONOS_TALLER = ['yoga', 'pilates', 'memoria', 'costura', 'pintura', 'musica', 'libro', 'ordenador', 'baile', 'planta'];
+const COLORES_TALLER = ['#7650c4', '#1a78b4', '#0e7c86', '#b03a8c', '#4a5568'];

@@ -150,6 +150,10 @@
         // Gestión
         case 'g-grupos': irGrupos(); break;
         case 'g-grupo-nuevo': formularioGrupo(''); break;
+        case 'icono-taller': abrirIconoTaller(dato('taller'), dato('nombre')); break;
+        case 'icono-dibujo': elegirIconoTaller('icono', dato('valor')); break;
+        case 'icono-color': elegirIconoTaller('color', dato('valor')); break;
+        case 'icono-guardar': guardarIconoTaller(); break;
         case 'g-grupo': formularioGrupo(dato('grupo')); break;
         case 'g-guardar-grupo': guardarGrupo(dato('grupo')); break;
         case 'g-guardar-horario': guardarConHorario(); break;

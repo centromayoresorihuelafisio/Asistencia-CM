@@ -15,6 +15,7 @@ Este archivo es el resumen. Lo demás está en `docs/`, con los números de secc
 | `docs/IMPORTAR.md` | 10 | Importar Excel y el documento del centro |
 | `docs/PWA-Y-SEGURIDAD.md` | 11, 17 | Entrada con Google, sesiones, despliegue, PWA, iconos |
 | `docs/HISTORIAL.md` | 1, 2, 9, 12, 13, 15, 16 | Qué se hizo, cuándo, por qué y qué falta probar |
+| `docs/REDISENO1_ANALISIS.md` | | Decisiones de aspecto, con sus valores |
 | `PLAN-MEJORAS.md` | | Propuestas pendientes |
 
 ## Decisiones (no reabrir)
@@ -25,7 +26,7 @@ Este archivo es el resumen. Lo demás está en `docs/`, con los números de secc
 - **Sin modo sin conexión**: las listas ya pasadas se reenvían solas, pero la app necesita red para abrirse.
 - Terminología: **usuarios** (asisten) y **monitoras** (pasan lista). Sin barras de género ni códigos internos en pantalla. «Hecha», «No hubo clase» / «Sin clase», «Día libre».
 - El **ID de usuario es el del centro**; nunca se genera otro. Nombre en una columna, `APELLIDOS NOMBRE`, mayúsculas, sin tildes ni símbolos (con Ñ); en pantalla, `nombreVisible`.
-- **Solo tema claro**, color principal tinta `#1f2a44`, un bloque protagonista por pantalla. Rojo = error o aviso, ámbar = por hacer, verde = hecho, gris = día libre. Colores, esquinas y sombras, siempre desde las variables de `:root`.
+- **Solo tema claro**, color principal tinta `#1f2a44`, un bloque protagonista por pantalla. Fondo blanco y listas con raya fina, sin tarjetas ni sombras (`docs/REDISENO1_ANALISIS.md`). Rojo = error o aviso, ámbar = por hacer, verde = hecho, gris = día libre. Colores, esquinas y sombras, siempre desde las variables de `:root`.
 - Móvil con una mano: botones ≥ 52 px, zonas táctiles ≥ 48 px, nombres ≥ 17 px, que quepa a 360 px.
 
 ## Arquitectura
@@ -63,6 +64,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `ClienteConfiguracion.html` | Días libres (también los de Gestión), estados, monitoras, «ver como», cuenta, curso y listas |
 | `ClienteCurso.html` | Cerrar el curso y preparar el siguiente (`cursoCerrado`, `soloVer`) |
 | `ClienteSeguimiento.html` | «Ya he hablado», alguien solo un día, grupo lleno, lista de espera y sustituciones |
+| `ClienteTalleres.html` | Icono y color de cada taller (`iconoTaller`) y el panel para cambiarlos |
 | `ClienteCambios.html` | Ajustes › Registro de cambios |
 | `ClienteImportar.html` | Pantalla Importar y la lectura del `.xlsx` en el navegador |
 | `ClienteGestos.html` | Pulsación larga, deslizar (filas, pestañas, días y meses) y tirar para actualizar |

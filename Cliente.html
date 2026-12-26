@@ -213,6 +213,26 @@
       }
       return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">' + ICONOS_ESTADO[clave] + '</svg>';
     }
+    /**
+     * Marca de un estado para dentro de un círculo de color (pase, panel de estados e Historial, 26-dic-2026): ✓ el
+     * estado por defecto, ✕ la falta y, en los demás, su letra de la hoja Estados.
+     */
+    function marcaEstado(e) {
+      const par = estadosAlternar();
+      if (par && e.codigo === par.presente.codigo) return dibujoLinea('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 3);
+      if (par && e.codigo === par.falta.codigo) return dibujoLinea('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 3);
+      return esc(e.letra);
+    }
+    /** Número que va al lado de un título de sección. */
+    function cuentaTitulo(n) { return ' <span class="cuenta">' + n + '</span>'; }
+    /**
+     * Aro de progreso del bloque protagonista. fraccion: de 0 a 1. clase: «grande» (60 px) y el nivel del %. dentro: SVG del centro.
+     */
+    function aro(fraccion, clase, dentro) {
+      const pct = Math.max(0, Math.min(100, fraccion * 100));
+      return '<svg class="aro' + (clase ? ' ' + clase : '') + '" viewBox="0 0 60 60" aria-hidden="true"><circle class="aro-carril" cx="30" cy="30" r="26"/>' +
+        '<circle class="aro-lleno' + (pct ? '' : ' cero') + '" cx="30" cy="30" r="26" pathLength="100" style="stroke-dashoffset:' + (100 - pct).toFixed(1) + '"/>' + (dentro || '') + '</svg>';
+    }
     /** Chip de un estado: pastilla de color suave con su icono y el texto (por defecto, la etiqueta). */
     function chipEstado(codigo, html, clase) {
       const e = estadoInfo(codigo);
@@ -754,11 +774,20 @@
         for (let k = 0; k < n; k++) h += '<div class="esq ' + clase + '"></div>';
         return h;
       };
+      // Filas con la forma de las de verdad: un círculo (del tamaño del de esa pantalla) y dos líneas.
+      const filas = function (n, circulo) {
+        let h = '<div class="lista">';
+        for (let k = 0; k < n; k++) {
+          h += '<div class="esq-fila"><div class="esq esq-circulo' + (circulo ? ' ' + circulo : '') + '"></div><div class="esq-lineas">' +
+            '<div class="esq" style="width:' + [62, 80, 54, 70][k % 4] + '%"></div><div class="esq" style="width:' + [42, 58, 36, 48][k % 4] + '%"></div></div></div>';
+        }
+        return h + '</div>';
+      };
       let h;
       if (tipo === 'inicio') {
-        h = '<div class="esq esq-prota"></div><div class="esq esq-titulo"></div><div class="lista">' + varias(3, 'esq-tarjeta') + '</div>';
+        h = '<div class="esq esq-prota"></div><div class="esq esq-titulo"></div>' + filas(4);
       } else if (tipo === 'pase') {
-        h = '<div class="esq esq-campo"></div><div class="esq esq-texto"></div><div class="lista">' + varias(8, 'esq-fila') + '</div>';
+        h = '<div class="esq esq-campo"></div><div class="esq esq-texto"></div>' + filas(8, 'pequeno');
       } else if (tipo === 'historial') {
         let lineas = '';
         for (let k = 0; k < 8; k++) lineas += '<div class="esq-linea"><div class="esq esq-nombre"></div>' + varias(6, 'esq-celda') + '</div>';
@@ -766,16 +795,16 @@
       } else if (tipo === 'informe') {
         h = '<div class="esq esq-prota"></div><div class="kpis">' + varias(4, 'esq-kpi') + '</div><div class="hueco-esq"></div>' + varias(2, 'esq-bloque');
       } else if (tipo === 'gestion') {
-        h = '<div class="lista">' + varias(6, 'esq-tarjeta') + '</div>';
+        h = filas(6);
       } else if (tipo === 'grupo') {
-        h = '<div class="esq esq-campo"></div><div class="esq esq-texto"></div><div class="lista">' + varias(6, 'esq-fila') + '</div>';
+        h = '<div class="esq esq-campo"></div><div class="esq esq-texto"></div>' + filas(6);
       } else {
         h = varias(3, 'esq-bloque');
       }
       return '<div class="esqueleto" aria-hidden="true">' + h + '</div>';
     }
 
-    const ICONO_SIN_CONEXION = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.5 5.5 0 0 1 17.5 11.5v.5H19a3 3 0 0 1 3 3c0 1.13-.64 2.11-1.56 2.62l1.45 1.45A4.98 4.98 0 0 0 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14a6 6 0 0 0 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6a4 4 0 0 1 0-8h1.73z"/></svg>';
+    const ICONO_SIN_CONEXION = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M5 12.5a10 10 0 0 1 4-2.4M15.5 10.3a10 10 0 0 1 3.5 2.2M8.5 16a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.5-2.8M10.5 5.1A15 15 0 0 1 22 8.8M12 19.5h.01"/></svg>';
     const ICONO_FALLO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2zm0-4h-2V7h2z"/></svg>';
 
     /** Error de carga: sin conexión o fallo del servidor, con una línea de qué hacer y «Reintentar» (app.reintentar). */
@@ -783,9 +812,9 @@
       const sinConexion = !!(e && e.conexion && !e.servidor);
       return '<div class="estado-error" role="alert">' + (sinConexion ? ICONO_SIN_CONEXION : ICONO_FALLO) +
         '<h2>' + (sinConexion ? 'Sin conexión' : 'Algo ha fallado') + '</h2>' +
-        '<p>' + esc(sinConexion ? 'Comprueba que tienes internet y vuelve a intentarlo.'
+        '<p>' + esc(sinConexion ? 'Comprueba que tienes internet y vuelve a intentarlo. Las listas que ya has guardado no se pierden.'
           : ((e && e.message) || 'No se han podido cargar los datos.')) + '</p>' +
-        '<button type="button" class="boton primario" data-accion="reintentar-carga">Reintentar</button></div>';
+        '<button type="button" class="boton lleno" data-accion="reintentar-carga">Reintentar</button></div>';
     }
     function errorEnVista(e, reintentar) {
       app.reintentar = reintentar;
@@ -1254,6 +1283,8 @@
     // @incluir ClienteInforme
 
     // @incluir ClienteGestion
+
+    // @incluir ClienteTalleres
 
     // @incluir ClienteUsuarios
 

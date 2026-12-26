@@ -119,13 +119,11 @@
         const bajas = d.altasBajas.reduce(function (s, m) { return s + m.bajas; }, 0);
         // El % primero y más grande, en verde, ámbar o rojo según el nivel (5-nov-2026); el resto, en el color del texto.
         const hayPct = t.porcentaje !== null && t.porcentaje !== undefined;
+        html += '<div class="protagonista">' + aro(hayPct ? t.porcentaje / 100 : 0, 'grande' + (hayPct ? ' ' + nivelPorcentaje(t.porcentaje) : '')) +
+          '<div class="prota-cuerpo"><strong class="cifra">' + cifraQueSube(t.porcentaje, true) + '</strong><small>de asistencia</small>' +
+          (hayPct ? '<small class="comparacion" data-comp="total" data-pct="' + t.porcentaje + '"></small>' : '') + '</div>' +
+          '<button type="button" class="info-kpi" data-accion="info-porcentaje" aria-label="Cómo se calcula el % de asistencia">' + ICONO_INFO + '</button></div>';
         html += '<div class="kpis">' +
-          '<div class="kpi kpi-destacado protagonista' + (hayPct ? ' nivel-' + nivelPorcentaje(t.porcentaje) : '') + '"><div class="kpi-valor">' + cifraQueSube(t.porcentaje, true) +
-          '<button type="button" class="info-kpi" data-accion="info-porcentaje" aria-label="Cómo se calcula el % de asistencia">' + ICONO_INFO + '</button></div>' +
-          '<div class="kpi-texto">de asistencia</div>' +
-          (hayPct ? '<span class="pct-barra ' + nivelPorcentaje(t.porcentaje) + '"><span style="width:' + Math.max(0, Math.min(100, Math.round(t.porcentaje))) + '%"></span></span>' : '') +
-          (hayPct ? '<span class="comparacion" data-comp="total" data-pct="' + t.porcentaje + '"></span>' : '') +
-          '</div>' +
           kpi(cifraQueSube(t.usuarios), 'usuarios distintos atendidos') + kpi(cifraQueSube(t.realizadas), 'clases hechas') +
           kpi(cifraQueSube(t.canceladas), 'sin clase') + kpi(cifraQueSube(altas) + ' / ' + cifraQueSube(bajas), 'altas / bajas') +
           kpi(cifraQueSube(t.ausentes), 'faltas') + kpi(cifraQueSube(t.justificadas), 'justificadas (no bajan el %)') + '</div>';
@@ -140,13 +138,13 @@
         html += tarjetasInforme('Por grupo', d.porGrupo, function (r) { return [r.grupo, tallerSiHaceFalta(r.taller, r.grupo)]; }, 'grupo');
         html += columnasMeses(d.porMes);
 
-        html += tituloInforme('Registros por estado', 'estado');
+        html += tituloInforme('Registros por estado');
         html += d.porEstado.length ? '<div class="tabla-scroll"><table class="datos"><thead><tr><th class="texto">Estado</th><th>Registros</th></tr></thead><tbody>' +
           d.porEstado.map(function (e) {
             return '<tr><td class="texto"><span class="celda" style="' + estiloColor(e.color) + '"></span> ' + esc(e.etiqueta) + '</td><td>' + e.registros + '</td></tr>';
           }).join('') + '</tbody></table></div>' : '<p class="vacio">Sin registros.</p>';
 
-        html += tituloInforme('Altas y bajas por mes', 'altas');
+        html += tituloInforme('Altas y bajas por mes');
         html += d.altasBajas.length ? '<div class="tabla-scroll"><table class="datos"><thead><tr><th class="texto">Mes</th><th>Altas</th><th>Bajas</th></tr></thead><tbody>' +
           d.altasBajas.map(function (m) { return '<tr><td class="texto">' + esc(nombreMesCorto(m.mes)) + '</td><td>' + m.altas + '</td><td>' + m.bajas + '</td></tr>'; }).join('') +
           '</tbody></table></div>' : '<p class="vacio">No hay altas ni bajas en este periodo.</p>';
@@ -156,7 +154,7 @@
             d.espera.map(function (e) { return '<tr><td class="texto">' + esc(e.taller) + '</td><td>' + e.personas + '</td></tr>'; }).join('') + '</tbody></table></div>';
         }
         if (d.motivosBaja.length) {
-          html += tituloInforme('Motivos de baja', 'motivos') + '<div class="tabla-scroll"><table class="datos"><thead><tr><th class="texto">Motivo</th><th>Bajas</th></tr></thead><tbody>' +
+          html += tituloInforme('Motivos de baja') + '<div class="tabla-scroll"><table class="datos"><thead><tr><th class="texto">Motivo</th><th>Bajas</th></tr></thead><tbody>' +
             d.motivosBaja.map(function (m) { return '<tr><td class="texto">' + esc(m.motivo) + '</td><td>' + m.bajas + '</td></tr>'; }).join('') +
             '</tbody></table></div>';
         }
@@ -233,8 +231,8 @@
      * ese mes. Debajo, plegada, la tabla con todas las cifras.
      */
     function columnasMeses(filas) {
-      if (!filas.length) return tituloInforme('Por mes', 'mes') + '<p class="vacio">Sin datos en este periodo.</p>';
-      return tituloInforme('Por mes', 'mes') + '<div class="bloque columnas-mes"><div class="columnas">' + filas.map(function (r) {
+      if (!filas.length) return tituloInforme('Por mes') + '<p class="vacio">Sin datos en este periodo.</p>';
+      return tituloInforme('Por mes') + '<div class="bloque columnas-mes"><div class="columnas">' + filas.map(function (r) {
         const hay = r.porcentaje !== null && r.porcentaje !== undefined;
         const alto = hay ? Math.max(2, Math.min(100, Math.round(r.porcentaje))) : 0;
         const mes = mayuscula(MESES[Number(r.mes.substring(5)) - 1].substring(0, 3));
@@ -244,7 +242,7 @@
           '<span class="col-mes">' + esc(mes) + '</span></button>';
       }).join('') + '</div></div>' +
         '<details class="plegable tabla-plegada"><summary>Ver la tabla por mes</summary>' +
-        tabla('', ['Mes'], filas, function (r) { return [nombreMesCorto(r.mes)]; }, 'mes') + '</details>';
+        tabla('', ['Mes'], filas, function (r) { return [nombreMesCorto(r.mes)]; }) + '</details>';
     }
 
     /** Desde el Informe, el Historial de un grupo y mes (el último mes del periodo, sin pasar del actual). */
@@ -293,7 +291,11 @@
       cifrasVistas[clave] = true;
       if (sinMovimiento && sinMovimiento.matches) return;
       const cifras = Array.prototype.slice.call($('vista').querySelectorAll('.cifra-sube'));
-      const barras = Array.prototype.slice.call($('vista').querySelectorAll('.kpi-destacado .pct-barra > span, .tarjeta-informe .pct-barra > span'));
+      const barras = Array.prototype.slice.call($('vista').querySelectorAll('.tarjeta-informe .pct-barra > span'));
+      const aros = Array.prototype.slice.call($('vista').querySelectorAll('.protagonista .aro-lleno'));
+      // Los aros se vacían sin transición y se llenan en el siguiente fotograma.
+      aros.forEach(function (a) { a.setAttribute('data-hasta', a.style.strokeDashoffset); a.style.transition = 'none'; a.style.strokeDashoffset = '100'; });
+      const llenarAros = function () { aros.forEach(function (a) { a.style.transition = ''; a.style.strokeDashoffset = a.getAttribute('data-hasta'); }); };
       const columnas = Array.prototype.slice.call($('vista').querySelectorAll('.columnas-mes .col-barra'));
       columnas.forEach(function (c, i) {
         c.setAttribute('data-alto', c.style.height);
@@ -319,12 +321,14 @@
         if (t < 1) requestAnimationFrame(paso);
       };
       requestAnimationFrame(function (ahora) {
+        requestAnimationFrame(llenarAros);
         barras.forEach(function (b) { b.classList.add('llenando'); b.style.width = b.getAttribute('data-ancho'); });
         columnas.forEach(function (c) { c.classList.add('llenando'); c.style.height = c.getAttribute('data-alto'); });
         paso(ahora);
       });
       // Por si el navegador no da fotogramas (app en segundo plano): las cifras acaban siempre en su valor.
       setTimeout(function () {
+        llenarAros();
         datos.forEach(function (d) { if (d.el.isConnected) d.el.textContent = d.final; });
         barras.forEach(function (b) { b.style.width = b.getAttribute('data-ancho'); });
         columnas.forEach(function (c) { c.style.height = c.getAttribute('data-alto'); });
@@ -340,22 +344,12 @@
         '<button type="button" class="boton ancho" data-accion="cerrar-panel">Entendido</button></div>');
     }
 
-    /** Iconos de los títulos de sección del Informe (5-nov-2026). */
-    const ICONOS_INFORME = {
-      taller: '<path fill="currentColor" d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/>',
-      grupo: '<path fill="currentColor" d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/>',
-      mes: '<path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14zM7 12h5v5H7z"/>',
-      estado: '<path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8z"/>',
-      altas: '<path fill="currentColor" d="M6.99 11 3 15l3.99 4v-3H14v-2H6.99zM21 9l-3.99-4v3H10v2h7.01v3z"/>',
-      motivos: '<path fill="currentColor" d="M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z"/>'
-    };
-    function tituloInforme(titulo, icono) {
-      return '<h3 class="titulo-informe"><span class="icono-titulo"><svg viewBox="0 0 24 24" aria-hidden="true">' +
-        (ICONOS_INFORME[icono] || '') + '</svg></span>' + esc(titulo) + '</h3>';
+    function tituloInforme(titulo, n) {
+      return '<h3 class="titulo-informe">' + esc(titulo) + (n ? cuentaTitulo(n) : '') + '</h3>';
     }
 
-    function tabla(titulo, primeras, filas, celdasIniciales, icono) {
-      const cabeza = titulo ? tituloInforme(titulo, icono) : '';
+    function tabla(titulo, primeras, filas, celdasIniciales) {
+      const cabeza = titulo ? tituloInforme(titulo) : '';
       if (!filas.length) return cabeza + '<p class="vacio">Sin datos en este periodo.</p>';
       return cabeza + '<div class="tabla-scroll"><table class="datos"><thead><tr>' +
         primeras.map(function (p) { return '<th class="texto">' + esc(p) + '</th>'; }).join('') +
@@ -376,12 +370,12 @@
      * color de su nivel y debajo las sesiones y usuarios y la comparación con el periodo anterior. Al tocarla, el
      * desglose y un botón: el Historial del grupo o solo ese taller.
      */
-    function tarjetasInforme(titulo, filas, nombres, icono) {
-      if (!filas.length) return tituloInforme(titulo, icono) + '<p class="vacio">Sin datos en este periodo.</p>';
+    function tarjetasInforme(titulo, filas, nombres, tipo) {
+      if (!filas.length) return tituloInforme(titulo) + '<p class="vacio">Sin datos en este periodo.</p>';
       const linea = function (texto, v) { return '<div><dt>' + esc(texto) + '</dt><dd>' + esc(v) + '</dd></div>'; };
-      const esGrupo = icono === 'grupo';
+      const esGrupo = tipo === 'grupo';
       const mesFinal = app.inf.hasta.substring(0, 7);
-      return tituloInforme(titulo, icono) + '<div class="lista">' + filas.map(function (r) {
+      return tituloInforme(titulo, filas.length) + '<div class="lista">' + filas.map(function (r) {
         const n = nombres(r);
         const hay = r.porcentaje !== null && r.porcentaje !== undefined;
         const nivel = hay ? nivelPorcentaje(r.porcentaje) : '';
@@ -392,13 +386,13 @@
         } else if (!esGrupo && !app.inf.taller_id && app.init.grupos.some(function (g) { return g.taller === r.taller; })) {
           accion = '<button type="button" class="boton compacto" data-accion="inf-taller" data-taller="' + esc(r.taller) + '">Ver solo este taller</button>';
         }
-        return '<details class="tarjeta-informe"><summary>' +
+        return '<details class="tarjeta-informe"><summary>' + iconoTaller(r.taller) + '<span class="ti-cuerpo">' +
           '<span class="ti-fila"><span class="ti-nombre">' + esc(n[0]) + (n[1] ? '<small>' + esc(n[1]) + '</small>' : '') + '</span>' +
           '<strong class="ti-pct' + (nivel ? ' nivel-' + nivel : '') + '">' + esc(porcentaje(r.porcentaje)) + '</strong></span>' +
           (hay ? '<span class="pct-barra ti-barra ' + nivel + '"><span style="width:' + Math.max(0, Math.min(100, Math.round(r.porcentaje))) + '%"></span></span>' : '') +
           '<span class="ti-pie"><span>' + r.realizadas + (r.realizadas === 1 ? ' sesión' : ' sesiones') + ' · ' + r.usuarios + (r.usuarios === 1 ? ' usuario' : ' usuarios') + '</span>' +
           (hay ? '<span class="comparacion" data-comp="' + esc(clave) + '" data-pct="' + r.porcentaje + '"></span>' : '') + '</span>' +
-          '</summary><dl class="ti-desglose">' +
+          '</span></summary><dl class="ti-desglose">' +
           linea('Sin clase', r.canceladas) + linea('Asistencias', r.presentes) + linea('Faltas', r.ausentes) +
           linea('Justificadas', r.justificadas) + linea('Otros (no cuentan)', r.neutros) +
           '</dl>' + (accion ? '<div class="ti-acciones">' + accion + '</div>' : '') + '</details>';

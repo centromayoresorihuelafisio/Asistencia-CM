@@ -142,6 +142,34 @@ function datosConfiguracion_(monitora) {
 
 // ---------- Grupos y talleres ----------
 
+/** Icono y color elegidos de cada taller (vacíos = automáticos): [{ taller_id, nombre, icono, color }]. */
+function iconosTalleres_() {
+  return leerTabla_(HOJAS.TALLERES).filter(function (t) { return t.taller_id; }).map(function (t) {
+    return { taller_id: t.taller_id, nombre: t.nombre || t.taller_id, icono: t.icono || '', color: t.color || '' };
+  });
+}
+
+/**
+ * Cambia el icono y el color de un taller (26-dic-2026). El admin, el de cualquiera; una monitora, el de los talleres
+ * en los que tiene algún grupo suyo (no como sustituta). Devuelve la lista entera, como en api_init.
+ */
+function guardarIconoTaller_(monitora, tallerId, icono, color) {
+  icono = String(icono || '');
+  color = String(color || '').toLowerCase();
+  if (ICONOS_TALLER.indexOf(icono) < 0 || COLORES_TALLER.indexOf(color) < 0) throw errorApp_('Elige un icono y un color de la lista.');
+  return conBloqueo_(function () {
+    const t = leerTabla_(HOJAS.TALLERES).find(function (x) { return x.taller_id === String(tallerId || ''); });
+    if (!t) throw errorApp_('No se encuentra el taller. Vuelve a abrir la pantalla.');
+    const suyo = leerTabla_(HOJAS.GRUPOS).some(function (g) {
+      return g.taller_id === t.taller_id && correosDeGrupo_(g).indexOf(monitora.email) >= 0;
+    });
+    if (!esAdmin_(monitora) && !suyo) throw errorApp_('Solo puedes cambiar el icono de los talleres de tus grupos.');
+    completarCabeceras_(hoja_(HOJAS.TALLERES), HOJAS.TALLERES);   // hojas de antes del 26-dic-2026
+    actualizarFilas_(HOJAS.TALLERES, [Object.assign(t, { icono: icono, color: color })]);
+    return iconosTalleres_();
+  });
+}
+
 /**
  * Crea o modifica un grupo.
  * datos: { grupo_id (vacío = nuevo), nombre, taller_id, taller_nuevo, dias: ['L','X'], hora, monitoras, activo }

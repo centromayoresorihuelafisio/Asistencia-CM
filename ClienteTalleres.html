@@ -1,0 +1,92 @@
+    // ---------- Icono y color de cada taller (26-dic-2026) ----------
+    // Automáticos por el nombre del taller (yoga, pilates…) o los elegidos en Gestión › Grupos y talleres (columnas
+    // icono y color de la hoja Talleres, app.init.talleres). Un taller que no se reconoce lleva el icono general, en gris.
+    // Las claves y los colores tienen que ser los de ICONOS_TALLER y COLORES_TALLER de Config.gs (comprobar/reglas.js).
+
+    const DIBUJOS_TALLER = {
+      yoga: '<circle cx="12" cy="4.8" r="2"/><path d="M12 9.2c-2.6 0-3.6 2.6-6.5 5.3M12 9.2c2.6 0 3.6 2.6 6.5 5.3M9.4 10.5v4.2L4.5 18c-.9.8-.4 2 .8 2h13.4c1.2 0 1.7-1.2.8-2l-4.9-3.3v-4.2"/>',
+      pilates: '<circle cx="5" cy="13" r="1.9"/><path d="M3 19h18M8.5 15.2h5.2L20 6.5M9.5 12l4.6-2.4"/>',
+      memoria: '<path d="M9 18h6M10 21h4M9 15.2c-2-1.2-3.3-3-3.3-5.4a6.3 6.3 0 0 1 12.6 0c0 2.4-1.3 4.2-3.3 5.4z"/>',
+      costura: '<circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.5 20 17M8.2 15.5 20 7"/>',
+      pintura: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.6-2-.5-1.3.3-2.5 1.7-2.5H17a4 4 0 0 0 4-4C21 7 17 3 12 3z"/><path d="M7.5 11h.01M10 7.3h.01M14.5 7.3h.01"/>',
+      musica: '<circle cx="7" cy="17.5" r="2.5"/><circle cx="17" cy="15.5" r="2.5"/><path d="M9.5 17.5V6l10-2v11.5"/>',
+      libro: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/>',
+      ordenador: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2.5 19.5h19"/>',
+      baile: '<circle cx="13" cy="4.5" r="2"/><path d="M6 9l5-1 3 1.5L19 7M11.5 8.5 11 14l3.5 3v4M11 14l-4 6"/>',
+      planta: '<path d="M12 20v-8M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 14c0-3 2.5-5 6.5-5 0 3.5-2.5 5-6.5 5zM8 20h8"/>',
+      general: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5M15.5 5.3a3 3 0 0 1 0 5.4M17 14.3c2.1.6 3.5 2.3 3.5 4.7"/>'
+    };
+    const COLORES_TALLER = ['#7650c4', '#1a78b4', '#0e7c86', '#b03a8c', '#4a5568'];
+    const NOMBRES_DIBUJOS = { yoga: 'Yoga', pilates: 'Pilates', memoria: 'Bombilla', costura: 'Tijeras', pintura: 'Paleta', musica: 'Música',
+      libro: 'Libro', ordenador: 'Ordenador', baile: 'Baile', planta: 'Planta' };
+    const NOMBRES_COLORES = ['Morado', 'Azul', 'Turquesa', 'Rosa', 'Gris'];
+    // Palabras del nombre del taller (en mayúsculas y sin tildes) → dibujo y color (índice de COLORES_TALLER)
+    const TALLERES_AUTOMATICOS = [
+      [/YOGA/, 'yoga', 0], [/PILATES/, 'pilates', 1], [/MEMORIA/, 'memoria', 2], [/COSTURA|GANCHILLO|PUNTO/, 'costura', 3],
+      [/PINTURA|DIBUJO|MANUALIDAD/, 'pintura', 4], [/MUSICA|CORO|CANTO|GUITARRA/, 'musica', 4], [/LECTURA|LIBRO|LITERA|INGLES/, 'libro', 4],
+      [/INFORMATICA|ORDENADOR|MOVIL/, 'ordenador', 4], [/BAILE|DANZA|ZUMBA/, 'baile', 4], [/HUERTO|JARDIN|PLANTA/, 'planta', 4]
+    ];
+
+    /** Dibujo de línea de 24 px con el color del texto. */
+    function dibujoLinea(trazos, grosor) {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (grosor || 1.8) +
+        '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + trazos + '</svg>';
+    }
+
+    /** { icono, color } de un taller por su nombre. */
+    function aspectoTaller(nombre) {
+      const elegido = (app.init.talleres || []).find(function (t) { return t.nombre === nombre; });
+      const texto = paraBuscar(nombre);
+      const auto = TALLERES_AUTOMATICOS.find(function (a) { return a[0].test(texto); });
+      return {
+        icono: elegido && DIBUJOS_TALLER[elegido.icono] ? elegido.icono : auto ? auto[1] : 'general',
+        color: elegido && COLORES_TALLER.indexOf(elegido.color) >= 0 ? elegido.color : COLORES_TALLER[auto ? auto[2] : 4]
+      };
+    }
+
+    /** Icono del taller en su círculo (44 px; clase «pequeno», 36 px). Es un adorno: el nombre va siempre al lado. */
+    function iconoTaller(nombre, clase) {
+      const a = aspectoTaller(nombre);
+      return '<span class="icono-taller' + (clase ? ' ' + clase : '') + '" style="--taller:' + a.color + '" aria-hidden="true">' +
+        dibujoLinea(DIBUJOS_TALLER[a.icono]) + '</span>';
+    }
+
+    // Panel «Icono de Yoga»: el dibujo y el color, a un toque, y «Guardar».
+    let iconoEditado = null;   // { taller_id, nombre, icono, color }
+    function abrirIconoTaller(tallerId, nombre) {
+      const a = aspectoTaller(nombre);
+      iconoEditado = { taller_id: tallerId, nombre: nombre, icono: a.icono, color: a.color };
+      abrirPanel('<div><h3>Icono de ' + esc(nombre) + '</h3>' +
+        '<div class="rejilla-iconos" role="group" aria-label="Dibujo">' + Object.keys(NOMBRES_DIBUJOS).map(function (k) {
+          return '<button type="button" data-accion="icono-dibujo" data-valor="' + k + '" aria-label="' + NOMBRES_DIBUJOS[k] + '">' + dibujoLinea(DIBUJOS_TALLER[k]) + '</button>';
+        }).join('') + '</div><h4 class="subtitulo-panel">Color</h4>' +
+        '<div class="rejilla-iconos" role="group" aria-label="Color">' + COLORES_TALLER.map(function (c, i) {
+          return '<button type="button" class="muestra-color" style="--taller:' + c + '" data-accion="icono-color" data-valor="' + c + '" aria-label="' + NOMBRES_COLORES[i] + '"></button>';
+        }).join('') + '</div><button type="button" class="boton lleno ancho" data-accion="icono-guardar">Guardar</button></div>');
+      marcarIconoElegido();
+    }
+    function marcarIconoElegido() {
+      $('panel').querySelectorAll('.rejilla-iconos button').forEach(function (b) {
+        const color = b.classList.contains('muestra-color');
+        if (!color) b.style.setProperty('--taller', iconoEditado.color);
+        const elegido = b.getAttribute('data-valor') === (color ? iconoEditado.color : iconoEditado.icono);
+        b.classList.toggle('elegido', elegido);
+        b.setAttribute('aria-pressed', elegido ? 'true' : 'false');
+      });
+    }
+    function elegirIconoTaller(campo, valorNuevo) {
+      if (!iconoEditado) return;
+      iconoEditado[campo] = valorNuevo;
+      marcarIconoElegido();
+    }
+    function guardarIconoTaller() {
+      const t = iconoEditado;
+      if (!t) return;
+      if (!NOMBRES_DIBUJOS[t.icono]) { aviso('Elige un dibujo.', true); return; }
+      llamar('api_guardarIconoTaller', t.taller_id, t.icono, t.color).then(function (talleres) {
+        app.init.talleres = talleres;
+        cerrarPanel();
+        aviso('Icono guardado.');
+        if (app.vista === 'g-grupos') irGrupos();
+      }).catch(avisoError);
+    }

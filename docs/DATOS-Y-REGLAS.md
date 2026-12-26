@@ -52,6 +52,7 @@ Registro de cambios (`Cambios.gs`): una fila por corrección, con `cuando`, `qui
 | taller_id | Texto corto único (ej. `YOGA`) |
 | nombre | Nombre para mostrar |
 | activo | `SI` / `NO` |
+| icono, color | 26-dic-2026. Vacíos = automáticos por el nombre. Solo valores de `ICONOS_TALLER` y `COLORES_TALLER` (`Config.gs`). Las columnas se crean solas al guardar el primer icono |
 
 ### Grupos
 | Columna | Descripción |

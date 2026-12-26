@@ -40,6 +40,7 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | `api_cambios(texto)` | 26-dic-2026. Solo admin. Últimos 200 cambios que coincidan: `{ total, cambios: [{ cuando, quien, accion, usuario_id, nombre, grupo, fecha, antes, despues }] }` |
 | `api_hablado(usuario_id, grupo_id, { motivo, hasta, nota })` | 26-dic-2026. «Ya he hablado» de «A vigilar». `motivo`, uno de `SEGUIMIENTO_MOTIVOS`; `hasta`, opcional |
 | `api_apuntarEspera(grupo_id, datos)` · `api_quitarEspera(espera_id)` | 26-dic-2026. Lista de espera. `datos`, como en `api_altaUsuario` (crea al usuario si no existe, o `{ parecidos }`). Devuelve `{ creado, nombre, puesto }` |
+| `api_guardarIconoTaller(tallerId, icono, color)` | 26-dic-2026. Admin, o monitora de un grupo de ese taller (no como sustituta). `api_init` devuelve en `talleres` los elegidos |
 | `api_guardarSustitucion({ grupo_id, email, desde, hasta })` · `api_quitarSustitucion(id)` | 26-dic-2026. Solo admin |
 | `api_cerrarCurso(cerrar)` | 26-dic-2026. Solo admin, con el curso terminado. `false` lo vuelve a abrir |
 | `api_datosRenovar()` | 26-dic-2026. Solo admin. `{ puede, fin, curso, propuesta: { curso, inicio, fin }, grupos: [{ grupo_id, nombre, taller, dias, hora, monitoras, usuarios: [{ usuario_id, nombre, ultima }] }] }` |

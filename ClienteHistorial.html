@@ -123,16 +123,15 @@
       d.filas.forEach(function (f) {
         f.celdas.forEach(function (codigo, i) { if (codigo === SIN_MARCAR && d.columnas[i].estado === 'realizada') sinMarcar++; });
       });
-      html += '<div class="resumen-mes protagonista"><div class="cifra-mes"><strong>' + cifraQueSube(r.porcentaje, true) + '</strong>' +
-        '<span>de asistencia en el mes</span></div>';
-      html += '<div class="resumen-chips">' +
-        '<span class="etiqueta realizada">' + cuantas(r.realizadas, 'hecha', 'hechas') + '</span>' +
-        (r.canceladas ? '<span class="etiqueta cancelada">' + r.canceladas + ' sin clase</span>' : '') +
-        (r.pendientes ? '<span class="etiqueta pendiente">' + r.pendientes + ' sin pasar lista</span>' : '') +
-        (r.justificadas ? '<span class="etiqueta cancelada">' + cuantas(r.justificadas, 'justificada', 'justificadas') + '</span>' : '') +
-        (r.especiales ? '<span class="etiqueta especial">' + cuantas(r.especiales, 'día libre', 'días libres') + '</span>' : '') +
-        (sinMarcar ? '<span class="etiqueta sin-marcar">' + cuantas(sinMarcar, 'casilla sin marcar', 'casillas sin marcar') + '</span>' : '') +
-        '</div></div>';
+      const hayPct = r.porcentaje !== null && r.porcentaje !== undefined;
+      html += '<div class="protagonista">' + aro(hayPct ? r.porcentaje / 100 : 0, 'grande' + (hayPct ? ' ' + nivelPorcentaje(r.porcentaje) : '')) +
+        '<div class="prota-cuerpo"><strong class="cifra">' + cifraQueSube(r.porcentaje, true) + '</strong><small>' + esc(['de asistencia',
+          cuantas(r.realizadas, 'hecha', 'hechas'),
+          r.canceladas ? r.canceladas + ' sin clase' : '',
+          r.pendientes ? r.pendientes + ' sin pasar lista' : '',
+          r.justificadas ? cuantas(r.justificadas, 'justificada', 'justificadas') : '',
+          r.especiales ? cuantas(r.especiales, 'día libre', 'días libres') : '',
+          sinMarcar ? cuantas(sinMarcar, 'casilla sin marcar', 'casillas sin marcar') : ''].filter(Boolean).join(' · ').replace(/(\d) /g, '$1\u00a0')) + '</small></div></div>';
       const claveCifras = 'hist|' + app.hist.grupo_id + '|' + app.hist.mes;
 
       if (!d.columnas.length) {
@@ -180,7 +179,7 @@
       html += '<td></td></tr></tfoot></table></div>';
 
       html += '<div class="leyenda">' + d.estados.filter(function (e) { return e.activo; }).map(function (e) {
-        return '<span><span class="celda" style="' + estiloColor(e.color) + '">' + esc(e.letra) + '</span> ' + esc(e.etiqueta) + '</span>';
+        return '<span><span class="celda" style="' + estiloColor(e.color) + '">' + marcaEstado(e) + '</span> ' + esc(e.etiqueta) + '</span>';
       }).join('') +
         '<span><span class="celda sin-marcar">?</span> Sin marcar</span>' +
         '<span><span class="celda muestra col-cancelada">–</span> Sin clase</span>' +
@@ -227,7 +226,7 @@
         return '<td class="' + clase.trim() + '"' + (c.estado === 'cancelada' ? ' title="Sin clase"' : '') + atributos + '>' + dentro + '</td>';
       }
       const e = estadoInfo(codigo, d.estados);
-      return '<td class="' + clase.trim() + '"' + atributos + '><span class="celda" style="' + estiloColor(e.color) + '" title="' + esc(e.etiqueta) + '">' + esc(e.letra) + '</span></td>';
+      return '<td class="' + clase.trim() + '"' + atributos + '><span class="celda" style="' + estiloColor(e.color) + '" title="' + esc(e.etiqueta) + '">' + marcaEstado(e) + '</span></td>';
     }
 
     /** Pone un estado en una casilla, la vuelve a pintar en su sitio y programa el guardado. */
@@ -282,8 +281,7 @@
       if (!f || !c || !celdaEditable(d, f.celdas[i], c)) return;
       app.hist.celda = { nf: nf, i: i };
       // «Sin marcar», un botón más de la cuadrícula de estados (con su mismo tamaño e icono).
-      const sinMarcar = '<button type="button" class="opcion-estado" data-accion="celda-estado" data-estado="" style="' + estiloEstado(SIN_MARCAR) + '">' +
-        iconoEstado(estadoInfo(SIN_MARCAR)) + 'Sin marcar</button>';
+      const sinMarcar = botonEstado('celda-estado', estadoInfo(SIN_MARCAR), '');
       const botones = botonesEstados('celda-estado').replace(/<\/div>$/, sinMarcar + '</div>');
       abrirPanel('<div><h3>' + esc(nombreVisible(f.nombre)) + '</h3><p>' + esc(mayuscula(fechaLarga(c.fecha))) + '</p>' +
         botones.replace('data-estado="' + esc(f.celdas[i]) + '"', 'data-estado="' + esc(f.celdas[i]) + '" data-elegido="1"') + '</div>');

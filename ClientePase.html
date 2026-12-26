@@ -233,20 +233,19 @@
      */
     function filaUsuario(u, i, recien) {
       const e = estadoInfo(u.estado);
-      // Si no está en el estado por defecto, la fila toma un tinte de su color y el chip va relleno (Estilos.html).
-      const tinte = u.estado !== app.init.estadoPorDefecto ? ' style="--tinte:' + esc(e.color) + '"' : '';
+      // La marca va a la izquierda (26-dic-2026; antes, un chip a la derecha): suave en el estado por defecto; en los
+      // demás, rellena, con la fila algo teñida y el nombre del estado debajo (Estilos.html).
+      const distinto = u.estado !== app.init.estadoPorDefecto;
+      const tinte = distinto ? ' style="--tinte:' + esc(e.color) + '"' : '';
       const nombre = nombreVisible(u.nombre);
       return '<div class="fila-usuario" role="button" tabindex="0" data-accion="alternar" data-indice="' + i + '" id="fila' + i + '"' + tinte +
         ' aria-label="' + esc(nombre) + ': ' + esc(e.etiqueta) + '. Tocar para cambiar">' +
-        '<div class="nombre">' + esc(nombre) +
+        '<span class="marca-pase' + (u.estado === SIN_MARCAR ? ' sin-marcar' : '') + (recien ? ' recien' : '') + '" style="' + estiloEstado(u.estado) + '" aria-hidden="true">' + marcaEstado(e) + '</span>' +
+        '<div class="nombre">' + esc(nombre) + (distinto ? '<span class="nombre-estado">' + esc(e.etiqueta) + '</span>' : '') +
         (u.faltasSeguidas ? '<span class="faltas-seguidas">' + u.faltasSeguidas + ' faltas seguidas</span>' : '') +
         (u.solo_dia ? '<span class="obs">Solo este día</span>' : '') +
         (u.observaciones ? '<span class="obs">' + esc(u.observaciones) + '</span>' : '') + '</div>' +
-        // El estado por defecto (Asistido) va solo con su icono, para dejar sitio al nombre; el resto, con chip y texto.
         // El lector de pantalla lee el estado en el aria-label de la fila.
-        '<span class="estado-fila">' + (u.estado === app.init.estadoPorDefecto
-          ? '<span class="chip solo-icono' + (recien ? ' recien' : '') + '" style="' + estiloEstado(u.estado) + '" title="' + esc(e.etiqueta) + '">' + iconoEstado(e) + '</span>'
-          : chipEstado(u.estado, undefined, recien ? 'recien' : '')) + '</span>' +
         // La llamada está en el panel de «⋮» (abrirPanelUsuario), para dejar sitio al nombre.
         '<button type="button" class="mas-opciones" data-accion="usuario" data-indice="' + i + '" aria-label="Más opciones de ' + esc(nombre) + '">' +
         ICONO_MAS_OPCIONES + '</button></div>';
@@ -352,11 +351,13 @@
       else guardarPase(true);
     }
 
+    /** Botón grande de un estado en un panel: el círculo de su color con su marca y el nombre. */
+    function botonEstado(accion, e, valorEstado) {
+      return '<button type="button" class="opcion-estado" data-accion="' + accion + '" data-estado="' + esc(valorEstado) +
+        '" style="' + estiloColor(e.color) + '"><span class="circulo-estado" aria-hidden="true">' + marcaEstado(e) + '</span><span>' + esc(e.etiqueta) + '</span></button>';
+    }
     function botonesEstados(accion) {
-      return '<div class="opciones-estado">' + app.init.estados.map(function (e) {
-        return '<button type="button" class="opcion-estado" data-accion="' + accion + '" data-estado="' + esc(e.codigo) +
-          '" style="' + estiloEstado(e.codigo) + '">' + iconoEstado(e) + esc(e.etiqueta) + '</button>';
-      }).join('') + '</div>';
+      return '<div class="opciones-estado">' + app.init.estados.map(function (e) { return botonEstado(accion, e, e.codigo); }).join('') + '</div>';
     }
 
     /** Añade un texto rápido a las observaciones (separado por coma), si no está ya. */

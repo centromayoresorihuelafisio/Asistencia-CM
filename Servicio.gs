@@ -337,6 +337,7 @@ function datosIniciales_(monitora) {
     estadoPorDefecto: ESTADO_POR_DEFECTO,
     motivosBaja: valoresLista_(LISTA_MOTIVO_BAJA).filter(function (m) { return MOTIVOS_RESERVADOS.indexOf(m) < 0; }),
     obsRapidas: valoresLista_(LISTA_OBS_RAPIDA),
+    talleres: iconosTalleres_(),
     grupos: gruposAccesibles_(monitora).map(function (g) { return grupoParaCliente_(g, talleres); })
       .sort(function (a, b) { return (a.taller + a.nombre).localeCompare(b.taller + b.nombre, 'es'); })
   };

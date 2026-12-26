@@ -168,8 +168,8 @@
           const guardado = etiquetaGuardado(p.grupo_id, p.fecha);
           const detalle = [p.hora || '', tallerSiHaceFalta(p.taller, p.nombre)].filter(Boolean).join(' · ');
           html += '<div class="tarjeta pendiente con-accion"><button type="button" class="tarjeta-abrir" data-accion="pase" data-grupo="' +
-            esc(p.grupo_id) + '" data-fecha="' + esc(p.fecha) + '"><div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(p.nombre) +
-            '</div>' + (detalle ? '<div class="tarjeta-detalle">' + esc(detalle) + '</div>' : '') + '</div>' + guardado + '</button>' +
+            esc(p.grupo_id) + '" data-fecha="' + esc(p.fecha) + '">' + iconoTaller(p.taller) + '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(p.nombre) +
+            '</div>' + (detalle ? '<div class="tarjeta-detalle">' + esc(detalle) + '</div>' : '') + guardado + '</div></button>' +
             (guardado ? '' : '<button type="button" class="mas-opciones" data-accion="menu-pendiente" data-grupo="' + esc(p.grupo_id) +
               '" data-fecha="' + esc(p.fecha) + '" aria-label="Más opciones de ' + esc(p.nombre) + ', ' + esc(fechaLarga(p.fecha)) + '">' +
               ICONO_MAS_OPCIONES + '</button>') + '</div>';
@@ -185,21 +185,20 @@
       if (esHoy) html += '<div id="huecoVigilar">' + htmlVigilar(deMemoria('api_vigilar', [])) + '</div>';
 
       // Título de sección fuera de las tarjetas; el progreso ya está en el bloque protagonista.
-      html += '<h2 class="seccion">' + (d.fecha === d.hoy ? 'Clases de hoy' : 'Clases del día') + '</h2>';
+      html += '<h2 class="seccion">' + (d.fecha === d.hoy ? 'Clases de hoy' : 'Clases del día') + (d.grupos.length ? cuentaTitulo(d.grupos.length) : '') + '</h2>';
       if (!d.grupos.length) {
-        html += '<p class="vacio">No hay clases este día.</p>';
+        html += '<div class="sin-clases">' + ICONO_CALENDARIO_VACIO + 'No hay clases este día.</div>';
       } else {
         // Una sola lista por hora, como la agenda del día (4-nov-2026; el servidor la manda ordenada).
         // El taller va en el detalle solo si no está ya en el nombre del grupo.
         html += '<div class="lista">';
         d.grupos.forEach(function (g) {
-          const detalle = [tallerSiHaceFalta(g.taller, g.nombre), g.inscritos ? g.inscritos + (g.inscritos === 1 ? ' usuario' : ' usuarios') : 'Sin usuarios']
+          const detalle = [g.hora, tallerSiHaceFalta(g.taller, g.nombre), g.inscritos ? g.inscritos + (g.inscritos === 1 ? ' usuario' : ' usuarios') : 'Sin usuarios']
             .filter(Boolean).join(' · ');
           html += '<button type="button" class="tarjeta" data-accion="pase" data-grupo="' + esc(g.grupo_id) +
-            '" data-fecha="' + esc(d.fecha) + '"><span class="lead">' + (g.hora ? esc(g.hora) : '—') + '</span>' +
+            '" data-fecha="' + esc(d.fecha) + '">' + iconoTaller(g.taller) +
             '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(g.nombre) +
-            '</div><div class="tarjeta-detalle">' + esc(detalle) + '</div></div>' +
-            etiquetaSesion(g, d.fecha) + '</button>';
+            '</div><div class="tarjeta-detalle">' + esc(detalle) + '</div>' + etiquetaSesion(g, d.fecha) + '</div>' + FLECHA + '</button>';
         });
         html += '</div>';
       }
@@ -214,7 +213,7 @@
       if (app.init.grupos.length) html += '<div class="lista lista-plegable">';
       app.init.grupos.forEach(function (g) {
         html += '<div class="tarjeta con-accion"><button type="button" class="tarjeta-abrir" data-accion="pase" data-grupo="' + esc(g.grupo_id) +
-          '" data-fecha="' + esc(d.fecha) + '"><div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(g.nombre) + '</div>' +
+          '" data-fecha="' + esc(d.fecha) + '">' + iconoTaller(g.taller) + '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(g.nombre) + '</div>' +
           '<div class="tarjeta-detalle">' + esc([tallerSiHaceFalta(g.taller, g.nombre), horario(g)].filter(Boolean).join(' · ')) + '</div></div></button>' +
           '<button type="button" class="mas-opciones" data-accion="menu-grupo" data-grupo="' + esc(g.grupo_id) + '" aria-label="Más opciones de ' +
           esc(g.nombre) + '">' + ICONO_MAS_OPCIONES + '</button></div>';
@@ -267,8 +266,9 @@
       return { total: total, hechas: hechas };
     }
 
-    // Bloque protagonista de Inicio (30-nov-2026; sustituye al anillo junto a «Hoy» y al dibujo de «Todo al día»).
-    // La barra se pinta con lo que había la vez anterior y crece hasta lo de ahora (animarProgreso).
+    // Bloque protagonista de Inicio: bajo, con un aro (26-dic-2026; antes, la cifra grande y una barra).
+    // El aro se pinta con lo que había la vez anterior y crece hasta lo de ahora (animarProgreso).
+    const ICONO_CALENDARIO_VACIO = dibujoLinea('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15.5h6"/>');
     const progresoVisto = {};   // fecha → fracción que se enseñó la última vez
     let progresoNuevo = null;   // { fecha, fraccion } por animar tras pintar
     function htmlProtagonistaDia(d) {
@@ -276,10 +276,9 @@
       // Los pendientes de otros días ya tienen su fila debajo («Pendientes»): aquí solo cuentan para «Todo al día».
       const otros = pendientesDe(d).filter(function (p) { return p.fecha !== d.fecha; }).length;
       const esHoy = d.fecha === d.hoy;
-      const etiqueta = '<span class="prota-etiqueta">' + (esHoy ? 'Listas de hoy' : 'Listas del día') + '</span>';
       if (!prog.total) {
-        return '<div class="protagonista">' + etiqueta + '<div class="prota-cifra prota-cifra-texto">Sin listas que pasar</div>' +
-          '<p class="prota-pie">' + (d.grupos.length ? 'Ningún grupo con usuarios este día' : 'No hay clases este día') + '</p></div>';
+        return '<div class="protagonista"><div class="prota-cuerpo"><strong>Sin listas que pasar</strong>' +
+          '<small>' + (d.grupos.length ? 'Ningún grupo con usuarios este día' : 'No hay clases este día') + '</small></div></div>';
       }
       const fraccion = prog.hechas / prog.total;
       const antes = progresoVisto[d.fecha] === undefined ? fraccion : progresoVisto[d.fecha];
@@ -288,26 +287,28 @@
       progresoNuevo = { fecha: d.fecha, fraccion: fraccion };
       const faltan = prog.total - prog.hechas;
       const completo = faltan === 0;
-      const pie = completo ? (esHoy && !otros ? 'Todo al día' : 'Todas hechas') : (faltan === 1 ? 'Falta 1' : 'Faltan ' + faltan);
       const texto = prog.hechas + ' de ' + prog.total + (prog.total === 1 ? ' lista hecha' : ' listas hechas');
       const etiquetaTocar = faltan ? 'Pasar la siguiente lista' : 'Ver los pendientes';
       return (tocable ? '<button type="button" class="protagonista tocable' + (completo ? ' completo' : '') + '" data-accion="siguiente-lista" aria-label="' +
-        esc(texto + '. ' + etiquetaTocar) + '">' : '<div class="protagonista' + (completo ? ' completo' : '') + '">') + etiqueta +
-        '<span class="prota-cifra" role="img" aria-label="' + esc(texto) + '"><strong>' + prog.hechas + '</strong><span> de ' + prog.total + '</span></span>' +
-        '<span class="prota-barra" aria-hidden="true"><span style="transform:scaleX(' + antes.toFixed(3) + ')"></span></span>' +
-        '<span class="prota-pie">' + (completo ? ICONO_GUARDAR : '') + '<span>' + esc(pie) + '</span>' +
-        (tocable ? '<span class="prota-ir">' + esc(etiquetaTocar) + ' ›</span>' : '') + '</span>' + (tocable ? '</button>' : '</div>');
+        esc(texto + '. ' + etiquetaTocar) + '">' : '<div class="protagonista' + (completo ? ' completo' : '') + '">') +
+        aro(antes, '', completo ? '<path class="aro-hecho" d="m20 31 7 7 14-15"/>' : '') +
+        '<span class="prota-cuerpo"><strong>' + esc(texto) + '</strong><small>' +
+        esc(tocable ? etiquetaTocar : esHoy ? 'Todo al día' : 'Todas hechas') + '</small></span>' +
+        (tocable ? '<span class="flecha" aria-hidden="true">›</span></button>' : '</div>');
     }
     function animarProgreso() {
       const p = progresoNuevo;
       progresoNuevo = null;
       if (!p) return;
       progresoVisto[p.fecha] = p.fraccion;
-      const barra = $('vista').querySelector('.prota-barra > span');
-      if (!barra) return;
+      const lleno = $('vista').querySelector('.protagonista .aro-lleno');
+      if (!lleno) return;
       // Dos fotogramas: el primero pinta el valor anterior y el segundo arranca la transición hasta el nuevo.
       requestAnimationFrame(function () {
-        requestAnimationFrame(function () { barra.style.transform = 'scaleX(' + p.fraccion.toFixed(3) + ')'; });
+        requestAnimationFrame(function () {
+          lleno.classList.toggle('cero', !p.fraccion);
+          lleno.style.strokeDashoffset = (100 - p.fraccion * 100).toFixed(1);
+        });
       });
     }
 

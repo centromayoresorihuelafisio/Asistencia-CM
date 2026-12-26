@@ -9,7 +9,6 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 **Lo siguiente (pedido por el dueño el 26-dic-2026, por decidir):**
 - **Guía rápida para las monitoras:** cómo hacerla y dónde, dentro de la app o fuera.
 - **Hacerles llegar la app:** una forma mejor de enviarla para que se la instalen.
-- **Aspecto:** mirar la app Tareas, la más conseguida, y ver qué se puede traer aquí.
 
 **Esfuerzo:** pequeño = cambio suelto; medio = una conversación; grande = varias.
 

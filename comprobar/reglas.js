@@ -37,6 +37,25 @@ const payload = (d, cambios) => Object.assign({ grupo_id: d.grupo.grupo_id, fech
 const filas = (c, hoja) => c.SIM.libro.getSheetByName(hoja).datos.length - 1;
 
 const pruebas = {
+  'Icono y color de un taller: quién puede, qué vale y la hoja sin las columnas nuevas'() {
+    const c = app('2026-11-06');
+    const poner = (quien, taller, icono, color) => c.como(quien, 'api_guardarIconoTaller', taller, icono, color);
+    assert.ok(c.bien(CARMEN, 'api_init').talleres.every(t => t.icono === '' && t.color === ''));
+    assert.ok(poner(CARMEN, 'YOGA', 'musica', '#B03A8C').ok);
+    const yoga = c.bien(CARMEN, 'api_init').talleres.find(t => t.taller_id === 'YOGA');
+    assert.deepStrictEqual([yoga.icono, yoga.color, yoga.nombre], ['musica', '#b03a8c', 'Yoga']);
+    assert.ok(!poner(CARMEN, 'YOGA', 'musica', 'red').ok && !poner(CARMEN, 'YOGA', '<b>', '#b03a8c').ok && !poner(CARMEN, 'NADA', 'yoga', '#b03a8c').ok);
+    const suyos = c.bien(LUCIA, 'api_init').grupos.map(g => g.taller_id);
+    ['YOGA', 'PILATES', 'MEMORIA', 'COSTURA'].forEach(t => assert.strictEqual(poner(LUCIA, t, 'libro', '#4a5568').ok, suyos.includes(t), t));
+  },
+  'Los iconos y colores de taller del cliente son los que admite el servidor'() {
+    const c = app('2026-11-06');
+    const cliente = fs.readFileSync(path.join(RAIZ, 'ClienteTalleres.html'), 'utf8');
+    const lista = n => JSON.parse(JSON.stringify(vm.runInContext(n, c)));
+    const de = n => vm.runInThisContext('(' + cliente.match(new RegExp('const ' + n + ' = ([\\[{][\\s\\S]*?[\\]}]);'))[1] + ')');
+    assert.deepStrictEqual(Object.keys(de('DIBUJOS_TALLER')).filter(k => k !== 'general'), lista('ICONOS_TALLER'));
+    assert.deepStrictEqual(de('COLORES_TALLER'), lista('COLORES_TALLER'));
+  },
   'Todas las api_* se pueden pedir desde la PWA'() {
     const c = app('2026-11-06');
     const enPWA = Object.values(c.accionesPWA_()).map(f => f.name);

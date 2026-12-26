@@ -220,6 +220,10 @@ function api_quitarEspera(esperaId) {
   return responder_(function (m) { return quitarEspera_(m, esperaId); });
 }
 
+function api_guardarIconoTaller(tallerId, icono, color) {
+  return responder_(function (m) { return guardarIconoTaller_(m, tallerId, icono, color); });
+}
+
 function api_guardarSustitucion(datos) {
   return responder_(function (m) { return guardarSustitucion_(m, datos); });
 }
@@ -269,7 +273,7 @@ function accionesPWA_() {
     guardarEstado: api_guardarEstado, guardarConfig: api_guardarConfig, guardarLista: api_guardarLista,
     guardarMonitora: api_guardarMonitora, cerrarSesionesMonitora: api_cerrarSesionesMonitora, copiaAhora: api_copiaAhora,
     hablado: api_hablado, apuntarEspera: api_apuntarEspera, quitarEspera: api_quitarEspera,
-    guardarSustitucion: api_guardarSustitucion, quitarSustitucion: api_quitarSustitucion, cerrarCurso: api_cerrarCurso, datosRenovar: api_datosRenovar, renovarCurso: api_renovarCurso, borrarDatosUsuario: api_borrarDatosUsuario, cambios: api_cambios,
+    guardarIconoTaller: api_guardarIconoTaller, guardarSustitucion: api_guardarSustitucion, quitarSustitucion: api_quitarSustitucion, cerrarCurso: api_cerrarCurso, datosRenovar: api_datosRenovar, renovarCurso: api_renovarCurso, borrarDatosUsuario: api_borrarDatosUsuario, cambios: api_cambios,
     guardarCeldas: api_guardarCeldas, analizarImportacion: api_analizarImportacion, importarExcel: api_importarExcel
   };
 }
