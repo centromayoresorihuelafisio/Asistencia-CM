@@ -23,7 +23,8 @@ const HOJAS = {
 
 /**
  * Columnas de cada hoja, en orden.
- * - texto: columnas con formato de texto (@) para no perder ceros ni convertir valores.
+ * - texto: columnas con formato de texto (@) para no perder ceros ni convertir valores (una nota «3/4» se volvería
+ *   una fecha). Se pone al escribir cada fila (ponerFormatoTexto_), no solo en la configuración inicial.
  * - fecha: fechas reales en la hoja; viajan como texto yyyy-MM-dd.
  * - fechaHora: fecha y hora de guardado.
  */
@@ -35,7 +36,7 @@ const ESQUEMA = {
     // ya no se usan, pero siguen en la hoja para no mover las columnas.
     columnas: ['email', 'nombre', 'rol', 'activa', 'clave_hash', 'usuario', 'sal', 'debe_cambiar', 'intentos',
       'bloqueada_hasta', 'ultimo_acceso', 'solicitada'],
-    texto: ['email', 'clave_hash', 'usuario', 'sal', 'bloqueada_hasta', 'ultimo_acceso', 'solicitada']
+    texto: ['email', 'nombre', 'clave_hash', 'usuario', 'sal', 'bloqueada_hasta', 'ultimo_acceso', 'solicitada']
   },
   // Sesiones abiertas de la app instalable (9-nov-2026, Auth.gs): una fila por aparato. Solo la huella del token
   // (nunca el token). Duran hasta que se cierran: «Cerrar sesión», cambio de contraseña, monitora desactivada o
@@ -46,44 +47,44 @@ const ESQUEMA = {
   },
   [HOJAS.TALLERES]: {
     columnas: ['taller_id', 'nombre', 'activo'],
-    texto: ['taller_id']
+    texto: ['taller_id', 'nombre']
   },
   [HOJAS.GRUPOS]: {
     // dias y hora son el último horario. horarios_antes (19-dic-2026): los anteriores, «L,X|10:00|2027-01-10; …»
     // (días, hora y último día en que valió), para que cambiar el horario no toque los días ya pasados.
     columnas: ['grupo_id', 'taller_id', 'nombre', 'monitoras', 'dias', 'hora', 'curso', 'activo', 'horarios_antes'],
-    texto: ['grupo_id', 'taller_id', 'dias', 'hora', 'curso', 'horarios_antes']
+    texto: ['grupo_id', 'taller_id', 'nombre', 'monitoras', 'dias', 'hora', 'curso', 'horarios_antes']
   },
   [HOJAS.USUARIOS]: {
     columnas: ['usuario_id', 'nombre', 'telefono', 'activo'],
-    texto: ['usuario_id', 'telefono']
+    texto: ['usuario_id', 'nombre', 'telefono']
   },
   [HOJAS.INSCRIPCIONES]: {
     columnas: ['inscripcion_id', 'usuario_id', 'grupo_id', 'fecha_alta', 'fecha_baja', 'motivo_baja'],
-    texto: ['inscripcion_id', 'usuario_id', 'grupo_id'],
+    texto: ['inscripcion_id', 'usuario_id', 'grupo_id', 'motivo_baja'],
     fecha: ['fecha_alta', 'fecha_baja']
   },
   [HOJAS.SESIONES]: {
     columnas: ['fecha', 'grupo_id', 'estado', 'nota', 'registrada_por', 'timestamp'],
-    texto: ['grupo_id'],
+    texto: ['grupo_id', 'estado', 'nota', 'registrada_por'],
     fecha: ['fecha'],
     fechaHora: ['timestamp']
   },
   [HOJAS.ASISTENCIA]: {
     columnas: ['clave', 'fecha', 'grupo_id', 'usuario_id', 'estado', 'taller', 'grupo', 'mes',
       'observaciones', 'registrada_por', 'timestamp'],
-    texto: ['clave', 'grupo_id', 'usuario_id', 'estado', 'mes'],
+    texto: ['clave', 'grupo_id', 'usuario_id', 'estado', 'taller', 'grupo', 'mes', 'observaciones', 'registrada_por'],
     fecha: ['fecha'],
     fechaHora: ['timestamp']
   },
   [HOJAS.ESTADOS]: {
     // letra: abreviatura que se ve en el historial (X, J, E…). Se añadió el 3-nov-2026 al final para no mover columnas.
     columnas: ['codigo', 'etiqueta', 'tipo', 'color', 'activo', 'letra'],
-    texto: ['codigo', 'color', 'letra']
+    texto: ['codigo', 'etiqueta', 'color', 'letra']
   },
   [HOJAS.LISTAS]: {
     columnas: ['lista', 'valor'],
-    texto: ['lista']
+    texto: ['lista', 'valor']
   },
   [HOJAS.CONFIG]: {
     columnas: ['clave', 'valor'],
@@ -92,7 +93,7 @@ const ESQUEMA = {
   // Días sin clase: festivos, asuntos propios, vacaciones… grupo_id vacío = afecta a todos los grupos.
   [HOJAS.DIAS_ESPECIALES]: {
     columnas: ['fecha', 'tipo', 'descripcion', 'grupo_id'],
-    texto: ['grupo_id'],
+    texto: ['tipo', 'descripcion', 'grupo_id'],
     fecha: ['fecha']
   }
 };

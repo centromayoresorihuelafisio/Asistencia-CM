@@ -14,8 +14,8 @@ Qué ve la persona, qué archivos lo controlan y qué vigilar al tocarlo. Máxim
 | **Inicio**: listas del día, pendientes, «A vigilar», resumen de la semana, mis grupos, lupa | `ClienteInicio.html`, `Servicio.gs` | «Pendiente» tiene una regla exacta (`CLAUDE.md`) |
 | **Pasar lista**: tocar = Asistido o Falta, «⋮», nota, Guardar | `ClientePase.html`, `Servicio.gs` | Es lo más usado: 2 o 3 toques y Guardar. Guardar dos veces no puede duplicar |
 | **Envío de listas**: «Guardando…», «Por enviar», «No hubo clase» | `ClientePorGuardar.html`, `Servicio.gs` | Si se rompe, se pierden listas. Probar también sin conexión |
-| **Altas y bajas** de un grupo | `ClienteGrupo.html`, `Servicio.gs` | No se borra a nadie: se pone fecha de baja, y ese día aún cuenta |
-| **Historial**: cuadrícula del mes, se corrige tocando | `ClienteHistorial.html`, `Informes.gs` (ver), `Servicio.gs` (guardar) | Se guarda solo a los 1,5 s |
+| **Altas y bajas** de un grupo | `ClienteGrupo.html`, `Servicio.gs` | No se borra a nadie: se pone fecha de baja, y ese día aún cuenta. Si hay asistencia después de esa fecha, pregunta |
+| **Historial**: cuadrícula del mes, se corrige tocando | `ClienteHistorial.html`, `Informes.gs` (ver), `Servicio.gs` (guardar) | Se guarda solo a los 1,5 s. No pisa la casilla que haya cambiado otra persona |
 | **Informe**: porcentajes, gráficos, PDF y Excel, correo | `ClienteInforme.html`, `Informes.gs` | El % es presentes ÷ (presentes + ausentes); «Justificada» va aparte |
 | **Gestión**: menú, grupos y horarios, «Gestos» | `ClienteGestion.html`, `Admin.gs` | Un horario nuevo vale desde una fecha; lo anterior no cambia |
 | **Gestión › Usuarios**: buscar, ficha, varios a la vez | `ClienteUsuarios.html`, `Admin.gs` | El ID es el del centro. Una monitora solo abre los de sus grupos |
@@ -33,7 +33,7 @@ Qué ve la persona, qué archivos lo controlan y qué vigilar al tocarlo. Máxim
 | Barra de abajo, paneles, avisos, botón atrás, memoria | `Cliente.html` | Afecta a todas las pantallas |
 | Qué hace cada botón | `ClienteEventos.html` | Un botón nuevo necesita su línea `case` aquí |
 | Deslizar, mantener pulsado, tirar para actualizar | `ClienteGestos.html` | Apuntarlo también en `GESTOS` (`ClienteGestion.html`) |
-| Lista de peticiones al servidor | `Api.gs` | Una nueva va también en `accionesPWA_`, o no funciona en el móvil |
+| Lista de peticiones al servidor, correo si falla algo | `Api.gs` | Una nueva va también en `accionesPWA_`, o no funciona en el móvil. El correo de error llega como mucho una vez al día |
 | Leer y escribir en la hoja | `Repo.gs` | Afecta a todo. Mejor no tocarlo |
 | Nombres de hojas y columnas, administradoras fijas | `Config.gs` | Tienen que coincidir con la hoja |
 | Nombre, icono e instalación en el móvil | `pwa/`, `Main.gs` | El icono está en los dos sitios y tiene que ser igual |
@@ -44,7 +44,7 @@ Un archivo `Cliente….html` nuevo necesita su línea `// @incluir` en `Cliente.
 
 ## Publicar y volver atrás
 
-- **Publicar**: guardar en `main` (*Commit changes* en GitHub, o *Commit* y *Push* en GitHub Desktop). En la pestaña **Actions**, verde = publicado y rojo = sigue la versión de antes. Después, cerrar y abrir la app.
+- **Publicar**: guardar en `main` (*Commit changes* en GitHub, o *Commit* y *Push* en GitHub Desktop). En la pestaña **Actions**, verde = publicado y rojo = no (sigue la versión de antes; si lo único rojo es «Falta publicar el servidor», falta la clave de Google). Después, cerrar y abrir la app.
 - **Si el cambio toca varios archivos**, guardarlos juntos con GitHub Desktop: de uno en uno se publicaría a medias.
 - **Volver atrás**: GitHub Desktop › *History* › botón derecho sobre el cambio › *Revert changes in commit* › *Push origin*. Se publica solo. Si hay varios, del más nuevo al más antiguo.
 - **Los datos no vuelven atrás**: están en la hoja (*Archivo › Historial de versiones*, o Ajustes › Copias de seguridad).

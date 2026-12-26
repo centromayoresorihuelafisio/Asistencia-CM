@@ -17,7 +17,7 @@ Los nombres de hojas y columnas se definen **una sola vez** en `Config.gs` y se 
 
 Convenciones generales:
 
-- Los IDs y los teléfonos se guardan como **texto** (formato de columna `@`) para no perder ceros ni convertir valores.
+- Los IDs, los teléfonos, los nombres y los textos libres se guardan como **texto** (formato `@`) para no perder ceros ni convertir valores («3/4» sería una fecha). El formato se pone al escribir cada fila (`ponerFormatoTexto_`, 26-dic-2026).
 - Las fechas se guardan como fechas reales en Sheets. Entre cliente y servidor viajan siempre como texto `yyyy-MM-dd`. La conversión se hace en `Repo.gs` con la zona horaria `Europe/Madrid`.
 - Nunca se borran filas de datos: las bajas son lógicas (campo `activo` o `fecha_baja`). Excepciones: una sesión hecha que se queda sin ninguna marca ni nota al editar el Historial (9-nov-2026, vuelve a sin pasar lista), y «Deshacer» (4-nov-2026): borra la fila de Inscripciones que se acaba de crear (si no tiene baja ni registros de Asistencia en el grupo desde su alta) o la de Sesiones de un «No hubo clase» (si la sesión no tiene marcas guardadas), porque de ellas no depende nada.
 - La primera fila es la cabecera, congelada.
@@ -138,7 +138,7 @@ Columnas `fecha`, `tipo` (lista `tipo_dia`: Festivo, Asunto propio, Vacaciones, 
    - El payload debe incluir **exactamente** a los usuarios inscritos en esa fecha: ni sobra ni falta ninguno.
    - Cada estado debe existir en la hoja Estados, o ser vacío («sin marcar», 9-nov-2026): no se escribe fila y se borra la que hubiera.
    - Se hace *upsert* en Asistencia por `clave` y en Sesiones por `fecha|grupo_id`, con estado `realizada`.
-   - **No se pisa la lista de otra persona** (19-dic-2026, `cambioDeOtra_`): `api_sesion` da `version` (el último cambio de la lista, también los hechos desde el Historial) y el pase la devuelve como `visto`. Si otra persona la ha cambiado después y no dice lo mismo, no se escribe y se responde `{ conflicto: { nombre, cuando } }`, salvo con `forzar`. Los cambios propios no cuentan. Sin `visto` (app antigua) se guarda como antes. Cancelar la sesión y las casillas del Historial no lo comprueban.
+   - **No se pisa la lista de otra persona** (19-dic-2026, `cambioDeOtra_`): `api_sesion` da `version` (el último cambio de la lista, también los hechos desde el Historial) y el pase la devuelve como `visto`. Si otra persona la ha cambiado después y no dice lo mismo, no se escribe y se responde `{ conflicto: { nombre, cuando } }`, salvo con `forzar`. Los cambios propios no cuentan. Sin `visto` (app antigua) se guarda como antes. Desde el 26-dic-2026 también lo comprueban «No hubo clase» y, casilla a casilla, el Historial (`antes`).
 5. **Cancelar sesión**: crea o actualiza la fila de Sesiones con estado `cancelada` (la interfaz pide confirmación). Desde el 4-nov-2026 **no se borra nada**: las filas de Asistencia de esa sesión se conservan, por si se canceló por error, pero **no cuentan** en ningún cálculo de la app (historial, informe y su exportación, ficha del usuario y faltas seguidas leen de `asistenciaQueCuenta_()` en `Servicio.gs`, que las quita). Al abrir el pase de una sesión cancelada se ven esas marcas, y volver a guardar la lista la deja de nuevo como `realizada` y las hace contar otra vez. Ojo: una tabla dinámica hecha a mano sobre la hoja Asistencia sí las incluiría; hay que cruzarla con Sesiones.
 6. **Usuarios**:
    - `usuario_id` único, comparado como texto y sin espacios.
@@ -150,7 +150,7 @@ Columnas `fecha`, `tipo` (lista `tipo_dia`: Festivo, Asunto propio, Vacaciones, 
    - No puede haber dos inscripciones solapadas del mismo usuario en el mismo grupo.
    - Reinscribirse tras una baja crea una fila nueva con `fecha_alta` posterior a la baja anterior.
    - **Deshacer** (4-nov-2026): deshacer una baja quita su `fecha_baja` y su motivo (no vale para un cambio de grupo, ni si después se ha vuelto a inscribir en el grupo). Deshacer una inscripción borra su fila si no tiene baja ni registros de Asistencia en el grupo desde su alta; si el usuario se creó al inscribirlo, se queda creado. Deshacer un «No hubo clase» deja la sesión como `realizada` si tiene marcas guardadas y, si no, quita su fila de Sesiones (vuelve a estar pendiente).
-   - Alta y baja admiten **fechas retroactivas**.
+   - Alta y baja admiten **fechas retroactivas**. Si después de la baja hay marcas de esa persona en el grupo (`marcasPosteriores_`, 26-dic-2026), la app pregunta antes. Esas marcas se conservan y cuentan, no salen en el pase y volver a guardar la lista no las borra; «Validar datos» las lista.
 8. **Cambio de grupo**: baja en el grupo de origen con motivo «Cambio de grupo» y `fecha_baja` = día anterior, y alta en el destino con `fecha_alta` = fecha del cambio. Falla si ya hay inscripción activa en el destino.
 9. **Permisos**: una monitora ve y modifica solo los grupos en cuya columna `monitoras` aparece su correo. El admin ve y modifica todo. Los teléfonos solo se envían al cliente para los grupos a los que la monitora tiene acceso. Desde el 6-nov-2026 las monitoras también **exportan** el informe (PDF u hoja de cálculo, descarga o correo), solo con sus grupos.
 10. **Gestión y Configuración** (6-nov-2026, `Admin.gs`): la pestaña Gestión es de todas, cada una con lo suyo; Configuración (pestaña «Ajustes»), solo del admin (`comprobarAdmin_`).

@@ -14,17 +14,17 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | `api_sesion(grupo_id, fecha)` | Usuarios inscritos en esa fecha y estados guardados (o por defecto). Cada usuario lleva también `inscripcion_id`, `fecha_baja` y `faltasSeguidas` (0 si no llega al aviso) |
 | `api_guardarSesion(payload)` | Guarda la sesión (regla 4). Con `visto` (la `version` de `api_sesion`) puede devolver `{ conflicto }`; `forzar` guarda igualmente. Después, la copia semanal si toca |
 | `api_copiaAhora()` | Admin. Copia de seguridad a mano; devuelve `{ ultima, carpetaUrl, guardar }`, que también va en `api_configuracion` como `copia` |
-| `api_cancelarSesion(grupo_id, fecha, nota)` | Cancela la sesión (regla 5). `nota` (motivo) es opcional |
+| `api_cancelarSesion(grupo_id, fecha, nota, opciones)` | Cancela la sesión (regla 5). `nota` (motivo) es opcional. 26-dic-2026: con `opciones.visto` (y sin `forzar`), si otra persona ha pasado la lista después devuelve `{ conflicto }` sin cancelar; `notaAntes`, la nota que tenía. No admite fechas futuras |
 | `api_grupo(grupo_id)` | Inscripciones activas del grupo |
 | `api_usuariosAlta()` | Todos los usuarios, solo `{ usuario_id, nombre }` (sin teléfonos), para buscar en el móvil en la pestaña Alta y con la lupa de Inicio |
 | `api_altaUsuario(grupo_id, datos)` | Crea el usuario si no existe e inscribe; devuelve `{ creado, nombre, inscripcion_id }`. Con un nombre parecido a otro devuelve `{ parecidos }` sin crear, salvo `datos.crear_aunque_parecido` |
-| `api_baja(inscripcion_id, fecha_baja, motivo)` | Da de baja |
-| `api_cambiarGrupo(inscripcion_id, grupo_destino, fecha)` | Cambio de grupo (regla 8) |
+| `api_baja(inscripcion_id, fecha_baja, motivo, opciones)` | Da de baja. 26-dic-2026: con `opciones.avisar`, si hay marcas después de la baja no la da y devuelve `{ posteriores: { cuantas, ultima } }` |
+| `api_cambiarGrupo(inscripcion_id, grupo_destino, fecha, opciones)` | Cambio de grupo (regla 8). `opciones.avisar`, como en `api_baja` |
 | `api_deshacerBaja(inscripcion_id)` | Quita la baja (regla 7, «Deshacer»). No sirve para un cambio de grupo |
 | `api_deshacerAlta(inscripcion_id)` | Borra una inscripción recién hecha, si nada depende de ella (regla 7, «Deshacer») |
-| `api_deshacerCancelar(grupo_id, fecha)` | Deshace un «No hubo clase»: `realizada` si tiene marcas; si no, vuelve a pendiente (regla 7, «Deshacer») |
+| `api_deshacerCancelar(grupo_id, fecha, nota)` | Deshace un «No hubo clase»: `realizada` si tiene marcas; si no, vuelve a pendiente (regla 7, «Deshacer») |
 | `api_historial(grupo_id, mes)` | Cuadrícula del grupo en el mes `yyyy-MM` (7.4) |
-| `api_guardarCeldas(grupo_id, cambios)` | 9-nov-2026. Casillas cambiadas en la cuadrícula del Historial, `[{ fecha, usuario_id, estado }]` (estado vacío = sin marcar; máx. 1.000). Cada usuario inscrito ese día; un día sin sesión pasa a hecha; un día sin clase se rechaza. Conserva las observaciones |
+| `api_guardarCeldas(grupo_id, cambios)` | 9-nov-2026. Casillas cambiadas en la cuadrícula del Historial, `[{ fecha, usuario_id, estado }]` (estado vacío = sin marcar; máx. 1.000). Cada usuario inscrito ese día; un día sin sesión pasa a hecha; un día sin clase se rechaza. Conserva las observaciones. 26-dic-2026: con `antes` (lo que se veía) en un cambio, si otra persona ha cambiado esa casilla no se toca y va en `conflictos` |
 | `api_analizarImportacion(libro)` | 9-nov-2026. `libro = { nombre, hojas: [{ nombre, filas: [[texto]] }] }` (lo lee el navegador). Vista previa sin escribir nada: grupos encontrados con sus usuarios, días, marcas, palabras y avisos, grupo sugerido, y los grupos de la monitora, talleres y (admin) monitoras |
 | `api_importarExcel(libro, decisiones)` | 9-nov-2026. Importa lo elegido en la vista previa (sección 10): `modo` (`ambos`, `usuarios` o `asistencia`) y, por grupo, `sustituir` para reescribir días que ya tienen lista; con `asistencia` devuelve `saltados` (`[{ usuario_id, nombre }]`). Vuelve a analizar el libro; devuelve un resumen por grupo |
 | `api_informe(desde, hasta, taller_id)` | Tablas del informe (7.5); solo grupos visibles para la monitora |

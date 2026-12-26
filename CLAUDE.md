@@ -99,7 +99,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 ### Publicar (al terminar y probar cada cambio)
 
 1. Commit y push a `main`: `.github/workflows/pwa.yml` pasa las pruebas, sube el servidor a Apps Script, actualiza la implementación (la URL no cambia) y publica la PWA. Comprobar que acaba en verde (`gh run list`).
-2. Si avisa de que falta el secreto `CLASPRC_JSON`, el servidor no se ha publicado: `clasp push` y `clasp deploy -i <id> -d "…"`, con el id de `clasp deployments` que empieza por `AKfycbwL_`.
+2. Si acaba en rojo solo en «Falta publicar el servidor», falta el secreto `CLASPRC_JSON`: la PWA sí se ha publicado, el servidor no: `clasp push` y `clasp deploy -i <id> -d "…"`, con el id de `clasp deployments` que empieza por `AKfycbwL_`.
 3. Si el código necesita un **permiso nuevo de Google**, avisar antes del push: el dueño tiene que aceptarlo en el editor o la app deja de funcionar.
 
 ### Documentar

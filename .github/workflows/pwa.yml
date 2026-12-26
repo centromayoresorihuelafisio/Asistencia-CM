@@ -6,7 +6,8 @@
 #   - Settings › Pages › Build and deployment › Source: «GitHub Actions».
 #   - Variable URL_SERVIDOR: la dirección /exec de la implementación. De ella sale también qué implementación actualizar.
 #   - Secreto CLASPRC_JSON: el contenido de .clasprc.json, que crea «clasp login». Da acceso a la cuenta de Google del
-#     dueño: nunca en un archivo del repositorio. Sin él, el paso 2 se salta con un aviso y solo se publica la PWA.
+#     dueño: nunca en un archivo del repositorio. Sin él, el paso 2 se salta, se publica solo la PWA y la publicación
+#     acaba en rojo, para que no pase inadvertido.
 name: Publicar la app
 
 on:
@@ -68,3 +69,10 @@ jobs:
           path: pwa/dist
       - id: despliegue
         uses: actions/deploy-pages@v4
+
+      # Al final, con la PWA ya publicada: en rojo, para que se vea que falta la mitad (26-dic-2026; antes, acababa en verde)
+      - name: Falta publicar el servidor
+        if: env.HAY_CLAVE != 'true'
+        run: |
+          echo "::error::La PWA se ha publicado, pero los cambios de los .gs NO: falta el secreto CLASPRC_JSON (Settings › Secrets and variables › Actions)."
+          exit 1

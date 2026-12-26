@@ -85,7 +85,7 @@
           const espera = ESPERAS_REINTENTO[Math.min(t.intentos, ESPERAS_REINTENTO.length) - 1];
           t.temporizador = setTimeout(function () { if (app.porGuardar[t.clave] === t) enviarGuardado(t); }, espera);
           // Un solo mensaje: en Inicio ya lo dice la banda de arriba; en otra pantalla, un aviso neutro la primera vez.
-          if (t.intentos === 1 && app.vista !== 'inicio') aviso('Sin conexión · la lista se enviará sola');
+          if (t.intentos === 1 && app.vista !== 'inicio') aviso((e.servidor ? 'El servidor no responde' : 'Sin conexión') + ' · la lista se enviará sola');
         } else {
           t.rechazo = e.message;
           // Lo más probable es que haya cambiado la lista de inscritos: al reabrir el pase se pide de nuevo.
@@ -172,14 +172,28 @@
         botonSiguiente('confirmar-cancelar', 'Sin clase y pasar a la siguiente') + '</div>');
     }
 
-    function cancelarPase(conSiguiente) {
+    /**
+     * «No hubo clase» en una lista que otra persona ha pasado mientras tanto (26-dic-2026): no se ha cambiado nada; se
+     * pregunta. seguir(): repite la llamada sin preguntar.
+     */
+    function preguntarSinClase(conflicto, seguir) {
+      soltarBotones();
+      confirmar('Alguien ha pasado esta lista', '<strong>' + esc(conflicto.nombre) + '</strong> la guardó el ' + esc(fechaHora(conflicto.cuando)) +
+        '.<br>Si la marcas sin clase, dejará de contar. Las marcas no se borran.', 'Sin clase igualmente', true, seguir, 'Marcando sin clase…');
+    }
+
+    function cancelarPase(conSiguiente, motivo) {
       const p = app.pase;
+      const forzar = typeof motivo === 'string';
+      if (!forzar) motivo = $('motivoCancelar').value.trim();
       // Se busca antes de anticuar, que olvida los datos de Inicio de donde sale.
       const siguiente = conSiguiente ? siguientePase(p) : null;
       // Si ya estaba sin clase, no hay nada que deshacer (deshacer la dejaría como hecha o pendiente).
       const yaCancelada = !!(p.sesion && p.sesion.estado === 'cancelada');
       const c = { grupo_id: p.grupo.grupo_id, fecha: p.fecha, nombre: p.grupo.nombre };
-      llamar('api_cancelarSesion', p.grupo.grupo_id, p.fecha, $('motivoCancelar').value.trim()).then(function () {
+      llamar('api_cancelarSesion', p.grupo.grupo_id, p.fecha, motivo, { visto: p.visto, forzar: forzar }).then(function (r) {
+        if (r.conflicto) { preguntarSinClase(r.conflicto, function () { cancelarPase(conSiguiente, motivo); }); return; }
+        c.nota = r.notaAntes || '';
         const clave = claveBorrador(p.grupo.grupo_id, p.fecha);
         app.hechos[clave] = true;
         olvidarPorGuardar(clave);
@@ -231,11 +245,16 @@
         '<button type="button" class="boton peligro-lleno" data-accion="confirmar-no-hubo">Sin clase</button></div></div>');
     }
 
-    function cancelarDesdeInicio() {
+    function cancelarDesdeInicio(motivo) {
       const c = cancelarPendiente;
       if (!c) return;
+      const forzar = typeof motivo === 'string';
+      if (!forzar) motivo = $('motivoCancelar').value.trim();
       const clave = claveBorrador(c.grupo_id, c.fecha);
-      llamar('api_cancelarSesion', c.grupo_id, c.fecha, $('motivoCancelar').value.trim()).then(function () {
+      // visto vacío: en Pendientes todavía no tenía lista.
+      llamar('api_cancelarSesion', c.grupo_id, c.fecha, motivo, { visto: '', forzar: forzar }).then(function (r) {
+        if (r.conflicto) { preguntarSinClase(r.conflicto, function () { cancelarDesdeInicio(motivo); }); return; }
+        c.nota = r.notaAntes || '';
         cancelarPendiente = null;
         app.hechos[clave] = true;
         olvidarPorGuardar(clave);
@@ -264,7 +283,7 @@
      */
     function deshacerNoHubo(c, borrador, desdePase) {
       const clave = claveBorrador(c.grupo_id, c.fecha);
-      llamar('api_deshacerCancelar', c.grupo_id, c.fecha).then(function () {
+      llamar('api_deshacerCancelar', c.grupo_id, c.fecha, c.nota || '').then(function () {
         delete app.hechos[clave];
         if (borrador) { try { window.localStorage.setItem(clave, borrador); } catch (e) { /* se ignora */ } }
         anticuar('sesion', c.grupo_id, c.fecha);

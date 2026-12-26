@@ -203,7 +203,14 @@
     function usuariosEnBloque(accion, datos, cambio, textoHechos) {
       const ids = idsSeleccionados();
       const sigue = siSiguePara();
+      if (datos.avisar === undefined) datos.avisar = true;
       llamar('api_usuariosEnBloque', ids, accion, datos).then(function (r) {
+        if (r.posteriores) {
+          preguntarPosteriores(r.posteriores, datos.fecha_baja, function () {
+            usuariosEnBloque(accion, Object.assign({}, datos, { avisar: false }), cambio, textoHechos);
+          });
+          return;
+        }
         anticuar(cambio);
         precargar();
         const saltados = r.saltados || [];

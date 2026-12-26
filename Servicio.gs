@@ -517,8 +517,13 @@ function cambioDeOtra_(sesion, filas, visto, email) {
     return f.timestamp > visto && f.registrada_por && String(f.registrada_por).toLowerCase() !== email;
   }).sort(function (a, b) { return a.timestamp < b.timestamp ? 1 : -1; })[0];
   if (!ultimo) return null;
-  const quien = filaMonitora_(ultimo.registrada_por);
-  return { nombre: (quien && quien.nombre) || String(ultimo.registrada_por).split('@')[0], cuando: ultimo.timestamp };
+  return { nombre: nombreDeCorreo_(ultimo.registrada_por), cuando: ultimo.timestamp };
+}
+
+/** Nombre de la monitora de ese correo; si ya no está, lo de antes de la arroba. */
+function nombreDeCorreo_(email) {
+  const quien = filaMonitora_(String(email || '').toLowerCase());
+  return (quien && quien.nombre) || String(email || '').split('@')[0];
 }
 
 /**
@@ -582,7 +587,8 @@ function guardarSesion_(monitora, payload) {
     const sobrantes = [];
     filasDia.forEach(function (a) {
       const id = normalizarId_(a.usuario_id);
-      if (recibidos[id] && recibidos[id].estado !== ESTADO_SIN_MARCAR && !existentes[id]) existentes[id] = a;
+      if (!recibidos[id]) return;   // ya no está en el grupo ese día (una baja con fecha anterior): su marca se conserva
+      if (recibidos[id].estado !== ESTADO_SIN_MARCAR && !existentes[id]) existentes[id] = a;
       else sobrantes.push(a._fila);
     });
 
@@ -638,6 +644,8 @@ function filaAsistencia_(grupo, taller, fecha, usuarioId, estado, observaciones,
  * estar inscrito ese día. Un día sin sesión pasa a ser una sesión hecha (los demás inscritos quedan sin marcar);
  * un día sin clase (cancelada) no se cambia desde aquí: se abre su pase.
  * Las observaciones que hubiera se conservan.
+ * antes (26-dic-2026, opcional en cada cambio): el estado que se veía. Si otra persona la ha cambiado desde entonces, esa
+ * casilla no se toca y va en conflictos: [{ fecha, usuario_id, nombre }] (nombre, el de quien la cambió).
  */
 function guardarCeldas_(monitora, grupoId, cambios) {
   if (!Array.isArray(cambios) || !cambios.length) throw errorApp_('No hay cambios que guardar.');
@@ -654,7 +662,8 @@ function guardarCeldas_(monitora, grupoId, cambios) {
     if (fecha > hoy) throw errorApp_('No se puede pasar lista de un día que todavía no ha llegado.');
     if (!id) throw errorApp_('Hay un cambio sin usuario.');
     if (estado !== ESTADO_SIN_MARCAR && !codigos[estado]) throw errorApp_('El estado «' + estado + '» no existe en la hoja Estados.');
-    porClave[fecha + '|' + id] = { fecha: fecha, usuario_id: id, estado: estado };   // si se repite, manda el último
+    porClave[fecha + '|' + id] = { fecha: fecha, usuario_id: id, estado: estado,   // si se repite, manda el último
+      antes: c && typeof c.antes === 'string' ? c.antes : null };
   });
 
   return conBloqueo_(function () {
@@ -681,6 +690,16 @@ function guardarCeldas_(monitora, grupoId, cambios) {
     const taller = nombreTaller_(grupo, talleresPorId_());
     const email = emailRegistro_(monitora);
     const ahora = marcaDeTiempo_();
+    const conflictos = [];
+    leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) {
+      if (a.grupo_id !== grupoId || !fechas[a.fecha]) return;
+      const k = a.fecha + '|' + normalizarId_(a.usuario_id);
+      const c = porClave[k];
+      if (!c || c.antes === null || a.estado === c.antes || a.estado === c.estado) return;
+      if (!a.registrada_por || String(a.registrada_por).toLowerCase() === email.toLowerCase()) return;
+      conflictos.push({ fecha: c.fecha, usuario_id: c.usuario_id, nombre: nombreDeCorreo_(a.registrada_por) });
+      delete porClave[k];
+    });
     const actualizar = [];
     const borrar = [];
     const vistos = {};
@@ -719,7 +738,7 @@ function guardarCeldas_(monitora, grupoId, cambios) {
     }).map(function (s) { return s._fila; });
     borrarFilas_(HOJAS.SESIONES, sesionesVacias);
     anadirFilas_(HOJAS.SESIONES, sesionesNuevas);
-    return { guardados: Object.keys(porClave).length, sesionesNuevas: sesionesNuevas.length, sesionesQuitadas: sesionesVacias.length };
+    return { guardados: Object.keys(porClave).length, sesionesNuevas: sesionesNuevas.length, sesionesQuitadas: sesionesVacias.length, conflictos: conflictos };
   });
 }
 
@@ -744,14 +763,23 @@ function guardarFilaSesion_(grupoId, fecha, estado, nota, email, ahora) {
 /**
  * Regla 5: cancelar la sesión. Desde el 4-nov-2026 no se borra nada: las filas de Asistencia de esa sesión se
  * conservan (por si se canceló por error) y dejan de contar porque la sesión está cancelada (asistenciaQueCuenta_).
+ * opciones (26-dic-2026): { visto, forzar } como en guardarSesion_: si otra persona ha pasado la lista después de verla,
+ * no se cancela y devuelve { conflicto }. notaAntes: la nota que tenía, para devolverla con «Deshacer».
  */
-function cancelarSesion_(monitora, grupoId, fecha, nota) {
+function cancelarSesion_(monitora, grupoId, fecha, nota, opciones) {
   comprobarFecha_(fecha, 'de la clase');
+  if (fecha > hoy_()) throw errorApp_('Ese día todavía no ha llegado. Si no va a haber clase, apúntalo en Gestión › Días libres.');
   return conBloqueo_(function () {
     const grupo = grupoPorId_(grupoId);
     comprobarAccesoGrupo_(monitora, grupo);
+    const sesion = sesionesPorClave_()[fecha + '|' + grupoId];
+    if (opciones && typeof opciones.visto === 'string' && !opciones.forzar && sesion && sesion.estado === ESTADO_SESION.REALIZADA) {
+      const filasDia = leerTabla_(HOJAS.ASISTENCIA).filter(function (a) { return a.fecha === fecha && a.grupo_id === grupoId; });
+      const conflicto = cambioDeOtra_(sesion, filasDia, opciones.visto, emailRegistro_(monitora).toLowerCase());
+      if (conflicto) return { conflicto: conflicto };
+    }
     guardarFilaSesion_(grupoId, fecha, ESTADO_SESION.CANCELADA, String(nota || '').trim(), emailRegistro_(monitora), marcaDeTiempo_());
-    return { cancelada: true };
+    return { cancelada: true, notaAntes: sesion && sesion.estado === ESTADO_SESION.REALIZADA ? sesion.nota : '' };
   });
 }
 
@@ -859,7 +887,24 @@ function inscripcionPorId_(inscripcionId) {
   return leerTabla_(HOJAS.INSCRIPCIONES).find(function (i) { return i.inscripcion_id === inscripcionId; }) || null;
 }
 
-function baja_(monitora, inscripcionId, fechaBaja, motivo) {
+/**
+ * Marcas de un usuario en un grupo después de ese último día y que ninguna otra inscripción suya cubre (26-dic-2026):
+ * { cuantas, ultima } o null. No se borran nunca: siguen contando, pero conviene saberlo antes de dar la baja.
+ */
+function marcasPosteriores_(insc, ultimoDia) {
+  const id = normalizarId_(insc.usuario_id);
+  const otras = leerTabla_(HOJAS.INSCRIPCIONES).filter(function (i) {
+    return i.grupo_id === insc.grupo_id && i.inscripcion_id !== insc.inscripcion_id && normalizarId_(i.usuario_id) === id;
+  });
+  const fechas = asistenciaQueCuenta_().filter(function (a) {
+    return a.grupo_id === insc.grupo_id && a.fecha > ultimoDia && normalizarId_(a.usuario_id) === id &&
+      !otras.some(function (i) { return i.fecha_alta <= a.fecha && (!i.fecha_baja || a.fecha <= i.fecha_baja); });
+  }).map(function (a) { return a.fecha; }).sort();
+  return fechas.length ? { cuantas: fechas.length, ultima: fechas[fechas.length - 1] } : null;
+}
+
+/** opciones.avisar: si hay marcas después de la baja, no la da y devuelve { posteriores } para preguntar. */
+function baja_(monitora, inscripcionId, fechaBaja, motivo, opciones) {
   comprobarFecha_(fechaBaja, 'de baja');
   if (valoresLista_(LISTA_MOTIVO_BAJA).indexOf(motivo) < 0 || motivo === MOTIVO_CAMBIO_GRUPO) {
     throw errorApp_('Elige un motivo de baja de la lista.');
@@ -870,6 +915,8 @@ function baja_(monitora, inscripcionId, fechaBaja, motivo) {
     comprobarAccesoGrupo_(monitora, grupoPorId_(insc.grupo_id));
     if (insc.fecha_baja) throw errorApp_('Este usuario ya tiene una baja en este grupo.');
     if (fechaBaja < insc.fecha_alta) throw errorApp_('La fecha de baja no puede ser anterior a la de alta.');
+    const posteriores = opciones && opciones.avisar ? marcasPosteriores_(insc, fechaBaja) : null;
+    if (posteriores) return { posteriores: posteriores };
     insc.fecha_baja = fechaBaja;
     insc.motivo_baja = motivo;
     actualizarFilas_(HOJAS.INSCRIPCIONES, [insc]);
@@ -924,9 +971,10 @@ function deshacerAlta_(monitora, inscripcionId) {
 
 /**
  * Deshace un «No hubo clase»: si la sesión tiene marcas guardadas, vuelve a ser «realizada» (regla 5: se
- * conservaron); si no tiene ninguna, se quita su fila de Sesiones y vuelve a estar pendiente.
+ * conservaron), con la nota que tenía (notaAntes de cancelarSesion_); si no tiene ninguna, se quita su fila de Sesiones y
+ * vuelve a estar pendiente.
  */
-function deshacerCancelar_(monitora, grupoId, fecha) {
+function deshacerCancelar_(monitora, grupoId, fecha, nota) {
   comprobarFecha_(fecha, 'de la clase');
   return conBloqueo_(function () {
     const grupo = grupoPorId_(grupoId);
@@ -935,7 +983,7 @@ function deshacerCancelar_(monitora, grupoId, fecha) {
     if (!sesion || sesion.estado !== ESTADO_SESION.CANCELADA) throw errorApp_('Esta clase ya no está marcada sin clase.');
     const conMarcas = leerTabla_(HOJAS.ASISTENCIA).some(function (a) { return a.fecha === fecha && a.grupo_id === grupoId; });
     if (conMarcas) {
-      guardarFilaSesion_(grupoId, fecha, ESTADO_SESION.REALIZADA, '', emailRegistro_(monitora), marcaDeTiempo_());
+      guardarFilaSesion_(grupoId, fecha, ESTADO_SESION.REALIZADA, String(nota || '').trim(), emailRegistro_(monitora), marcaDeTiempo_());
     } else {
       borrarFilas_(HOJAS.SESIONES, [sesion._fila]);
     }
@@ -943,8 +991,8 @@ function deshacerCancelar_(monitora, grupoId, fecha) {
   });
 }
 
-/** Regla 8: cambio de grupo. */
-function cambiarGrupo_(monitora, inscripcionId, grupoDestino, fecha) {
+/** Regla 8: cambio de grupo. opciones.avisar, como en baja_. */
+function cambiarGrupo_(monitora, inscripcionId, grupoDestino, fecha, opciones) {
   comprobarFecha_(fecha, 'del cambio');
   return conBloqueo_(function () {
     const insc = inscripcionPorId_(inscripcionId);
@@ -959,6 +1007,8 @@ function cambiarGrupo_(monitora, inscripcionId, grupoDestino, fecha) {
     if (ultimoDia < insc.fecha_alta) throw errorApp_('La fecha del cambio tiene que ser posterior a la fecha de alta en el grupo actual.');
     const id = normalizarId_(insc.usuario_id);
     if (haySolape_(id, destino.grupo_id, fecha, null)) throw errorApp_('Este usuario ya está inscrito en el grupo de destino.');
+    const posteriores = opciones && opciones.avisar ? marcasPosteriores_(insc, ultimoDia) : null;
+    if (posteriores) return { posteriores: posteriores };
 
     insc.fecha_baja = ultimoDia;
     insc.motivo_baja = MOTIVO_CAMBIO_GRUPO;

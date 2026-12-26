@@ -19,8 +19,33 @@ function sinIdentificar_(fn) {
   } catch (e) {
     if (e && e.paraUsuario) return e.codigo ? { ok: false, error: e.message, codigo: e.codigo } : { ok: false, error: e.message };
     console.error(e && e.stack ? e.stack : String(e));
+    avisarErrorInesperado_(e);
     return { ok: false, error: 'Ha ocurrido un error inesperado. Inténtalo de nuevo y, si se repite, avisa a la persona administradora.' };
   }
+}
+
+const PROP_ERROR_AVISADO = 'error_avisado';
+
+/**
+ * Correo a CORREO_AVISOS con el primer error inesperado del día (26-dic-2026), para enterarse sin que nadie lo cuente.
+ * Solo el fallo y en qué función: lo que vaya entre comillas y los números largos se quitan, por si son datos de alguien.
+ */
+function avisarErrorInesperado_(e) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const hoy = hoy_();
+    if (props.getProperty(PROP_ERROR_AVISADO) === hoy) return;
+    props.setProperty(PROP_ERROR_AVISADO, hoy);
+    const limpio = function (t) { return String(t || '').replace(/"[^"]*"|'[^']*'|«[^»]*»/g, '«…»').replace(/\d{4,}/g, '…').slice(0, 300); };
+    const donde = String(e && e.stack || '').split('\n').filter(function (l) { return /^\s*at /.test(l); }).slice(0, 6).map(limpio);
+    MailApp.sendEmail({
+      to: CORREO_AVISOS,
+      subject: 'Asistencia: error inesperado en la app',
+      body: 'La app ha tenido hoy un error que no esperaba. A quien la usaba le ha salido «Ha ocurrido un error inesperado».\n\n' +
+        limpio(e && e.message || e) + '\n' + donde.join('\n') +
+        '\n\nSi hay más errores hoy, no se envía otro correo. El detalle está en el editor de Apps Script › Ejecuciones.'
+    });
+  } catch (e2) { console.error('Aviso de error: ' + e2); }
 }
 
 function api_init() {
@@ -50,8 +75,8 @@ function api_copiaAhora() {
   return responder_(function (monitora) { return copiaAhora_(monitora); });
 }
 
-function api_cancelarSesion(grupo_id, fecha, nota) {
-  return responder_(function (m) { return cancelarSesion_(m, grupo_id, fecha, nota); });
+function api_cancelarSesion(grupo_id, fecha, nota, opciones) {
+  return responder_(function (m) { return cancelarSesion_(m, grupo_id, fecha, nota, opciones); });
 }
 
 function api_grupo(grupo_id) {
@@ -66,12 +91,12 @@ function api_altaUsuario(grupo_id, datos) {
   return responder_(function (m) { return altaUsuario_(m, grupo_id, datos); });
 }
 
-function api_baja(inscripcion_id, fecha_baja, motivo) {
-  return responder_(function (m) { return baja_(m, inscripcion_id, fecha_baja, motivo); });
+function api_baja(inscripcion_id, fecha_baja, motivo, opciones) {
+  return responder_(function (m) { return baja_(m, inscripcion_id, fecha_baja, motivo, opciones); });
 }
 
-function api_cambiarGrupo(inscripcion_id, grupo_destino, fecha) {
-  return responder_(function (m) { return cambiarGrupo_(m, inscripcion_id, grupo_destino, fecha); });
+function api_cambiarGrupo(inscripcion_id, grupo_destino, fecha, opciones) {
+  return responder_(function (m) { return cambiarGrupo_(m, inscripcion_id, grupo_destino, fecha, opciones); });
 }
 
 // Deshacer desde el aviso de abajo (4-nov-2026)
@@ -84,8 +109,8 @@ function api_deshacerAlta(inscripcion_id) {
   return responder_(function (m) { return deshacerAlta_(m, inscripcion_id); });
 }
 
-function api_deshacerCancelar(grupo_id, fecha) {
-  return responder_(function (m) { return deshacerCancelar_(m, grupo_id, fecha); });
+function api_deshacerCancelar(grupo_id, fecha, nota) {
+  return responder_(function (m) { return deshacerCancelar_(m, grupo_id, fecha, nota); });
 }
 
 // ---------- Historial e informe ----------

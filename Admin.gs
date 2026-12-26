@@ -334,6 +334,7 @@ function guardarUsuario_(monitora, datos, nuevo) {
  * - cambiar { grupo_id, grupo_destino, fecha } (Lista de Altas y bajas, 9-nov-2026): cambio de grupo (regla 8) de
  *   quien sigue en grupo_id: baja el día anterior con «Cambio de grupo» y alta en el destino desde la fecha.
  * - inactivo / activo: cambia el campo activo (no toca las inscripciones). La monitora, solo usuarios de sus grupos.
+ * Con datos.avisar, una baja o un cambio que deje marcas después del último día no se hace: { posteriores } (como baja_).
  * Lo que no se puede hacer con alguno no para a los demás: va en saltados, con el motivo.
  * Devuelve { hechos, saltados: [{ usuario_id, nombre, motivo }] }.
  */
@@ -377,6 +378,14 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
       return false;
     });
     let hechos = 0;
+    // Marcas que quedarían después de esas bajas (marcasPosteriores_), para preguntar antes de escribir nada.
+    const posterioresDe = function (inscripciones, ultimoDia) {
+      if (!datos.avisar) return null;
+      const con = inscripciones.map(function (i) { return marcasPosteriores_(i, ultimoDia); }).filter(Boolean);
+      if (!con.length) return null;
+      return { usuarios: con.length, cuantas: con.reduce(function (s, p) { return s + p.cuantas; }, 0),
+        ultima: con.map(function (p) { return p.ultima; }).sort().pop() };
+    };
 
     if (accion === ACCION_BLOQUE.INSCRIBIR) {
       const grupo = grupoPorId_(datos.grupo_id);
@@ -412,6 +421,8 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
         cambiadas.push(i);
         r.abiertas++;
       });
+      const posteriores = posterioresDe(cambiadas, datos.fecha_baja);
+      if (posteriores) return { posteriores: posteriores };
       actualizarFilas_(HOJAS.INSCRIPCIONES, cambiadas);
       existentes.forEach(function (id) {
         const r = elegidos[id];
@@ -447,6 +458,8 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
         altas.push({ inscripcion_id: nuevoId_(), usuario_id: id, grupo_id: destino.grupo_id,
           fecha_alta: datos.fecha, fecha_baja: '', motivo_baja: '' });
       });
+      const posteriores = posterioresDe(bajas, ultimoDia);
+      if (posteriores) return { posteriores: posteriores };
       actualizarFilas_(HOJAS.INSCRIPCIONES, bajas);
       anadirFilas_(HOJAS.INSCRIPCIONES, altas);
       hechos = altas.length;

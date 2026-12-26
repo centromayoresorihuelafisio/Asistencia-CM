@@ -84,7 +84,7 @@ function celdaATexto_(valor, esquema, columna) {
   if (typeof valor === 'number') {
     return Number.isInteger(valor) ? String(valor) : String(Math.round(valor * 1e6) / 1e6);
   }
-  return String(valor).trim();
+  return String(valor).trim().replace(/^'(?==)/, '');   // la comilla de textoACelda_
 }
 
 function textoACelda_(valor, esquema, columna) {
@@ -92,6 +92,8 @@ function textoACelda_(valor, esquema, columna) {
   if ((esquema.fecha || []).indexOf(columna) >= 0) {
     return valor ? textoAFecha_(valor) : '';
   }
+  // Un texto que empieza por «=» se guardaría como fórmula: con la comilla delante, Sheets lo deja como texto.
+  if (typeof valor === 'string' && valor.charAt(0) === '=') return "'" + valor;
   return valor;
 }
 
@@ -150,8 +152,12 @@ function leerHoja_(nombre) {
 
 // ---------- Escritura ----------
 
+// Hojas cambiadas en este bloqueo: su caché se quita otra vez al terminar de escribir (conBloqueo_).
+let cambiadas_ = {};
+
 function invalidar_(nombre) {
   delete memoria_[nombre];
+  cambiadas_[nombre] = true;
   if (HOJAS_CACHEADAS.indexOf(nombre) >= 0) CacheService.getScriptCache().remove(claveCache_(nombre));
 }
 
@@ -160,11 +166,26 @@ function invalidarTodo_() {
   CacheService.getScriptCache().removeAll(HOJAS_CACHEADAS.map(claveCache_));
 }
 
+/** Formato de texto en las columnas de texto de esas filas, antes de escribirlas. Las columnas seguidas, de una vez. */
+function ponerFormatoTexto_(h, nombre, fila, cuantas) {
+  const esTexto = ESQUEMA[nombre].columnas.map(function (c) { return (ESQUEMA[nombre].texto || []).indexOf(c) >= 0; });
+  for (let i = 0; i < esTexto.length; i++) {
+    if (!esTexto[i]) continue;
+    let n = 1;
+    while (esTexto[i + n]) n++;
+    h.getRange(fila, i + 1, cuantas, n).setNumberFormat('@');
+    i += n;
+  }
+}
+
 function anadirFilas_(nombre, objetos) {
   if (!objetos.length) return;
   const h = hoja_(nombre);
   const filas = objetos.map(function (o) { return objetoAFila_(nombre, o); });
-  h.getRange(h.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(filas);
+  const primera = h.getLastRow() + 1;
+  if (primera + filas.length - 1 > h.getMaxRows()) h.insertRowsAfter(h.getMaxRows(), primera + filas.length - 1 - h.getMaxRows());
+  ponerFormatoTexto_(h, nombre, primera, filas.length);
+  h.getRange(primera, 1, filas.length, filas[0].length).setValues(filas);
   invalidar_(nombre);
 }
 
@@ -177,6 +198,7 @@ function actualizarFilas_(nombre, objetos) {
   let inicio = null;
   const volcar = function () {
     if (!bloque.length) return;
+    ponerFormatoTexto_(h, nombre, inicio, bloque.length);
     h.getRange(inicio, 1, bloque.length, bloque[0].length).setValues(bloque);
     bloque = [];
   };
@@ -216,14 +238,21 @@ function conBloqueo_(fn) {
     throw errorApp_('La aplicación está ocupada en este momento. Espera unos segundos e inténtalo de nuevo.');
   }
   memoria_ = {};
+  cambiadas_ = {};
   leerSinCache_ = true;
   try {
     const resultado = fn();
-    SpreadsheetApp.flush();
     return resultado;
   } finally {
-    leerSinCache_ = false;
-    bloqueo.releaseLock();
+    // Lo escrito llega a la hoja aquí. Quien leyera mientras tanto pudo dejar en la caché lo de antes: se quita otra vez.
+    try {
+      SpreadsheetApp.flush();
+      const claves = Object.keys(cambiadas_).filter(function (n) { return HOJAS_CACHEADAS.indexOf(n) >= 0; }).map(claveCache_);
+      if (claves.length) CacheService.getScriptCache().removeAll(claves);
+    } finally {
+      leerSinCache_ = false;
+      bloqueo.releaseLock();
+    }
   }
 }
 

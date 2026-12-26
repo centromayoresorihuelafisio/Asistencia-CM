@@ -37,6 +37,7 @@
     } });
     return rango;
   };
+  Hoja.prototype.insertRowsAfter = function () { return this; };
   Hoja.prototype.setFrozenRows = function () { return this; };
   ['setColumnWidth', 'autoResizeColumns', 'setTabColor', 'hideSheet', 'setRowHeight', 'setHiddenGridlines', 'setFrozenColumns'].forEach(function (m) { Hoja.prototype[m] = function () { return this; }; });
 

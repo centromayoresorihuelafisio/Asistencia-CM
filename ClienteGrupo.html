@@ -250,11 +250,31 @@
       });
     }
 
+    /**
+     * El servidor no ha dado la baja (o el cambio) porque hay marcas después del último día (26-dic-2026): se pregunta.
+     * p: { cuantas, ultima, usuarios }. seguir(): repite la llamada sin preguntar.
+     */
+    function preguntarPosteriores(p, ultimoDia, seguir) {
+      soltarBotones();
+      const varios = p.usuarios > 1;
+      confirmar('Hay asistencia después', (varios ? esc(p.usuarios) + ' usuarios tienen' : 'Tiene') + ' <strong>' +
+        (p.cuantas === 1 ? '1 clase apuntada' : esc(p.cuantas) + ' clases apuntadas') + '</strong> después del ' + esc(fechaNumerica(ultimoDia)) +
+        '; la última, el ' + esc(fechaNumerica(p.ultima)) + '.<br>Si sigues, esas marcas se conservan y cuentan en las estadísticas, pero ya no ' +
+        (varios ? 'saldrán' : 'saldrá') + ' en esas listas. Si la fecha está mal, pulsa «No» y cámbiala.', 'Seguir igualmente', true, seguir, 'Guardando…');
+    }
+
     /** Llama a api_usuariosEnBloque con los elegidos de la Lista; al terminar, sale de la selección y pide el grupo de nuevo. */
     function enBloqueLista(accion, datos, textoHechos) {
       const grupoId = app.grupo.grupo.grupo_id;
       const ids = elegidosLista().map(function (u) { return u.usuario_id; });
+      if (datos.avisar === undefined) datos.avisar = true;
       llamar('api_usuariosEnBloque', ids, accion, datos).then(function (r) {
+        if (r.posteriores) {
+          preguntarPosteriores(r.posteriores, datos.fecha_baja || sumarDias(datos.fecha, -1), function () {
+            enBloqueLista(accion, Object.assign({}, datos, { avisar: false }), textoHechos);
+          });
+          return;
+        }
         anticuar('inscripciones');
         precargar();
         const saltados = r.saltados || [];
@@ -511,9 +531,8 @@
       const grupoId = pase || !app.grupo ? '' : app.grupo.grupo.grupo_id;
       // El usuario del pase, para devolverlo a su fila con sus marcas si se deshace.
       const delPase = pase ? pase.usuarios.find(function (u) { return u.inscripcion_id === insc; }) : null;
-      accionGrupo(llamar('api_baja', insc, fecha, motivo), 'Baja hecha: ' + nombreVisible(nombre), insc, fecha, function () {
-        deshacerBaja(insc, nombre, pase, delPase, grupoId);
-      });
+      accionGrupo(function (avisar) { return llamar('api_baja', insc, fecha, motivo, { avisar: avisar }); },
+        'Baja hecha: ' + nombreVisible(nombre), insc, fecha, function () { deshacerBaja(insc, nombre, pase, delPase, grupoId); });
     }
 
     /** «Deshacer» tras una baja: el servidor quita la fecha de baja y el usuario vuelve a la lista (o al pase). */
@@ -570,19 +589,24 @@
       confirmar('¿Cambiar de grupo?', '<strong>' + esc(nombreVisible(nombreInscripcion(insc))) + '</strong><br>Pasa a: ' +
         esc(g ? tallerYGrupo(g.taller, g.nombre) : destino) + '<br>Desde el ' + esc(fechaNumerica(fecha)), 'Sí, cambiar', false, function () {
         // El último día en el grupo de origen es el anterior al cambio (regla 8).
-        accionGrupo(llamar('api_cambiarGrupo', insc, destino, fecha), 'Cambio de grupo hecho: ' + nombreVisible(nombreInscripcion(insc)), insc, sumarDias(fecha, -1));
+        accionGrupo(function (avisar) { return llamar('api_cambiarGrupo', insc, destino, fecha, { avisar: avisar }); }, 'Cambio de grupo hecho: ' + nombreVisible(nombreInscripcion(insc)), insc, sumarDias(fecha, -1));
       }, 'Cambiando de grupo…');
     }
 
     /**
      * Tras una baja o un cambio de grupo (insc, con ultimoDia como último día en el grupo): el panel se cierra en
      * cuanto responde el servidor y la lista se cambia en el sitio, en el pase de lista (conservando sus marcas)
-     * o en Altas y bajas. alDeshacer (opcional): el aviso ofrece «Deshacer».
+     * o en Altas y bajas. alDeshacer (opcional): el aviso ofrece «Deshacer». pedir(avisar): hace la llamada; con avisar,
+     * el servidor puede devolver { posteriores } sin haber hecho nada (preguntarPosteriores).
      */
-    function accionGrupo(promesa, mensaje, insc, ultimoDia, alDeshacer) {
+    function accionGrupo(pedir, mensaje, insc, ultimoDia, alDeshacer, sinPreguntar) {
       const pase = app.vista === 'pase' ? app.pase : null;
       const grupoId = pase || !app.grupo ? '' : app.grupo.grupo.grupo_id;
-      promesa.then(function () {
+      pedir(!sinPreguntar).then(function (r) {
+        if (r && r.posteriores) {
+          preguntarPosteriores(r.posteriores, ultimoDia, function () { accionGrupo(pedir, mensaje, insc, ultimoDia, alDeshacer, true); });
+          return;
+        }
         anticuar('inscripciones');
         cerrarPanel();
         if (alDeshacer) avisoDeshacer(mensaje, alDeshacer);

@@ -451,9 +451,12 @@
           if (conCarga) cargando(-1);
           if (r && r.ok) resolver(r.data);
           else rechazar(new Error((r && r.error) || 'Respuesta no válida del servidor.'));
-        }, function () {
+        }, function (fallo) {
           if (conCarga) cargando(-1);
-          const e = new Error('No se ha podido conectar con el servidor. Comprueba la conexión e inténtalo de nuevo.');
+          const servidor = !!(fallo && fallo.servidor);   // hay internet, pero Google no responde (pwa/api.js)
+          const e = new Error(servidor ? 'El servidor de Google no responde ahora mismo. Inténtalo de nuevo en un momento.'
+            : 'No se ha podido conectar con el servidor. Comprueba la conexión e inténtalo de nuevo.');
+          e.servidor = servidor;
           e.conexion = true;   // fallo de conexión (no un rechazo del servidor): se puede reintentar tal cual
           rechazar(e);
         });
@@ -775,7 +778,7 @@
 
     /** Error de carga: sin conexión o fallo del servidor, con una línea de qué hacer y «Reintentar» (app.reintentar). */
     function htmlError(e) {
-      const sinConexion = !!(e && e.conexion);
+      const sinConexion = !!(e && e.conexion && !e.servidor);
       return '<div class="estado-error" role="alert">' + (sinConexion ? ICONO_SIN_CONEXION : ICONO_FALLO) +
         '<h2>' + (sinConexion ? 'Sin conexión' : 'Algo ha fallado') + '</h2>' +
         '<p>' + esc(sinConexion ? 'Comprueba que tienes internet y vuelve a intentarlo.'

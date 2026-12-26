@@ -178,6 +178,116 @@ const pruebas = {
     c.bien(CARMEN, 'api_guardarEstado', Object.assign({ tipo: 'justificado' }, jus), false);
     assert.strictEqual(hoja.datos.find(x => x[0] === 'JUS')[2], 'justificado');
   },
+  'Baja con fecha anterior: avisa, no borra marcas y «Validar datos» lo dice'() {
+    const c = app('2026-11-06');
+    const g = c.bien(CARMEN, 'api_grupo', 'YOGA-SUELO');
+    const u = g.inscritos[0];
+    const antes = filas(c, 'Asistencia');
+    const r = c.bien(CARMEN, 'api_baja', u.inscripcion_id, '2026-09-30', 'Otros', { avisar: true });
+    assert.ok(r.posteriores.cuantas > 5 && r.posteriores.ultima > '2026-10-20');
+    assert.ok(!c.bien(CARMEN, 'api_grupo', 'YOGA-SUELO').inscritos.find(x => x.usuario_id === u.usuario_id).fecha_baja);
+    assert.ok(c.bien(CARMEN, 'api_usuariosEnBloque', [u.usuario_id], 'baja', { grupo_id: 'YOGA-SUELO', fecha_baja: '2026-09-30', motivo: 'Otros', avisar: true }).posteriores);
+    assert.ok(c.bien(CARMEN, 'api_cambiarGrupo', u.inscripcion_id, 'COSTURA', '2026-10-01', { avisar: true }).posteriores);
+    c.bien(CARMEN, 'api_baja', u.inscripcion_id, '2026-09-30', 'Otros');   // sin avisar, como la app de antes
+    c.bien(CARMEN, 'api_guardarSesion', payload(c.bien(CARMEN, 'api_sesion', 'YOGA-SUELO', '2026-10-28')));
+    assert.strictEqual(filas(c, 'Asistencia'), antes);
+    assert.ok(c.validarDatos().some(a => a.includes('no estaba inscrito') && a.includes(u.usuario_id)));
+    c.bien(CARMEN, 'api_deshacerBaja', u.inscripcion_id);
+    assert.ok(!c.validarDatos().some(a => a.includes('no estaba inscrito')));
+    // Sin nada después, la baja se da sin preguntar
+    assert.ok(!c.bien(CARMEN, 'api_baja', u.inscripcion_id, '2026-11-06', 'Otros', { avisar: true }).posteriores);
+  },
+  'Cambio de grupo: baja el día antes, alta en el destino y sin solapes'() {
+    const c = app('2026-11-06');
+    const u = c.bien(CARMEN, 'api_grupo', 'YOGA-SUELO').inscritos[0];
+    c.bien(CARMEN, 'api_cambiarGrupo', u.inscripcion_id, 'YOGA-SILLA', '2026-11-05', { avisar: true });
+    const i = c.bien(CARMEN, 'api_usuario', u.usuario_id).inscripciones;
+    assert.deepStrictEqual(i.map(x => [x.grupo_id, x.fecha_alta, x.fecha_baja]), [['YOGA-SILLA', '2026-11-05', ''], ['YOGA-SUELO', '2026-09-01', '2026-11-04']]);
+    assert.ok(!c.como(CARMEN, 'api_deshacerBaja', u.inscripcion_id).ok);
+    assert.ok(!c.como(CARMEN, 'api_altaUsuario', 'YOGA-SILLA', { usuario_id: u.usuario_id, fecha_alta: '2026-11-06' }).ok);
+    const nueva = i[0].inscripcion_id;
+    c.bien(CARMEN, 'api_deshacerAlta', nueva);
+    assert.ok(!c.como(LUCIA, 'api_baja', nueva, '2026-11-06', 'Otros').ok);
+  },
+  'Historial y «No hubo clase»: no se pisa lo de otra persona y la nota vuelve'() {
+    const c = app('2026-11-06');
+    const ids = ['1400', '1401'];
+    ids.forEach(id => c.bien(CARMEN, 'api_altaUsuario', 'COSTURA', { usuario_id: id, fecha_alta: '2026-11-01' }));
+    const f = '2026-11-04', celda = (id, antes, estado) => ({ fecha: f, usuario_id: id, antes, estado });
+    c.bien(LUCIA, 'api_guardarSesion', payload(c.bien(LUCIA, 'api_sesion', 'COSTURA', f), { nota: '3/4' }));
+    const r = c.bien(CARMEN, 'api_guardarCeldas', 'COSTURA', [celda('1400', '', 'NOJ'), celda('1401', 'ASI', 'NOJ')]);
+    assert.deepStrictEqual(r.conflictos, [{ fecha: f, usuario_id: '1400', nombre: 'Lucía' }]);
+    assert.deepStrictEqual(c.bien(CARMEN, 'api_sesion', 'COSTURA', f).usuarios.map(u => u.estado).sort(), ['ASI', 'NOJ']);
+    assert.strictEqual(c.bien(CARMEN, 'api_guardarCeldas', 'COSTURA', [celda('1401', 'JUS', 'ASI')]).conflictos.length, 0);   // cambio propio
+    assert.strictEqual(c.bien(CARMEN, 'api_cancelarSesion', 'COSTURA', f, 'x', { visto: '' }).conflicto.nombre, 'Lucía');
+    const v = c.bien(CARMEN, 'api_sesion', 'COSTURA', f).version;
+    const n = c.bien(CARMEN, 'api_cancelarSesion', 'COSTURA', f, 'Lluvia', { visto: v }).notaAntes;
+    assert.strictEqual(n, '3/4');
+    c.bien(CARMEN, 'api_deshacerCancelar', 'COSTURA', f, n);
+    assert.strictEqual(c.bien(CARMEN, 'api_sesion', 'COSTURA', f).sesion.nota, '3/4');
+    assert.ok(!c.como(CARMEN, 'api_cancelarSesion', 'COSTURA', '2026-11-13', '').ok);
+  },
+  'Entrada con Google: sin acceso, con acceso, sesión, «ver como» y cierre'() {
+    const c = app('2026-11-06');
+    let cuenta = { email: 'rosa@ejemplo.test', name: 'Rosa' };
+    c.UrlFetchApp.fetch = () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(Object.assign({
+      aud: vm.runInContext('GOOGLE_CLIENT_ID', c), iss: 'https://accounts.google.com', email_verified: 'true' }, cuenta)) });
+    const pedir = (action, args, token) => {
+      vm.runInContext('memoria_ = {}; monitoraDeSesion_ = null; sesionEnCurso_ = null', c);
+      c.SIM.correoActivo = '';
+      return JSON.parse(JSON.stringify(c.atenderPWA_(JSON.stringify({ action, args, token }))));
+    };
+    assert.strictEqual(pedir('entrar', ['t', 'Android']).codigo, 'sin_acceso');
+    pedir('entrar', ['t', 'Android']);
+    assert.strictEqual(c.SIM.correos.length, 1);
+    assert.strictEqual(pedir('init', [], 'a'.repeat(64)).codigo, 'sesion');
+    cuenta = { email: LUCIA, name: 'Lucía', aud: 'otra-app' };
+    assert.ok(!pedir('entrar', ['t', 'Android']).ok);
+    cuenta = { email: LUCIA, name: 'Lucía' };
+    const lucia = pedir('entrar', ['t', 'Android']).data.token;
+    assert.deepStrictEqual(pedir('init', [], lucia).data.grupos.map(g => g.grupo_id), ['COSTURA']);
+    assert.ok(!pedir('verComo', [CARMEN], lucia).ok);
+    assert.ok(!pedir('configuracion', [], lucia).ok);
+    cuenta = { email: CARMEN, name: 'Carmen' };
+    const carmen = pedir('entrar', ['t', 'Android']).data.token;
+    pedir('verComo', [LUCIA], carmen);
+    assert.strictEqual(pedir('init', [], carmen).data.monitora.real.email, CARMEN);
+    pedir('verComo', [''], carmen);
+    assert.ok(pedir('guardarMonitora', [{ email: LUCIA, nombre: 'Lucía', rol: 'monitora', activa: false }, false], carmen).ok);
+    assert.strictEqual(pedir('init', [], lucia).codigo, 'sesion');
+    pedir('salir', [], carmen);
+    assert.strictEqual(pedir('init', [], carmen).codigo, 'sesion');
+  },
+  'Importar un Excel: marcas, repetirlo no duplica y un grupo ajeno se rechaza'() {
+    const c = app('2026-11-06');
+    const libro = { nombre: 'Costura.xlsx', hojas: [{ nombre: 'Costura', filas: [
+      ['', '', '', 'OCTUBRE', '', '', ''],
+      ['ID', 'USUARIO', 'TELEFONO', 'X7', 'V9', 'X14', 'V16'],
+      ['1400', 'GARCIA SANCHEZ MARIA', '', 'X', 'X', '', 'J'],
+      ['9001', 'NUEVA PERSONA EJEMPLO', '600 11 22 33', 'X', '', 'X', 'X']] }] };
+    const v = c.bien(CARMEN, 'api_analizarImportacion', libro);
+    assert.strictEqual(v.bloques.length, 1);
+    const dec = { modo: 'ambos', bloques: [{ id: v.bloques[0].id, incluir: true, grupo_id: 'COSTURA' }] };
+    const antes = filas(c, 'Asistencia');
+    const r = c.bien(CARMEN, 'api_importarExcel', libro, dec);
+    assert.deepStrictEqual([r.usuariosCreados, r.inscripciones, r.clases], [1, 2, 4]);
+    assert.strictEqual(filas(c, 'Asistencia'), antes + r.registros);
+    const otra = c.bien(CARMEN, 'api_importarExcel', libro, dec);
+    assert.deepStrictEqual([otra.usuariosCreados, otra.inscripciones, otra.registros, otra.yaEnApp], [0, 0, 0, 4]);
+    assert.strictEqual(filas(c, 'Asistencia'), antes + r.registros);
+    assert.ok(!c.como(LUCIA, 'api_importarExcel', libro, { modo: 'ambos', bloques: [Object.assign({}, dec.bloques[0], { grupo_id: 'YOGA-SILLA' })] }).ok);
+  },
+  'Un error inesperado avisa por correo una vez al día y sin datos'() {
+    const c = app('2026-11-06');
+    c.datosInicio_ = () => { throw new TypeError('No existe "GARCIA LOPEZ ANA" 600123456'); };
+    assert.ok(!c.como(CARMEN, 'api_inicio', '2026-11-06').ok);
+    assert.ok(!c.como(CARMEN, 'api_inicio', '2026-11-06').ok);
+    assert.strictEqual(c.SIM.correos.length, 1);
+    assert.ok(!/GARCIA|600123456/.test(c.SIM.correos[0].body));
+    c.como(LUCIA, 'api_sesion', 'YOGA-SILLA', '2026-11-05');   // un error previsto no avisa
+    c.poner('2026-11-07'); c.como(CARMEN, 'api_inicio', '2026-11-06');
+    assert.strictEqual(c.SIM.correos.length, 2);
+  },
   'Faltas seguidas y porcentaje'() {
     const c = app('2026-11-06');
     const f = (fecha, tipo) => ({ fecha, tipo });

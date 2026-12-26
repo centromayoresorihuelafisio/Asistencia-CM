@@ -81,9 +81,19 @@
 
   // ---------- Peticiones ----------
 
-  /** Una petición a doPost. Se resuelve con { ok, ... } y se rechaza solo si falla la conexión. */
+  // Tiempo máximo de una petición (26-dic-2026): sin él, con mala cobertura la app se quedaba esperando para siempre.
+  // El servidor corta a los 6 minutos; importar y exportar pueden tardar bastante.
+  const MS_ESPERA = 75000;
+  const MS_ESPERA_LARGA = 360000;
+  const LARGAS = /^(api_)?(analizarImportacion|importarExcel|exportarInforme|enviarInforme|copiaAhora|renovarCurso)$/;
+
+  /** Una petición a doPost. Se resuelve con { ok, ... } y se rechaza solo si falla la conexión o se acaba el tiempo. */
   function enviar(url, accion, args, token) {
-    return fetch(url, {
+    const corte = window.AbortController ? new AbortController() : null;
+    const reloj = corte ? setTimeout(function () { corte.abort(); }, LARGAS.test(accion) ? MS_ESPERA_LARGA : MS_ESPERA) : 0;
+    const fin = function () { clearTimeout(reloj); };
+    const p = fetch(url, {
+      signal: corte ? corte.signal : undefined,
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: String(accion).replace(/^api_/, ''), args: args || [], token: token || '' }),
@@ -96,10 +106,20 @@
           if (datos && typeof datos.ok === 'boolean') return datos;
         } catch (e) { /* no es JSON: más abajo */ }
         // Google devuelve una página (no JSON) si la dirección no es de la app o la versión no tiene doPost.
-        if (r.status >= 500) throw new Error('HTTP ' + r.status);   // fallo pasajero de Google: se puede reintentar
-        return { ok: false, error: NO_RESPONDE };
+        // También la devuelve cuando está saturado: llamar() lo trata como un fallo pasajero.
+        if (r.status >= 500 || r.status === 429) throw falloServidor();
+        return { ok: false, error: NO_RESPONDE, noEsApp: true };
       });
     });
+    p.then(fin, fin);
+    return p;
+  }
+
+  /** Hay conexión, pero Google no ha contestado como la app: se puede reintentar tal cual. */
+  function falloServidor() {
+    const e = new Error('El servidor no responde');
+    e.servidor = true;
+    return e;
   }
 
   const sinFin = new Promise(function () {});
@@ -110,6 +130,7 @@
     const s = leerSesion();
     if (!url || !s) { abrirEntrada(); return sinFin; }
     return enviar(url, funcion, args, s.token).then(function (r) {
+      if (r.noEsApp) throw falloServidor();   // la dirección ya funcionó al entrar: es un fallo pasajero
       if (r && r.codigo === CODIGO_SESION) {
         guardar(CLAVE_SESION, null);
         abrirEntrada(r.error);

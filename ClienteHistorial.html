@@ -237,11 +237,14 @@
       const f = d.filas[nf];
       const c = d.columnas[i];
       if (!f || !c || !celdaEditable(d, f.celdas[i], c)) return;
+      const antes = f.celdas[i];
       f.celdas[i] = codigo;
       const clave = c.fecha + '|' + f.usuario_id;
       app.hist.cambios = app.hist.cambios || {};
+      const previo = app.hist.cambios[clave];
       app.hist.cambiadas = app.hist.cambiadas || {};
-      app.hist.cambios[clave] = { fecha: c.fecha, usuario_id: f.usuario_id, estado: codigo };
+      app.hist.cambios[clave] = { fecha: c.fecha, usuario_id: f.usuario_id, estado: codigo,
+        antes: previo ? previo.antes : antes };   // lo que se veía: el servidor no pisa lo que haya cambiado otra persona
       app.hist.cambiadas[clave] = true;
       app.hist.grupoCambios = d.grupo.grupo_id;
       const td = $('vista').querySelector('td[data-fila="' + nf + '"][data-col="' + i + '"]');
@@ -300,8 +303,13 @@
       const anterior = app.hist.promesaCeldas || Promise.resolve();
       const promesa = app.hist.promesaCeldas = anterior.then(function () {
         return llamarSinCarga(true, 'api_guardarCeldas', [grupoId, lista]);
-      }).then(function () {
+      }).then(function (r) {
         app.hist.guardandoCeldas--;
+        const otras = (r && r.conflictos) || [];
+        if (otras.length) {
+          aviso(otras[0].nombre + (otras.length === 1 ? ' ya había cambiado una de esas casillas y se ha quedado como la puso.'
+            : ' ya había cambiado ' + otras.length + ' de esas casillas y se han quedado como estaban.') + ' Míralo y corrígelo si hace falta.', true);
+        }
         const meses = {};
         lista.forEach(function (c) {
           meses[c.fecha.substring(0, 7)] = true;

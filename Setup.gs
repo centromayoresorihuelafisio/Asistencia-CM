@@ -252,6 +252,18 @@ function validarDatos() {
     }
   });
 
+  // Marcas de quien no estaba inscrito ese día (una baja con fecha anterior): cuentan, pero no salen en el pase.
+  const sueltas = {};
+  leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) {
+    const clave = normalizarId_(a.usuario_id) + '|' + a.grupo_id;
+    const inscrito = (porUsuarioGrupo[clave] || []).some(function (i) { return i.fecha_alta <= a.fecha && (!i.fecha_baja || a.fecha <= i.fecha_baja); });
+    if (!inscrito) sueltas[clave] = (sueltas[clave] || 0) + 1;
+  });
+  Object.keys(sueltas).forEach(function (clave) {
+    const p = clave.split('|');
+    avisos.push('Asistencia: el usuario ' + p[0] + ' tiene ' + sueltas[clave] + ' marcas en «' + p[1] + '» de días en que no estaba inscrito. Revisa su alta o su baja.');
+  });
+
   leerTabla_(HOJAS.DIAS_ESPECIALES).forEach(function (d) {
     if (!esFechaValida_(d.fecha)) avisos.push('Dias especiales: fecha no válida' + fila(d));
     if (d.grupo_id && !grupos[d.grupo_id]) avisos.push('Dias especiales: el grupo «' + d.grupo_id + '» no existe' + fila(d));

@@ -139,6 +139,7 @@ function doPost(e) {
     respuesta = atenderPWA_(e && e.postData ? e.postData.contents : '');
   } catch (err) {
     console.error(err && err.stack ? err.stack : String(err));
+    avisarErrorInesperado_(err);
     respuesta = { ok: false, error: 'Ha ocurrido un error inesperado. Inténtalo de nuevo y, si se repite, avisa a la persona administradora.' };
   }
   return ContentService.createTextOutput(JSON.stringify(respuesta)).setMimeType(ContentService.MimeType.JSON);
