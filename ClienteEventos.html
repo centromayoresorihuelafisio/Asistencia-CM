@@ -232,6 +232,7 @@
         case 'g-monitoras': irMonitoras(); break;
         case 'g-monitora': abrirPanelMonitora(dato('email')); break;
         case 'g-monitora-nueva': abrirPanelMonitora(''); break;
+        case 'g-enviar-app': enviarApp(dato('email')); break;
         case 'g-guardar-monitora': guardarMonitora(dato('email'), !!dato('dar-acceso')); break;
         case 'g-cerrar-sesiones': cerrarSesionesMonitora(dato('email')); break;
         case 'g-ver-como': verComo(dato('email')); break;

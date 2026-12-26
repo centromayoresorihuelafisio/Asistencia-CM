@@ -194,10 +194,34 @@
       pantallaSecundaria('g-monitoras', 'Monitoras', lista.filter(function (m) { return m.activa; }).length + ' activas', volverConfiguracion);
       pintar('<p class="ayuda">Cada monitora entra en la app con su cuenta de Google y solo ve sus grupos. ' +
         'Si alguien sin acceso intenta entrar, sale en «Piden acceso» y te llega un correo.</p>' +
+        '<button type="button" class="boton ancho separado" data-accion="g-enviar-app">' + ICONO_COMPARTIR + ' Enviar la app</button>' +
         (piden.length ? '<h2 class="seccion">Piden acceso</h2><div class="lista">' + piden.map(filaMonitora).join('') + '</div>' +
           '<h2 class="seccion">Monitoras</h2>' : '') +
         (resto.length ? '<div class="lista">' + resto.map(filaMonitora).join('') + '</div>' : '<p class="vacio">Todavía no hay monitoras.</p>') +
         fab('g-monitora-nueva', 'Nueva monitora'));
+    }
+
+    // --- «Enviar la app» (26-dic-2026): el enlace a la página para instalarla, por WhatsApp, correo… ---
+
+    const ICONO_COMPARTIR = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M18 16.1c-.8 0-1.5.3-2 .8l-7.1-4.2a3.3 3.3 0 0 0 0-1.4L16 7.2A3 3 0 1 0 15 5c0 .2 0 .5.1.7L8 9.8a3 3 0 1 0 0 4.4l7.1 4.2-.1.6a3 3 0 1 0 3-2.9z"/></svg>';
+
+    /** Menú de compartir del móvil con el mensaje puesto; si no lo hay (o no deja), WhatsApp. email: con qué cuenta entrar. */
+    function enviarApp(email) {
+      const url = app.conf && app.conf.urlInstalar;
+      if (!url) { aviso('Vuelve a abrir Ajustes y prueba otra vez.', true); return; }
+      const texto = 'Esta es la app para pasar lista en los talleres. Abre el enlace en tu móvil y sigue los pasos:\n' + url +
+        (email ? '\n\nEntra con esta cuenta de Google: ' + email : '');
+      const porWhatsApp = function () { window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener'); };
+      if (!navigator.share) { porWhatsApp(); return; }
+      navigator.share({ text: texto }).catch(function (e) { if (!e || e.name !== 'AbortError') porWhatsApp(); });   // AbortError: la ha cerrado
+    }
+
+    /** Tras dar acceso a una monitora: enviarle la app en ese momento. */
+    function ofrecerEnviarApp(email, nombre, avisada) {
+      abrirPanel('<div><h3>' + esc(nombre) + ' ya tiene acceso</h3><p>' +
+        (avisada ? 'Le llega un correo con los pasos para instalar la app. También puedes enviárselos tú.' : 'Envíale los pasos para instalar la app.') + '</p>' +
+        '<div class="pila"><button type="button" class="boton primario ancho" data-accion="g-enviar-app" data-email="' + esc(email) + '">' + ICONO_COMPARTIR + ' Enviar la app</button>' +
+        '<button type="button" class="boton ancho" data-accion="cerrar-panel">Ahora no</button></div></div>');
     }
 
     /** Fecha y hora de la hoja («2026-11-09 10:30») para leer: «9/11 10:30». */
@@ -253,12 +277,16 @@
       };
       if (!datos.nombre) return errorCampo('mNombre', 'Escribe el nombre de la monitora.');
       if (nueva && !/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(datos.email)) return errorCampo('mEmail', 'Escribe un correo como nombre@gmail.com.');
+      let acceso = null;   // si se le acaba de dar acceso, se ofrece enviarle la app
       llamar('api_guardarMonitora', datos, nueva).then(function (r) {
         cerrarPanel();
-        aviso(r.avisada ? (nueva ? 'Monitora creada' : 'Acceso dado') + ' · le llega un correo'
-          : nueva ? 'Monitora creada' : r.sesionesCerradas ? 'Monitora guardada · sesión cerrada en sus aparatos' : 'Monitora guardada');
+        if (nueva || darAcceso || r.avisada) acceso = r;
+        else aviso( r.sesionesCerradas ? 'Monitora guardada · sesión cerrada en sus aparatos' : 'Monitora guardada');
         return recargarDatos('gestion');
-      }).then(siSigue(irMonitoras)).catch(avisoError);
+      }).then(siSigue(function () {
+        irMonitoras();
+        if (acceso) ofrecerEnviarApp(datos.email, datos.nombre, acceso.avisada);
+      })).catch(avisoError);
     }
 
     function cerrarSesionesMonitora(email) {

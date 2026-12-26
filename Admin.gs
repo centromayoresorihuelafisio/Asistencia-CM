@@ -135,6 +135,7 @@ function datosConfiguracion_(monitora) {
     },
     motivoReservado: MOTIVO_CAMBIO_GRUPO,
     copia: estadoCopias_(),
+    urlInstalar: URL_INSTALAR,
     periodos: diasParaCliente_(leerTabla_(HOJAS.DIAS_ESPECIALES).filter(function (d) { return !d.grupo_id; })),
     monitoras: monitorasParaCliente_()
   };

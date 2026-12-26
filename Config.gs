@@ -303,6 +303,8 @@ const DATOS_INICIALES = {
 // App instalable (PWA): cada monitora entra con su cuenta de Google (6-dic-2026; antes, usuario y contraseña).
 // Dirección pública de la PWA (GitHub Pages): sale en la página del enlace /exec y en los correos de acceso.
 const URL_PWA = 'https://centromayoresorihuelafisio.github.io/Asistencia-CM/';
+// Página con los pasos para instalarla (26-dic-2026, pwa/instalar.html): en el correo de acceso y en «Enviar la app».
+const URL_INSTALAR = URL_PWA + 'instalar.html';
 // ID de cliente OAuth de Google Cloud (tipo «Aplicación web», origen autorizado la dirección de GitHub Pages). No es
 // secreto: pwa/build.js lo copia en la PWA para el botón de Google y el servidor comprueba con él el idToken.
 const GOOGLE_CLIENT_ID = '573111030855-7vlqel59umbkoduhf1798rdgfej6mo03.apps.googleusercontent.com';

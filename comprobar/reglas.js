@@ -528,6 +528,18 @@ const pruebas = {
   }
 };
 
+pruebas['Dar acceso a una monitora: el correo lleva la página para instalar la app'] = () => {
+  const c = app('2026-11-06');
+  const url = c.bien(CARMEN, 'api_configuracion').urlInstalar;
+  assert.ok(/^https:.*\/instalar\.html$/.test(url));
+  assert.ok(fs.readFileSync(path.join(RAIZ, 'pwa', 'instalar.html'), 'utf8').includes("DIRECCION = '" + url + "'"));
+  const datos = { email: 'nueva@ejemplo.test', nombre: 'Nueva', rol: 'monitora', activa: true };
+  assert.ok(!c.como(LUCIA, 'api_guardarMonitora', datos, true).ok);
+  assert.strictEqual(c.bien(CARMEN, 'api_guardarMonitora', datos, true).avisada, true);
+  const correo = c.SIM.correos[c.SIM.correos.length - 1];
+  assert.ok(correo.to === datos.email && correo.body.includes(url) && correo.body.includes(datos.email));
+};
+
 // La página para instalar la app: montada con los pasos de la guía, y sin que ocupe el sitio de la app sin conexión
 pruebas['Página para instalar la app'] = () => {
   const dir = path.join(RAIZ, 'pwa');

@@ -150,8 +150,8 @@ function avisarAccesoDado_(email, nombre) {
     MailApp.sendEmail({
       to: email,
       subject: 'Ya tienes acceso a la app de asistencia',
-      body: 'Hola' + (nombre ? ', ' + nombre : '') + ':\n\nYa puedes usar la app de asistencia a los talleres. Ábrela en el móvil con Chrome ' +
-        'y entra con tu cuenta de Google (' + email + '):\n\n' + URL_PWA + '\n\nPara tenerla como una app más, en el menú ⋮ de Chrome elige «Instalar app».'
+      body: 'Hola' + (nombre ? ', ' + nombre : '') + ':\n\nYa puedes usar la app de asistencia a los talleres. Abre este enlace en tu móvil y sigue los pasos ' +
+        'para instalarla. Sirve para Android y para iPhone:\n\n' + URL_INSTALAR + '\n\nEntra con esta cuenta de Google: ' + email
     });
     return true;
   } catch (e) {
