@@ -205,6 +205,10 @@
       const sigue = siSiguePara();
       if (datos.avisar === undefined) datos.avisar = true;
       llamar('api_usuariosEnBloque', ids, accion, datos).then(function (r) {
+        if (r.lleno) {
+          preguntarLleno(r.lleno, function () { cerrarPanel(); usuariosEnBloque(accion, Object.assign({}, datos, { avisar: false }), cambio, textoHechos); });
+          return;
+        }
         if (r.posteriores) {
           preguntarPosteriores(r.posteriores, datos.fecha_baja, function () {
             usuariosEnBloque(accion, Object.assign({}, datos, { avisar: false }), cambio, textoHechos);
@@ -355,6 +359,7 @@
             a.justificadas + '</td><td>' + a.neutros + '</td></tr>';
         }).join('') + '</tbody></table></div>'
         : '<p class="vacio">Todavía no hay registros de asistencia.</p>') + '</div>';
+      html += htmlSeguimiento(d.seguimiento);
       if (esAdmin() && u.nombre !== NOMBRE_BORRADO) html += '<button type="button" class="boton peligro ancho" data-accion="g-borrar-datos">Borrar sus datos personales…</button>';
       pintar(html);
     }
@@ -393,13 +398,18 @@
       }).catch(avisoError);
     }
 
-    function inscribirDesdeFicha() {
+    function inscribirDesdeFicha(aunqueLleno) {
       const sigue = siSiguePara();
       const u = app.ficha.usuario;
       const volver = app.ficha.volver;
       const fecha = valor('uFechaAlta');
       if (!fecha) return errorCampo('uFechaAlta', 'Indica el primer día en el grupo.');
-      llamar('api_altaUsuario', valor('uGrupo'), { usuario_id: u.usuario_id, fecha_alta: fecha }).then(function () {
+      const grupoId = valor('uGrupo');
+      llamar('api_altaUsuario', grupoId, { usuario_id: u.usuario_id, fecha_alta: fecha, avisar: !aunqueLleno }).then(function (r) {
+        if (r.lleno) {
+          preguntarLleno(r.lleno, function () { cerrarPanel(); inscribirDesdeFicha(true); }, function () { apuntarEspera(grupoId, { usuario_id: u.usuario_id }); });
+          return;
+        }
         anticuar('inscripciones');
         aviso('Inscripción hecha.');
         sigue(function () { abrirFicha(u.usuario_id, volver, u.nombre, true); })();

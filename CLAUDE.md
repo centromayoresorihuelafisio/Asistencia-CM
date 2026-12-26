@@ -48,6 +48,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `Copias.gs` | Copia de seguridad semanal, al guardar una lista |
 | `Cambios.gs` | Registro de cambios (`apuntarCambios_`) y borrado de datos personales |
 | `Curso.gs` | Cierre de curso (`comprobarCursoAbierto_`) y preparar el siguiente |
+| `Seguimiento.gs` | «Ya he hablado», plazas y lista de espera, y sustituciones |
 | `Repo.gs` | Única capa que toca las hojas: fechas, bloqueo, caché |
 | `Setup.gs` | «Configuración inicial» y «Validar datos» |
 | `Index.html`, `Estilos.html`, `Cliente.html` | El cliente, igual en la web app y en la PWA. `Cliente.html` lleva lo común y une los trozos con líneas `// @incluir ClienteX` (los montan `include` de `Main.gs` y `pwa/cliente.js`): código sin etiquetas, todo dentro de la misma función |
@@ -61,6 +62,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `ClienteUsuarios.html` | Gestión › Usuarios: lista, selección de varios, alta y ficha |
 | `ClienteConfiguracion.html` | Días libres (también los de Gestión), estados, monitoras, «ver como», cuenta, curso y listas |
 | `ClienteCurso.html` | Cerrar el curso y preparar el siguiente (`cursoCerrado`, `soloVer`) |
+| `ClienteSeguimiento.html` | «Ya he hablado», alguien solo un día, grupo lleno, lista de espera y sustituciones |
 | `ClienteCambios.html` | Ajustes › Registro de cambios |
 | `ClienteImportar.html` | Pantalla Importar y la lectura del `.xlsx` en el navegador |
 | `ClienteGestos.html` | Pulsación larga, deslizar (filas, pestañas, días y meses) y tirar para actualizar |
@@ -81,6 +83,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 - **Horario de un grupo**: siempre con `horarioEn_(grupo, fecha)`, no con `grupo.dias`, que es solo el último.
 - **Pendiente**: día de clase del grupo, dentro del curso, anterior a hoy, en los últimos `dias_pendientes`, sin día libre, sin sesión y con alguien inscrito.
 - **% de asistencia** = presentes ÷ (presentes + ausentes). «Justificada» (tipo `justificado`) va aparte: ni baja el % ni suma en las faltas seguidas. Los `neutro` y los «sin marcar» no cuentan. El tipo se lee con `tipoEstado_(e)`, no con `e.tipo`.
+- **Alguien solo un día**: alta y baja el mismo día con `MOTIVO_SOLO_DIA`. No es alta ni baja ni ocupa plaza.
 - Una sesión cancelada conserva sus marcas, pero no cuentan: leer con `asistenciaQueCuenta_()`.
 - Un curso cerrado solo lo cambia el admin: toda escritura con fecha llama a `comprobarCursoAbierto_`.
 - Lo que corrige un dato que ya estaba se apunta con `apuntarCambios_`, sin teléfonos ni observaciones.

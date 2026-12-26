@@ -340,7 +340,8 @@
         '<div class="cuerpo-pendientes"><div class="lista">' + v.usuarios.map(function (u) {
           return filaPersona({ nombre: u.nombre, tocable: true,
             atributos: ' role="button" tabindex="0" data-accion="ficha" data-usuario="' + esc(u.usuario_id) + '" data-nombre="' + esc(u.nombre) + '"',
-            detalle: esc(u.grupo) + ' · <span class="faltas-vigilar">' + u.faltas + ' faltas seguidas</span>', derecha: enlaceLlamar(u.telefono) });
+            detalle: esc(u.grupo) + ' · <span class="faltas-vigilar">' + u.faltas + ' faltas seguidas</span><button type="button" class="boton compacto boton-hablado" data-accion="hablado" data-usuario="' + esc(u.usuario_id) +
+              '" data-grupo="' + esc(u.grupo_id) + '">Ya he hablado</button>', derecha: enlaceLlamar(u.telefono) });
         }).join('') + '</div></div></details>';
     }
     function ponerVigilar(v) {

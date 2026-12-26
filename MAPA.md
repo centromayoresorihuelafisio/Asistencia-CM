@@ -13,8 +13,9 @@ Qué ve la persona, qué archivos lo controlan y qué vigilar al tocarlo. Máxim
 | **Entrar** con Google | `pwa/api.js`, `Auth.gs` | Un fallo aquí deja a todas fuera. Solo entran los correos activos de Ajustes › Monitoras |
 | **Inicio**: listas del día, pendientes, «A vigilar», resumen de la semana, mis grupos, lupa | `ClienteInicio.html`, `Servicio.gs` | «Pendiente» tiene una regla exacta (`CLAUDE.md`) |
 | **Pasar lista**: tocar = Asistido o Falta, «⋮», nota, Guardar | `ClientePase.html`, `Servicio.gs` | Es lo más usado: 2 o 3 toques y Guardar. Guardar dos veces no puede duplicar |
+| **«Ya he hablado»**, alguien solo un día, lista de espera y sustituciones | `ClienteSeguimiento.html`, `Seguimiento.gs` | Sin detalles médicos en las notas. Una sustituta deja de ver el grupo sola al acabar sus fechas |
 | **Envío de listas**: «Guardando…», «Por enviar», «No hubo clase» | `ClientePorGuardar.html`, `Servicio.gs` | Si se rompe, se pierden listas. Probar también sin conexión |
-| **Altas y bajas** de un grupo | `ClienteGrupo.html`, `Servicio.gs` | No se borra a nadie: se pone fecha de baja, y ese día aún cuenta. Si hay asistencia después de esa fecha, pregunta |
+| **Altas y bajas** de un grupo | `ClienteGrupo.html`, `Servicio.gs` | No se borra a nadie: se pone fecha de baja, y ese día aún cuenta. Si hay asistencia después de esa fecha, o no quedan plazas, pregunta |
 | **Historial**: cuadrícula del mes, se corrige tocando | `ClienteHistorial.html`, `Informes.gs` (ver), `Servicio.gs` (guardar) | Se guarda solo a los 1,5 s. No pisa la casilla que haya cambiado otra persona |
 | **Informe**: porcentajes, gráficos, PDF y Excel, correo | `ClienteInforme.html`, `Informes.gs` | El % es presentes ÷ (presentes + ausentes); «Justificada» va aparte |
 | **Gestión**: menú, grupos y horarios, «Gestos» | `ClienteGestion.html`, `Admin.gs` | Un horario nuevo vale desde una fecha; lo anterior no cambia |

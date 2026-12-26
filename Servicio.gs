@@ -271,7 +271,8 @@ function grupoParaCliente_(grupo, talleres, fecha) {
     taller_id: grupo.taller_id,
     taller: nombreTaller_(grupo, talleres),
     dias: diasDeGrupo_(h).join(','),
-    hora: h.hora
+    hora: h.hora,
+    plazas: plazasDe_(grupo)
   };
 }
 
@@ -363,8 +364,17 @@ function datosInicio_(monitora, fecha) {
   const pendientes = [];
   let desde = sumarDias_(hoy, -cfg.diasPendientes);
   if (cfg.inicio && desde < cfg.inicio) desde = cfg.inicio;
+  // A una sustituta no le salen las listas de antes de empezar.
+  const desdeSuyo = {};
+  if (!esAdmin_(monitora)) {
+    grupos.forEach(function (g) {
+      const s = correosDeGrupo_(g).indexOf(monitora.email) < 0 && sustitucionDeHoy_(monitora, g.grupo_id);
+      if (s) desdeSuyo[g.grupo_id] = s.desde;
+    });
+  }
   for (let f = desde; f < hoy; f = sumarDias_(f, 1)) {
     grupos.forEach(function (g) {
+      if (f < (desdeSuyo[g.grupo_id] || '')) return;
       if (sesionEsperada_(g, f, cfg) && !sesiones[f + '|' + g.grupo_id] && inscritosEn_(g.grupo_id, f).length) {
         const c = grupoParaCliente_(g, talleres, f);
         c.fecha = f;
@@ -436,6 +446,7 @@ function datosSesion_(monitora, grupoId, fecha) {
       observaciones: g ? g.observaciones : '',
       inscripcion_id: i.inscripcion_id,
       fecha_baja: i.fecha_baja,
+      solo_dia: i.motivo_baja === MOTIVO_SOLO_DIA,
       faltasSeguidas: faltas >= avisoFaltas ? faltas : 0
     };
   }).sort(compararNombres_);
@@ -493,9 +504,12 @@ function usuariosAVigilar_(monitora) {
   });
   const usuarios = usuariosPorId_();
   const lista = [];
+  const hablados = habladosHasta_();
   Object.keys(registros).forEach(function (clave) {
     const faltas = faltasSeguidas_(registros[clave]);
     if (faltas < aviso) return;
+    // «Ya he hablado»: vuelve a salir cuando falta otra vez después.
+    if (hablados[clave] && !registros[clave].some(function (x) { return x.tipo === TIPO_ESTADO.AUSENTE && x.fecha > hablados[clave]; })) return;
     const partes = clave.split('\n');
     const g = grupoParaCliente_(grupos[partes[0]], talleres);
     const u = usuarios[partes[1]] || {};
@@ -510,7 +524,7 @@ function usuariosAVigilar_(monitora) {
     });
   });
   lista.sort(function (a, b) { return b.faltas - a.faltas || compararNombres_(a, b); });
-  return { aviso: aviso, usuarios: lista };
+  return { aviso: aviso, usuarios: lista, motivos: SEGUIMIENTO_MOTIVOS };
 }
 
 /**
@@ -845,7 +859,8 @@ function datosGrupo_(monitora, grupoId) {
         nombre: u.nombre || ('(ID ' + id + ' sin ficha)'),
         telefono: u.telefono || '',
         fecha_alta: i.fecha_alta,
-        fecha_baja: i.fecha_baja
+        fecha_baja: i.fecha_baja,
+        solo_dia: i.motivo_baja === MOTIVO_SOLO_DIA
       };
     }).sort(compararNombres_);
 
@@ -854,7 +869,8 @@ function datosGrupo_(monitora, grupoId) {
     .map(function (g) { return grupoParaCliente_(g, talleres); })
     .sort(function (a, b) { return (a.taller + a.nombre).localeCompare(b.taller + b.nombre, 'es'); });
 
-  return { grupo: grupoParaCliente_(grupo, talleres), inscritos: inscritos, destinos: destinos };
+  return { grupo: grupoParaCliente_(grupo, talleres), inscritos: inscritos, destinos: destinos,
+    ocupadas: ocupadas_(grupoId, hoy), espera: esperaParaCliente_(grupoId, usuarios) };
 }
 
 /**
@@ -867,11 +883,16 @@ function usuariosParaAlta_(monitora) {
     .sort(compararNombres_);
 }
 
-/** Regla 6 y 7: crea el usuario si no existe e inscribe en el grupo. */
+/**
+ * Regla 6 y 7: crea el usuario si no existe e inscribe en el grupo.
+ * datos.solo_dia (26-dic-2026): solo esa fecha (alta y baja el mismo día, «Solo un día»). datos.avisar: si el grupo está
+ * lleno, no inscribe y devuelve { lleno: { plazas, ocupadas } } para preguntar.
+ */
 function altaUsuario_(monitora, grupoId, datos) {
   datos = datos || {};
   const id = normalizarId_(datos.usuario_id);
   const fechaAlta = String(datos.fecha_alta || hoy_());
+  const soloDia = !!datos.solo_dia;
   if (!id) throw errorApp_('Falta el ID del usuario.');
   comprobarFecha_(fechaAlta, 'de alta');
   comprobarCursoAbierto_(monitora, fechaAlta);
@@ -880,39 +901,48 @@ function altaUsuario_(monitora, grupoId, datos) {
     const grupo = grupoPorId_(grupoId);
     comprobarAccesoGrupo_(monitora, grupo);
 
-    const existente = usuariosPorId_()[id];
-    const creado = !existente;
-    // Quien pidió borrar sus datos y vuelve: se escriben otra vez.
-    const vuelve = !!existente && existente.nombre === NOMBRE_BORRADO;
-    const nombre = existente && !vuelve ? existente.nombre : normalizarNombre_(datos.nombre);
-    if (!nombre && vuelve) throw errorApp_('Los datos del ID ' + id + ' se borraron. Escribe su nombre para volver a inscribirle.');
-    if (!nombre) throw errorApp_('No existe ningún usuario con el ID ' + id + '. Escribe su nombre para crearlo.');
-    if (existente && haySolape_(id, grupoId, fechaAlta, null)) {
-      throw errorApp_(nombre + ': ya está en el grupo en esas fechas.');
+    if (soloDia ? inscritosEn_(grupoId, fechaAlta).some(function (i) { return normalizarId_(i.usuario_id) === id; }) : haySolape_(id, grupoId, fechaAlta, null)) {
+      throw errorApp_(((usuariosPorId_()[id] || {}).nombre || id) + ': ya está en el grupo en esas fechas.');
     }
-    // Usuario nuevo con un nombre parecido a otro: no se crea hasta que la monitora lo confirme.
-    if (creado && !datos.crear_aunque_parecido) {
-      const parecidos = usuariosParecidos_(id, nombre);
-      if (parecidos.length) return { parecidos: parecidos };
-    }
-
-    if (creado) {
-      anadirFilas_(HOJAS.USUARIOS, [{ usuario_id: id, nombre: nombre, telefono: normalizarTelefono_(datos.telefono), activo: SI }]);
-    } else if (existente.activo === NO || vuelve) {
-      existente.activo = SI;
-      if (vuelve) Object.assign(existente, { nombre: nombre, telefono: normalizarTelefono_(datos.telefono) });
-      actualizarFilas_(HOJAS.USUARIOS, [existente]);
-    }
+    const lleno = datos.avisar && !soloDia ? siSeLlena_(grupo, fechaAlta, 1) : null;
+    if (lleno) return { lleno: lleno };
+    const u = usuarioParaAlta_(monitora, id, datos);
+    if (u.parecidos) return u;
+    if (soloDia) ponerMotivo_(MOTIVO_SOLO_DIA);
     const inscripcionId = nuevoId_();
     anadirFilas_(HOJAS.INSCRIPCIONES, [{
       inscripcion_id: inscripcionId, usuario_id: id, grupo_id: grupoId,
-      fecha_alta: fechaAlta, fecha_baja: '', motivo_baja: ''
+      fecha_alta: fechaAlta, fecha_baja: soloDia ? fechaAlta : '', motivo_baja: soloDia ? MOTIVO_SOLO_DIA : ''
     }]);
-    apuntarCambios_(monitora, (creado ? [{ accion: CAMBIO.USUARIO_NUEVO, usuario_id: id }] : [])
-      .concat([{ accion: CAMBIO.ALTA, usuario_id: id, grupo_id: grupoId, fecha: fechaAlta }]));
+    if (!soloDia) cerrarEspera_(grupoId, [id], 'Inscrito');
+    apuntarCambios_(monitora, [{ accion: CAMBIO.ALTA, usuario_id: id, grupo_id: grupoId, fecha: fechaAlta, despues: soloDia ? MOTIVO_SOLO_DIA : '' }]);
     // inscripcion_id: para poder deshacer la inscripción desde el aviso («Deshacer», deshacerAlta_).
-    return { creado: creado, nombre: nombre, inscripcion_id: inscripcionId };
+    return { creado: u.creado, nombre: u.nombre, inscripcion_id: inscripcionId };
   });
+}
+
+/**
+ * El usuario de un alta o de la lista de espera, creándolo si no existe. Dentro de un bloqueo. Devuelve { creado, nombre }
+ * o { parecidos } si es nuevo y se parece a otro (no se crea hasta que la monitora lo confirme).
+ */
+function usuarioParaAlta_(monitora, id, datos) {
+  const existente = usuariosPorId_()[id];
+  // Quien pidió borrar sus datos y vuelve: se escriben otra vez.
+  const vuelve = !!existente && existente.nombre === NOMBRE_BORRADO;
+  const nombre = existente && !vuelve ? existente.nombre : normalizarNombre_(datos.nombre);
+  if (!nombre && vuelve) throw errorApp_('Los datos del ID ' + id + ' se borraron. Escribe su nombre para volver a inscribirle.');
+  if (!nombre) throw errorApp_('No existe ningún usuario con el ID ' + id + '. Escribe su nombre para crearlo.');
+  if (!existente) {
+    const parecidos = datos.crear_aunque_parecido ? [] : usuariosParecidos_(id, nombre);
+    if (parecidos.length) return { parecidos: parecidos };
+    anadirFilas_(HOJAS.USUARIOS, [{ usuario_id: id, nombre: nombre, telefono: normalizarTelefono_(datos.telefono), activo: SI }]);
+    apuntarCambios_(monitora, [{ accion: CAMBIO.USUARIO_NUEVO, usuario_id: id }]);
+  } else if (existente.activo === NO || vuelve) {
+    existente.activo = SI;
+    if (vuelve) Object.assign(existente, { nombre: nombre, telefono: normalizarTelefono_(datos.telefono) });
+    actualizarFilas_(HOJAS.USUARIOS, [existente]);
+  }
+  return { creado: !existente, nombre: nombre };
 }
 
 function inscripcionPorId_(inscripcionId) {
@@ -976,6 +1006,8 @@ function deshacerBaja_(monitora, inscripcionId) {
     if (!insc.fecha_baja) throw errorApp_('Este usuario ya no tiene la baja en este grupo.');
     comprobarCursoAbierto_(monitora, insc.fecha_baja);
     if (insc.motivo_baja === MOTIVO_CAMBIO_GRUPO) throw errorApp_('Un cambio de grupo no se puede deshacer desde aquí.');
+    // Quitarle la baja a quien vino un solo día es «Se queda en el grupo»: cuenta como alta desde ese día.
+    const seQueda = insc.motivo_baja === MOTIVO_SOLO_DIA;
     // Si después de la baja se ha vuelto a inscribir en el mismo grupo, quitar la baja solaparía las dos (regla 7).
     if (haySolape_(normalizarId_(insc.usuario_id), insc.grupo_id, insc.fecha_alta, insc.inscripcion_id)) {
       throw errorApp_('No se puede deshacer: este usuario ya tiene otra inscripción en el grupo.');
@@ -984,7 +1016,7 @@ function deshacerBaja_(monitora, inscripcionId) {
     insc.fecha_baja = '';
     insc.motivo_baja = '';
     actualizarFilas_(HOJAS.INSCRIPCIONES, [insc]);
-    apuntarCambios_(monitora, [{ accion: CAMBIO.DESHACER_BAJA, usuario_id: normalizarId_(insc.usuario_id), grupo_id: insc.grupo_id, fecha: bajaAntes }]);
+    apuntarCambios_(monitora, [{ accion: seQueda ? CAMBIO.ALTA : CAMBIO.DESHACER_BAJA, usuario_id: normalizarId_(insc.usuario_id), grupo_id: insc.grupo_id, fecha: bajaAntes }]);
     return { ok: true };
   });
 }
@@ -999,14 +1031,16 @@ function deshacerAlta_(monitora, inscripcionId) {
     const insc = inscripcionPorId_(inscripcionId);
     if (!insc) throw errorApp_('No se encuentra esa inscripción. Vuelve a abrir el grupo.');
     comprobarAccesoGrupo_(monitora, grupoPorId_(insc.grupo_id));
-    if (insc.fecha_baja) throw errorApp_('No se puede deshacer: la inscripción ya tiene una baja.');
+    if (insc.fecha_baja && insc.motivo_baja !== MOTIVO_SOLO_DIA) throw errorApp_('No se puede deshacer: la inscripción ya tiene una baja.');
     comprobarCursoAbierto_(monitora, insc.fecha_alta);
     const id = normalizarId_(insc.usuario_id);
     const conAsistencia = leerTabla_(HOJAS.ASISTENCIA).some(function (a) {
-      return a.grupo_id === insc.grupo_id && normalizarId_(a.usuario_id) === id && a.fecha >= insc.fecha_alta;
+      return a.grupo_id === insc.grupo_id && normalizarId_(a.usuario_id) === id && a.fecha >= insc.fecha_alta &&
+        (!insc.fecha_baja || a.fecha <= insc.fecha_baja);
     });
     if (conAsistencia) throw errorApp_('No se puede deshacer: ya se ha pasado lista con este usuario en el grupo.');
     borrarFilas_(HOJAS.INSCRIPCIONES, [insc._fila]);
+    if (insc.motivo_baja !== MOTIVO_SOLO_DIA) reabrirEspera_(insc.grupo_id, id);
     apuntarCambios_(monitora, [{ accion: CAMBIO.DESHACER_ALTA, usuario_id: id, grupo_id: insc.grupo_id, fecha: insc.fecha_alta }]);
     return { ok: true };
   });
@@ -1055,6 +1089,8 @@ function cambiarGrupo_(monitora, inscripcionId, grupoDestino, fecha, opciones) {
     if (haySolape_(id, destino.grupo_id, fecha, null)) throw errorApp_('Este usuario ya está inscrito en el grupo de destino.');
     const posteriores = opciones && opciones.avisar ? marcasPosteriores_(insc, ultimoDia) : null;
     if (posteriores) return { posteriores: posteriores };
+    const lleno = opciones && opciones.avisar ? siSeLlena_(destino, fecha, 1) : null;
+    if (lleno) return { lleno: lleno };
 
     insc.fecha_baja = ultimoDia;
     insc.motivo_baja = MOTIVO_CAMBIO_GRUPO;
@@ -1063,6 +1099,7 @@ function cambiarGrupo_(monitora, inscripcionId, grupoDestino, fecha, opciones) {
       inscripcion_id: nuevoId_(), usuario_id: id, grupo_id: destino.grupo_id,
       fecha_alta: fecha, fecha_baja: '', motivo_baja: ''
     }]);
+    cerrarEspera_(destino.grupo_id, [id], 'Inscrito');
     apuntarCambios_(monitora, [cambioDeGrupo_(id, insc.grupo_id, destino.grupo_id, fecha)]);
     return { ok: true };
   });

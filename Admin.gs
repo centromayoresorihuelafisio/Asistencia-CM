@@ -98,7 +98,9 @@ function datosGestion_(monitora) {
         // Último horario (puede empezar más adelante) y los anteriores, para el formulario del grupo.
         ultimoHorario: { dias: diasDeGrupo_(g).join(','), hora: g.hora }, horariosAntes: horariosAntes_(g),
         monitoras: g.monitoras, curso: g.curso, activo: g.activo !== NO,
-        inscritos: inscritosEn_(g.grupo_id, dia).length
+        inscritos: inscritosEn_(g.grupo_id, dia).length,
+        enEspera: esperaDe_(g.grupo_id).length,
+        sustituciones: admin ? sustitucionesParaCliente_(g.grupo_id) : []
       });
     }).sort(function (a, b) { return (a.taller + a.nombre).localeCompare(b.taller + b.nombre, 'es'); }),
     // Todos los talleres, para elegir al crear o editar un grupo (solo nombres).
@@ -127,7 +129,7 @@ function datosConfiguracion_(monitora) {
     estados: leerTabla_(HOJAS.ESTADOS).filter(function (e) { return e.codigo; }).map(estadoParaCliente_),
     config: config_(),
     listas: {
-      motivo_baja: valoresLista_(LISTA_MOTIVO_BAJA).filter(function (m) { return m !== MOTIVO_FIN_CURSO; }),
+      motivo_baja: valoresLista_(LISTA_MOTIVO_BAJA).filter(function (m) { return MOTIVOS_OCULTOS.indexOf(m) < 0; }),
       tipo_dia: valoresLista_(LISTA_TIPO_DIA),
       obs_rapida: valoresLista_(LISTA_OBS_RAPIDA)
     },
@@ -173,6 +175,8 @@ function validarGrupo_(monitora, datos) {
   }
   const tallerNuevo = String(datos.taller_nuevo || '').replace(/\s+/g, ' ').trim();
   if (datos.desde && datos.desde !== DESDE_SIEMPRE) comprobarFecha_(datos.desde, 'del cambio de horario');
+  const plazas = String(datos.plazas || '').trim();
+  if (plazas && !(/^\d+$/.test(plazas) && Number(plazas) >= 1 && Number(plazas) <= MAX_PLAZAS)) throw errorApp_('Las plazas tienen que ser un número entre 1 y ' + MAX_PLAZAS + ' (o vacío, sin límite).');
   return { nombre: nombre, dias: dias, hora: hora, correos: correos, tallerNuevo: tallerNuevo };
 }
 
@@ -209,17 +213,23 @@ function escribirGrupo_(monitora, datos, v) {
     taller_id: tallerId, nombre: nombre, monitoras: correos.join(','), dias: dias.join(','),
     hora: hora, activo: datos.activo === false ? NO : SI
   };
+  // La importación y las apps sin actualizar no las mandan: se quedan como estaban.
+  if (datos.plazas !== undefined) {
+    campos.plazas = String(datos.plazas || '').trim();
+    if (campos.plazas) completarCabeceras_(hoja_(HOJAS.GRUPOS), HOJAS.GRUPOS);   // hojas de antes del 26-dic-2026
+  }
   if (datos.grupo_id) {
     const g = grupos.find(function (x) { return x.grupo_id === datos.grupo_id; });
     if (!g) throw errorApp_('No se encuentra el grupo. Vuelve a abrir la pantalla.');
     if (!puedeGrupo_(monitora, g)) throw errorApp_('No tienes acceso a este grupo.');
+    if (!admin && correosDeGrupo_(g).indexOf(monitora.email) < 0) throw errorApp_('Estás de sustituta en este grupo: sus datos los cambia su monitora o administración.');
     if (!admin) campos.monitoras = g.monitoras;   // la monitora no cambia las monitoras del grupo
     if (!mismoHorario_(g, campos)) {
       campos.horarios_antes = cambiarHorario_(g, campos.dias, campos.hora, datos.desde || hoy_());
       completarCabeceras_(hoja_(HOJAS.GRUPOS), HOJAS.GRUPOS);   // hojas de antes del 19-dic-2026
     }
     const cambios = cambiosDeCampos_({ accion: CAMBIO.GRUPO, grupo_id: g.grupo_id },
-      { nombre: 'Nombre', taller_id: 'Taller', dias: 'Días', hora: 'Hora', monitoras: 'Monitoras', activo: 'Activo' }, g, campos);
+      { nombre: 'Nombre', taller_id: 'Taller', dias: 'Días', hora: 'Hora', monitoras: 'Monitoras', activo: 'Activo', plazas: 'Plazas' }, g, campos);
     Object.assign(g, campos);
     actualizarFilas_(HOJAS.GRUPOS, [g]);
     apuntarCambios_(monitora, cambios);
@@ -319,7 +329,8 @@ function fichaUsuario_(monitora, usuarioId) {
     usuario: { usuario_id: id, nombre: u.nombre, telefono: u.telefono, activo: u.activo !== NO },
     inscripciones: inscripciones,
     asistencia: asistencia,
-    ultima: ultima
+    ultima: ultima,
+    seguimiento: seguimientoDe_(id, visible)
   };
 }
 
@@ -371,7 +382,8 @@ function guardarUsuario_(monitora, datos, nuevo) {
  * - cambiar { grupo_id, grupo_destino, fecha } (Lista de Altas y bajas, 9-nov-2026): cambio de grupo (regla 8) de
  *   quien sigue en grupo_id: baja el día anterior con «Cambio de grupo» y alta en el destino desde la fecha.
  * - inactivo / activo: cambia el campo activo. Quien sigue en un grupo no pasa a inactivo (motivoSigueInscrito_). La monitora, solo usuarios de sus grupos.
- * Con datos.avisar, una baja o un cambio que deje marcas después del último día no se hace: { posteriores } (como baja_).
+ * Con datos.avisar, una baja o un cambio que deje marcas después del último día no se hace: { posteriores } (como baja_). Si el grupo se
+ * llena, { lleno } (como altaUsuario_).
  * Lo que no se puede hacer con alguno no para a los demás: va en saltados, con el motivo.
  * Devuelve { hechos, saltados: [{ usuario_id, nombre, motivo }] }.
  */
@@ -441,7 +453,10 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
         const u = usuarios[id];
         if (u.activo === NO) { u.activo = SI; reactivados.push(u); }
       });
+      const lleno = datos.avisar ? siSeLlena_(grupo, datos.fecha_alta, nuevas.length) : null;
+      if (lleno) return { lleno: lleno };
       anadirFilas_(HOJAS.INSCRIPCIONES, nuevas);
+      cerrarEspera_(datos.grupo_id, nuevas.map(function (i) { return i.usuario_id; }), 'Inscrito');
       actualizarFilas_(HOJAS.USUARIOS, reactivados);
       apuntarCambios_(monitora, nuevas.map(function (i) { return { accion: CAMBIO.ALTA, usuario_id: i.usuario_id, grupo_id: i.grupo_id, fecha: i.fecha_alta }; }));
       hechos = nuevas.length;
@@ -506,8 +521,11 @@ function usuariosEnBloque_(monitora, ids, accion, datos) {
       });
       const posteriores = posterioresDe(bajas, ultimoDia);
       if (posteriores) return { posteriores: posteriores };
+      const lleno = datos.avisar ? siSeLlena_(destino, datos.fecha, altas.length) : null;
+      if (lleno) return { lleno: lleno };
       actualizarFilas_(HOJAS.INSCRIPCIONES, bajas);
       anadirFilas_(HOJAS.INSCRIPCIONES, altas);
+      cerrarEspera_(destino.grupo_id, altas.map(function (i) { return i.usuario_id; }), 'Inscrito');
       apuntarCambios_(monitora, altas.map(function (i) { return cambioDeGrupo_(i.usuario_id, datos.grupo_id, destino.grupo_id, datos.fecha); }));
       hechos = altas.length;
 
@@ -724,8 +742,11 @@ function guardarLista_(monitora, lista, valores) {
     if (t && limpios.indexOf(t) < 0) limpios.push(t);
   });
   if (lista === LISTA_MOTIVO_BAJA && limpios.indexOf(MOTIVO_CAMBIO_GRUPO) < 0) limpios.unshift(MOTIVO_CAMBIO_GRUPO);
-  // «Fin de curso» no se enseña en la lista, pero si ya se ha usado tiene que seguir en ella (validación de la hoja).
-  if (lista === LISTA_MOTIVO_BAJA && limpios.indexOf(MOTIVO_FIN_CURSO) < 0 && valoresLista_(lista).indexOf(MOTIVO_FIN_CURSO) >= 0) limpios.push(MOTIVO_FIN_CURSO);
+  // Los que solo pone la app no se enseñan, pero si ya se han usado tienen que seguir en la lista (validación de la hoja).
+  if (lista === LISTA_MOTIVO_BAJA) {
+    const antes = valoresLista_(lista);
+    MOTIVOS_OCULTOS.forEach(function (m) { if (limpios.indexOf(m) < 0 && antes.indexOf(m) >= 0) limpios.push(m); });
+  }
   if (!limpios.length) throw errorApp_('La lista no puede quedar vacía.');
 
   return conBloqueo_(function () {

@@ -86,7 +86,7 @@ function correosDeGrupo_(grupo) {
 function puedeGrupo_(monitora, grupo) {
   if (!grupo) return false;
   if (monitora.rol === ROL.ADMIN) return true;
-  return correosDeGrupo_(grupo).indexOf(monitora.email) >= 0;
+  return correosDeGrupo_(grupo).indexOf(monitora.email) >= 0 || !!sustitucionDeHoy_(monitora, grupo.grupo_id);
 }
 
 function comprobarAccesoGrupo_(monitora, grupo) {

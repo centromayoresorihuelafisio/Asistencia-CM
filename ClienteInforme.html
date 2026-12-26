@@ -151,6 +151,10 @@
           d.altasBajas.map(function (m) { return '<tr><td class="texto">' + esc(nombreMesCorto(m.mes)) + '</td><td>' + m.altas + '</td><td>' + m.bajas + '</td></tr>'; }).join('') +
           '</tbody></table></div>' : '<p class="vacio">No hay altas ni bajas en este periodo.</p>';
 
+        if (d.espera && d.espera.length) {
+          html += '<h2 class="seccion">En lista de espera ahora</h2><div class="tabla-scroll"><table class="datos"><thead><tr><th class="texto">Taller</th><th>Personas</th></tr></thead><tbody>' +
+            d.espera.map(function (e) { return '<tr><td class="texto">' + esc(e.taller) + '</td><td>' + e.personas + '</td></tr>'; }).join('') + '</tbody></table></div>';
+        }
         if (d.motivosBaja.length) {
           html += tituloInforme('Motivos de baja', 'motivos') + '<div class="tabla-scroll"><table class="datos"><thead><tr><th class="texto">Motivo</th><th>Bajas</th></tr></thead><tbody>' +
             d.motivosBaja.map(function (m) { return '<tr><td class="texto">' + esc(m.motivo) + '</td><td>' + m.bajas + '</td></tr>'; }).join('') +

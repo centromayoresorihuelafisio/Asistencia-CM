@@ -18,6 +18,13 @@ function guardarClaveConfig_(clave, valor) {
   if (f) { f.valor = valor; actualizarFilas_(HOJAS.CONFIG, [f]); } else anadirFilas_(HOJAS.CONFIG, [{ clave: clave, valor: valor }]);
 }
 
+/** Un motivo que pone la app tiene que estar en la lista, o la hoja no deja escribirlo. */
+function ponerMotivo_(motivo) {
+  if (valoresLista_(LISTA_MOTIVO_BAJA).indexOf(motivo) >= 0) return;
+  anadirFilas_(HOJAS.LISTAS, [{ lista: LISTA_MOTIVO_BAJA, valor: motivo }]);
+  aplicarValidacionesListas_(libro_());
+}
+
 /** cerrar = false lo vuelve a abrir. */
 function cerrarCurso_(monitora, cerrar) {
   comprobarAdmin_(monitora);
@@ -163,11 +170,7 @@ function renovarCurso_(monitora, datos) {
         res.noSiguen++;
       }
     });
-    // El motivo tiene que estar en la lista, o la hoja no deja escribirlo.
-    if (valoresLista_(LISTA_MOTIVO_BAJA).indexOf(MOTIVO_FIN_CURSO) < 0) {
-      anadirFilas_(HOJAS.LISTAS, [{ lista: LISTA_MOTIVO_BAJA, valor: MOTIVO_FIN_CURSO }]);
-      aplicarValidacionesListas_(libro_());
-    }
+    ponerMotivo_(MOTIVO_FIN_CURSO);
     completarCabeceras_(hoja_(HOJAS.GRUPOS), HOJAS.GRUPOS);
     actualizarFilas_(HOJAS.INSCRIPCIONES, bajas);
     anadirFilas_(HOJAS.INSCRIPCIONES, altas);

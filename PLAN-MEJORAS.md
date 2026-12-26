@@ -4,17 +4,15 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 
 **Ya hecho el 19-dic-2026:** horario de un grupo desde una fecha, no pisar la lista de otra persona, copia de seguridad semanal, buscar a una persona desde Inicio, primeras pruebas automáticas y `CLAUDE.md` corto.
 
+**Ya hecho el 26-dic-2026:** registro de cambios, borrado de datos personales, cierre de curso y preparar el siguiente, «Ya he hablado», alguien solo un día, plazas y lista de espera, y sustituciones con fechas.
+
 **Esfuerzo:** pequeño = cambio suelto; medio = una conversación; grande = varias.
 
 ## 1. Resumen
 
 | # | Propuesta | Idea sacada de | Impacto | Esfuerzo |
 |---|---|---|---|---|
-| 1 | Seguimiento de quien falta: «Ya he hablado» | Tareas, Fisioterapia | Alto | Medio |
-| 2 | Asistente de un día (prueba o visita) | Propia | Alto | Pequeño |
 | 3 | WhatsApp junto a «Llamar» | Fisioterapia | Medio | Pequeño |
-| 5 | Plazas por grupo y lista de espera | Propia | Alto | Grande |
-| 6 | Sustituciones con fecha de inicio y fin | Pendiente de la Fase 3 | Medio | Medio |
 | 7 | Recados del grupo | Tareas, Alimentación | Medio | Pequeño |
 | 8 | Evolución de la asistencia en la ficha | Entrenamiento | Medio | Medio |
 | 9 | Filtros en Usuarios | Fisioterapia | Medio | Medio |
@@ -24,17 +22,6 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 
 ## 2. Pasar lista y seguir a los usuarios
 
-### 1. Seguimiento de quien falta
-- **Ahora:** «A vigilar» dice quién lleva 3 faltas o más, pero sigue ahí aunque ya hayas llamado, y nadie sabe qué dijo.
-- **Propuesta:** botón **«Ya he hablado»** con motivo rápido (Enfermedad, Viaje, Vuelve el…, Se da de baja) y nota corta. La persona sale de «A vigilar» hasta la fecha que elijas o hasta que vuelva a faltar. En su ficha queda «12 dic · Lucía: vuelve en enero».
-- «Se da de baja» abre la baja con el motivo puesto.
-- **Ojo:** la nota puede tocar la salud; mejor motivos generales que detalles médicos.
-
-### 2. Asistente de un día
-- **Ahora:** si alguien viene a probar o de visita, hay que inscribirlo y acordarse de darle de baja.
-- **Propuesta:** en el «⋮» del pase, **«Añadir a alguien solo hoy»**. Se busca o se crea, y queda apuntado solo ese día. Después, «¿Se queda en el grupo?» lo inscribe con un toque.
-- En el Informe no cuenta como alta ni como baja, pero sí como persona atendida.
-
 ### 3. WhatsApp junto a «Llamar»
 - En «A vigilar», el pase y la ficha. Abre WhatsApp con un texto corto que puedes cambiar antes de enviar. Solo con móviles y nunca envía nada sola.
 
@@ -42,14 +29,6 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 - Una nota fija del grupo que se ve al abrir el pase: «La llave está en recepción», «Traer esterillas el jueves». Con fecha opcional para que desaparezca sola. Útil sobre todo para una sustituta.
 
 ## 3. Personas y grupos
-
-### 5. Plazas y lista de espera
-- Plazas máximas por grupo («18 de 20»), aviso al inscribir en uno lleno y lista de espera por orden. Al dar una baja: «Hay una plaza libre. ¿Inscribir a Ana Pérez, la primera?».
-- El Informe diría cuánta gente espera en cada taller, un dato útil para pedir más grupos.
-
-### 6. Sustituciones con fechas
-- **Ahora:** hay que marcar a la sustituta en el grupo y acordarse de quitarla.
-- **Propuesta:** «Lucía sustituye a Carmen en Yoga suelo del 7 al 18 de enero». Ve el grupo solo esos días y después deja de verlo sola.
 
 ### 10. Unir duplicados
 - **Ahora:** la app avisa de nombres parecidos, pero no permite juntarlos.
@@ -74,12 +53,11 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 
 ## 6. Orden recomendado
 
-1. **2 + 3:** pequeñas y se notan desde el primer día.
-2. **1:** completa «A vigilar».
-3. **7 + 6:** para cuando haya sustituciones.
-4. **9 + 10:** limpiar la base de usuarios.
-5. **8** y **13**.
-6. **5** y **11**, si el centro las quiere en esta app.
+1. **3:** pequeña y se nota desde el primer día.
+2. **7:** útil para las sustitutas.
+3. **9 + 10:** limpiar la base de usuarios.
+4. **8** y **13**.
+5. **11**, si el centro la quiere en esta app.
 
 ## 7. Técnicas, sin prisa
 

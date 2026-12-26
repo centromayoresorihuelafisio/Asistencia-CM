@@ -186,6 +186,22 @@
         case 'g-crear-usuario': crearUsuario(); break;
         case 'g-guardar-usuario': guardarFicha(); break;
         case 'g-borrar-datos': pedirBorrarDatos(); break;
+        case 'hablado': abrirHablado(dato('usuario'), dato('grupo')); break;
+        case 'hablado-guardar': guardarHablado(); break;
+        case 'hablado-baja': bajaDesdeHablado(); break;
+        case 'abrir-solo-dia': abrirSoloDia(); break;
+        case 'solo-dia': anadirSoloDia({ usuario_id: dato('usuario') }); break;
+        case 'solo-dia-crear': crearSoloDia(); break;
+        case 'solo-dia-queda': cambiarSoloDia(true); break;
+        case 'solo-dia-quitar': cambiarSoloDia(false); break;
+        case 'lleno-seguir': if (llenoPendiente) llenoPendiente.seguir(); break;
+        case 'lleno-esperar': if (llenoPendiente) llenoPendiente.esperar(); break;
+        case 'espera': abrirPanelEspera(dato('espera')); break;
+        case 'espera-inscribir': { const id = app.espera.usuario_id; inscribir({ usuario_id: id, fecha_alta: app.init.hoy }); cerrarPanel(); break; }
+        case 'espera-quitar': quitarEspera(); break;
+        case 'g-sustitucion': abrirSustitucion(dato('grupo')); break;
+        case 'g-sustitucion-guardar': guardarSustitucion(); break;
+        case 'g-sustitucion-quitar': trasSustitucion(llamar('api_quitarSustitucion', dato('id')), 'Sustitución quitada.', dato('grupo')); break;
         case 'g-cambios': irCambios(); break;
         case 'g-cerrar-curso': pedirCerrarCurso(true); break;
         case 'g-abrir-curso': pedirCerrarCurso(false); break;
@@ -241,6 +257,7 @@
       if (ev.target.id === 'textoBuscar') buscar();
       if (ev.target.id === 'textoPersona') buscarPersona();
       if (ev.target.id === 'gBuscarUsuario') programar(buscarUsuariosGestion);
+      if (ev.target.id === 'textoSoloDia') buscarSoloDia();
       if (ev.target.id === 'gBuscarCambio') programar(buscarCambios);
       if (ev.target.id === 'notaSesion' && app.pase) { app.pase.nota = ev.target.value.trim(); guardarBorrador(); pintarNotaPase(); }
       // Campos de texto de la vista previa de importar (las casillas y desplegables, en «change»)
@@ -254,6 +271,7 @@
 
     document.addEventListener('change', function (ev) {
       quitarError(ev.target);
+      if (ev.target.name === 'hHasta') $('campoHablado').classList.toggle('oculto', ev.target.value !== 'fecha');
       if (app.vista === 'g-renovar-grupo') leerRenovarGrupo();
       if (app.vista === 'g-renovar') leerCursoRenovar();
       if (ev.target.id === 'fechaInicio' && ev.target.value) {

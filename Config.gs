@@ -19,7 +19,10 @@ const HOJAS = {
   CONFIG: 'Config',
   DIAS_ESPECIALES: 'Dias especiales',
   ACCESOS: 'Accesos',
-  CAMBIOS: 'Cambios'
+  CAMBIOS: 'Cambios',
+  SEGUIMIENTO: 'Seguimiento',
+  ESPERA: 'Lista de espera',
+  SUSTITUCIONES: 'Sustituciones'
 };
 
 /**
@@ -51,6 +54,21 @@ const ESQUEMA = {
     columnas: ['cuando', 'quien', 'accion', 'usuario_id', 'grupo_id', 'fecha', 'antes', 'despues'],
     texto: ['cuando', 'quien', 'accion', 'usuario_id', 'grupo_id', 'fecha', 'antes', 'despues']
   },
+  // Las tres, de Seguimiento.gs (26-dic-2026): se crean solas la primera vez que hacen falta.
+  [HOJAS.SEGUIMIENTO]: {
+    columnas: ['cuando', 'quien', 'usuario_id', 'grupo_id', 'motivo', 'nota', 'hasta'],
+    texto: ['cuando', 'quien', 'usuario_id', 'grupo_id', 'motivo', 'nota', 'hasta']
+  },
+  [HOJAS.ESPERA]: {
+    columnas: ['espera_id', 'grupo_id', 'usuario_id', 'fecha', 'quien', 'fecha_fin', 'motivo_fin'],
+    texto: ['espera_id', 'grupo_id', 'usuario_id', 'quien', 'motivo_fin'],
+    fecha: ['fecha', 'fecha_fin']
+  },
+  [HOJAS.SUSTITUCIONES]: {
+    columnas: ['sustitucion_id', 'grupo_id', 'email', 'desde', 'hasta', 'anulada'],
+    texto: ['sustitucion_id', 'grupo_id', 'email'],
+    fecha: ['desde', 'hasta']
+  },
   [HOJAS.TALLERES]: {
     columnas: ['taller_id', 'nombre', 'activo'],
     texto: ['taller_id', 'nombre']
@@ -58,7 +76,8 @@ const ESQUEMA = {
   [HOJAS.GRUPOS]: {
     // dias y hora son el último horario. horarios_antes (19-dic-2026): los anteriores, «L,X|10:00|2027-01-10; …»
     // (días, hora y último día en que valió), para que cambiar el horario no toque los días ya pasados.
-    columnas: ['grupo_id', 'taller_id', 'nombre', 'monitoras', 'dias', 'hora', 'curso', 'activo', 'horarios_antes'],
+    // plazas (26-dic-2026): cuántas personas caben; vacío = sin límite.
+    columnas: ['grupo_id', 'taller_id', 'nombre', 'monitoras', 'dias', 'hora', 'curso', 'activo', 'horarios_antes', 'plazas'],
     texto: ['grupo_id', 'taller_id', 'nombre', 'monitoras', 'dias', 'hora', 'curso', 'horarios_antes']
   },
   [HOJAS.USUARIOS]: {
@@ -132,8 +151,17 @@ const LISTA_OBS_RAPIDA = 'obs_rapida';
 const MOTIVO_CAMBIO_GRUPO = 'Cambio de grupo';
 /** Baja que pone «Preparar el curso siguiente» (Curso.gs). No es una baja de verdad: el informe no la cuenta. */
 const MOTIVO_FIN_CURSO = 'Fin de curso';
+/** Alta y baja el mismo día de quien viene a probar o de visita. Ni alta ni baja en el informe, pero sí persona atendida. */
+const MOTIVO_SOLO_DIA = 'Solo un día';
 /** Motivos que solo pone la app: no se eligen al dar una baja. */
-const MOTIVOS_RESERVADOS = [MOTIVO_CAMBIO_GRUPO, MOTIVO_FIN_CURSO];
+const MOTIVOS_RESERVADOS = [MOTIVO_CAMBIO_GRUPO, MOTIVO_FIN_CURSO, MOTIVO_SOLO_DIA];
+/** De ellos, los que no se enseñan en Ajustes › Listas. */
+const MOTIVOS_OCULTOS = [MOTIVO_FIN_CURSO, MOTIVO_SOLO_DIA];
+
+/** «Ya he hablado»: qué ha dicho. Motivos generales, sin detalles médicos. */
+const SEGUIMIENTO_MOTIVOS = ['Vuelve pronto', 'Enfermedad', 'Viaje', 'Motivo personal', 'No contesta'];
+const MAX_NOTA_SEGUIMIENTO = 120;
+const MAX_PLAZAS = 500;
 
 // Gestión › Usuarios: cuántos usuarios se pueden cambiar a la vez con la selección múltiple (9-nov-2026)
 const MAX_USUARIOS_BLOQUE = 500;
@@ -291,7 +319,8 @@ const CAMBIO = {
   MARCA: 'Asistencia corregida', SIN_CLASE: 'No hubo clase', CON_CLASE: 'Clase recuperada', ALTA: 'Alta', BAJA: 'Baja',
   CAMBIO_GRUPO: 'Cambio de grupo', DESHACER_ALTA: 'Alta deshecha', DESHACER_BAJA: 'Baja deshecha', USUARIO: 'Datos de usuario',
   USUARIO_NUEVO: 'Usuario nuevo', BORRADO: 'Datos personales borrados', GRUPO: 'Grupo', DIA: 'Día libre', ESTADO: 'Estado',
-  CURSO: 'Curso', LISTA: 'Lista de ajustes', MONITORA: 'Monitora', IMPORTACION: 'Importación'
+  CURSO: 'Curso', LISTA: 'Lista de ajustes', MONITORA: 'Monitora', IMPORTACION: 'Importación',
+  ESPERA: 'Lista de espera', SUSTITUCION: 'Sustitución'
 };
 
 /** Nombre de quien ha pedido borrar sus datos (borrarDatosUsuario_): quedan sus cifras. */

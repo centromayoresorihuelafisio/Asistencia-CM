@@ -198,6 +198,7 @@
         (hay ? '<button type="button" class="opcion-menu" data-accion="aplicar-todos">' + ICONO_TODOS + '<span>Aplicar un estado a todos…</span></button>' +
           '<button type="button" class="opcion-menu" data-accion="nota-sesion">' + ICONO_NOTA + '<span>' +
           (p.nota ? 'Cambiar la nota de la sesión' : 'Nota de la sesión') + '</span></button>' : '') +
+        '<button type="button" class="opcion-menu" data-accion="abrir-solo-dia">' + ICONO_ALTAS + '<span>Añadir a alguien solo ' + (p.fecha === app.init.hoy ? 'hoy' : 'ese día') + '…</span></button>' +
         '<button type="button" class="opcion-menu peligro" data-accion="cancelar-sesion">' + ICONO_SIN_CLASE + '<span>No hubo clase…</span></button>' +
         '</div></div>');
     }
@@ -239,6 +240,7 @@
         ' aria-label="' + esc(nombre) + ': ' + esc(e.etiqueta) + '. Tocar para cambiar">' +
         '<div class="nombre">' + esc(nombre) +
         (u.faltasSeguidas ? '<span class="faltas-seguidas">' + u.faltasSeguidas + ' faltas seguidas</span>' : '') +
+        (u.solo_dia ? '<span class="obs">Solo este día</span>' : '') +
         (u.observaciones ? '<span class="obs">' + esc(u.observaciones) + '</span>' : '') + '</div>' +
         // El estado por defecto (Asistido) va solo con su icono, para dejar sitio al nombre; el resto, con chip y texto.
         // El lector de pantalla lee el estado en el aria-label de la fila.
@@ -380,6 +382,8 @@
         '<button type="button" class="boton ancho" data-accion="cerrar-usuario">Hecho</button>' +
         (u.telefono ? '<a class="boton ancho separado" href="tel:' + esc(u.telefono) + '">' + ICONO_TELEFONO + ' Llamar al ' + esc(formatoTelefono(u.telefono)) + '</a>' : '') +
         (u.inscripcion_id && !u.fecha_baja ? '<button type="button" class="boton peligro ancho separado" data-accion="pase-baja">Dar de baja de este grupo…</button>' : '') +
+        (u.solo_dia ? '<div class="pila separado"><button type="button" class="boton primario ancho" data-accion="solo-dia-queda">Se queda en el grupo</button>' +
+          '<button type="button" class="boton ancho" data-accion="solo-dia-quitar">Quitar de esta lista</button></div>' : '') +
         '</div>', true);
       const elegido = $('panel').querySelector('[data-elegido]');
       if (elegido) elegido.classList.add('elegido');

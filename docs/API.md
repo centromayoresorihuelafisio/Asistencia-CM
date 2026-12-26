@@ -17,7 +17,7 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | `api_cancelarSesion(grupo_id, fecha, nota, opciones)` | Cancela la sesión (regla 5). `nota` (motivo) es opcional. 26-dic-2026: con `opciones.visto` (y sin `forzar`), si otra persona ha pasado la lista después devuelve `{ conflicto }` sin cancelar; `notaAntes`, la nota que tenía. No admite fechas futuras |
 | `api_grupo(grupo_id)` | Inscripciones activas del grupo |
 | `api_usuariosAlta()` | Todos los usuarios, solo `{ usuario_id, nombre }` (sin teléfonos), para buscar en el móvil en la pestaña Alta y con la lupa de Inicio |
-| `api_altaUsuario(grupo_id, datos)` | Crea el usuario si no existe e inscribe; devuelve `{ creado, nombre, inscripcion_id }`. Con un nombre parecido a otro devuelve `{ parecidos }` sin crear, salvo `datos.crear_aunque_parecido` |
+| `api_altaUsuario(grupo_id, datos)` | Crea el usuario si no existe e inscribe; devuelve `{ creado, nombre, inscripcion_id }`. Con un nombre parecido a otro devuelve `{ parecidos }` sin crear, salvo `datos.crear_aunque_parecido`. Desde el 26-dic-2026: `datos.solo_dia`, solo esa fecha; con `datos.avisar`, si el grupo está lleno devuelve `{ lleno: { plazas, ocupadas } }` sin inscribir (igual en `api_cambiarGrupo` y `api_usuariosEnBloque`) |
 | `api_baja(inscripcion_id, fecha_baja, motivo, opciones)` | Da de baja. 26-dic-2026: con `opciones.avisar`, si hay marcas después de la baja no la da y devuelve `{ posteriores: { cuantas, ultima } }` |
 | `api_cambiarGrupo(inscripcion_id, grupo_destino, fecha, opciones)` | Cambio de grupo (regla 8). `opciones.avisar`, como en `api_baja` |
 | `api_deshacerBaja(inscripcion_id)` | Quita la baja (regla 7, «Deshacer»). No sirve para un cambio de grupo |
@@ -38,6 +38,9 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | `api_guardarUsuario(datos, nuevo)` | Crea o modifica un usuario. Al crear, igual que `api_altaUsuario` con los parecidos. Monitora: modifica solo los de sus grupos |
 | `api_borrarDatosUsuario(usuario_id)` | 26-dic-2026. Solo admin. Borra nombre, teléfono, observaciones y motivos de baja de quien ya no está en ningún grupo, y conserva su ID y sus cifras (`Cambios.gs`) |
 | `api_cambios(texto)` | 26-dic-2026. Solo admin. Últimos 200 cambios que coincidan: `{ total, cambios: [{ cuando, quien, accion, usuario_id, nombre, grupo, fecha, antes, despues }] }` |
+| `api_hablado(usuario_id, grupo_id, { motivo, hasta, nota })` | 26-dic-2026. «Ya he hablado» de «A vigilar». `motivo`, uno de `SEGUIMIENTO_MOTIVOS`; `hasta`, opcional |
+| `api_apuntarEspera(grupo_id, datos)` · `api_quitarEspera(espera_id)` | 26-dic-2026. Lista de espera. `datos`, como en `api_altaUsuario` (crea al usuario si no existe, o `{ parecidos }`). Devuelve `{ creado, nombre, puesto }` |
+| `api_guardarSustitucion({ grupo_id, email, desde, hasta })` · `api_quitarSustitucion(id)` | 26-dic-2026. Solo admin |
 | `api_cerrarCurso(cerrar)` | 26-dic-2026. Solo admin, con el curso terminado. `false` lo vuelve a abrir |
 | `api_datosRenovar()` | 26-dic-2026. Solo admin. `{ puede, fin, curso, propuesta: { curso, inicio, fin }, grupos: [{ grupo_id, nombre, taller, dias, hora, monitoras, usuarios: [{ usuario_id, nombre, ultima }] }] }` |
 | `api_renovarCurso(datos)` | 26-dic-2026. Solo admin. `{ curso, inicio, fin, grupos: [{ grupo_id, sigue, dias, hora, monitoras, usuarios, vistos }] }`, con todos los grupos activos. Si los inscritos ya no son los `vistos`, no cambia nada. Devuelve `{ siguen, noSiguen, personas, personasNo }` |

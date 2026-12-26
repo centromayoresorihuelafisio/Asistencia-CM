@@ -203,7 +203,7 @@ function informe_(monitora, desde, hasta, tallerId) {
   const movimientos = {};
   const motivos = {};
   leerTabla_(HOJAS.INSCRIPCIONES).forEach(function (i) {
-    if (!grupos[i.grupo_id]) return;
+    if (!grupos[i.grupo_id] || i.motivo_baja === MOTIVO_SOLO_DIA) return;   // de visita: ni alta ni baja
     if (i.fecha_alta >= desde && i.fecha_alta <= hasta) {
       const m = i.fecha_alta.substring(0, 7);
       (movimientos[m] = movimientos[m] || { mes: m, altas: 0, bajas: 0 }).altas++;
@@ -242,8 +242,20 @@ function informe_(monitora, desde, hasta, tallerId) {
     altasBajas: valores(movimientos).sort(ordenarPor(['mes'])),
     motivosBaja: Object.keys(motivos).map(function (m) { return { motivo: m, bajas: motivos[m] }; })
       .sort(function (a, b) { return b.bajas - a.bajas; }),
+    // Quien espera plaza ahora mismo (no en el periodo), por taller.
+    espera: esperaPorTaller_(grupos, talleres),
     _detalle: detalle
   };
+}
+
+function esperaPorTaller_(grupos, talleres) {
+  const cuenta = {};
+  Object.keys(grupos).forEach(function (g) {
+    const n = grupos[g].activo === NO ? 0 : esperaDe_(g).length;
+    const t = nombreTaller_(grupos[g], talleres);
+    if (n) cuenta[t] = (cuenta[t] || 0) + n;
+  });
+  return Object.keys(cuenta).sort(function (a, b) { return a.localeCompare(b, 'es'); }).map(function (t) { return { taller: t, personas: cuenta[t] }; });
 }
 
 /** Versión para la pantalla: sin el detalle registro a registro. */
@@ -329,6 +341,8 @@ function tablasInforme_(r, desde, hasta) {
       filas: r.altasBajas.map(function (m) { return [m.mes, m.altas, m.bajas]; }), formatos: { 0: '@' } },
     { nombre: 'Motivos de baja', enPdf: true, cabecera: ['Motivo', 'Bajas'],
       filas: r.motivosBaja.map(function (m) { return [m.motivo, m.bajas]; }) },
+    { nombre: 'Lista de espera (ahora)', enPdf: r.espera.length > 0, cabecera: ['Taller', 'Personas'],
+      filas: r.espera.map(function (e) { return [e.taller, e.personas]; }) },
     { nombre: 'Detalle', enPdf: false,
       cabecera: ['Fecha', 'Mes', 'Taller', 'Grupo', 'ID usuario', 'Usuario', 'Estado', 'Cuenta como', 'Observaciones'],
       filas: detalle, formatos: { 0: 'dd/mm/yyyy', 1: '@', 4: '@' } }

@@ -20,7 +20,7 @@
 
     /** Subtítulo de Altas y bajas: el taller (si no está ya en el nombre) y cuántos inscritos hay. */
     function subGrupo(d) {
-      return [tallerSiHaceFalta(d.grupo.taller, d.grupo.nombre), d.inscritos.length + ' inscritos'].filter(Boolean).join(' · ');
+      return [tallerSiHaceFalta(d.grupo.taller, d.grupo.nombre), d.grupo.plazas ? d.ocupadas + ' de ' + d.grupo.plazas + ' plazas' : d.inscritos.length + ' inscritos'].filter(Boolean).join(' · ');
     }
 
     /**
@@ -36,7 +36,8 @@
         if (!actual || actual.grupo.grupo_id !== grupoId) return;
         const antes = {};
         actual.inscritos.forEach(function (u) { antes[u.inscripcion_id] = true; });
-        const igual = JSON.stringify(actual.inscritos) === JSON.stringify(d.inscritos);
+        const loVisto = function (x) { return JSON.stringify([x.inscritos, x.espera, x.ocupadas]); };
+        const igual = loVisto(actual) === loVisto(d);
         d.volver = actual.volver;
         app.grupo = d;
         if (app.vista !== 'grupo' || igual) return;
@@ -128,9 +129,9 @@
      * Seleccionando (9-nov-2026, app.grupoSel), cada fila lleva una casilla y tocarla la marca, como en Gestión › Usuarios.
      */
     function htmlLista(d, nuevos) {
-      if (!d.inscritos.length) return '<div id="zonaLista"><p class="vacio">Todavía no hay usuarios inscritos.</p></div>';
+      if (!d.inscritos.length) return '<div id="zonaLista">' + htmlEspera(d) + '<p class="vacio">Todavía no hay usuarios inscritos.</p></div>';
       const sel = app.grupoSel;
-      let html = '<div id="zonaLista">';
+      let html = '<div id="zonaLista">' + (sel ? '' : htmlEspera(d));
       if (sel) {
         const todos = d.inscritos.every(function (u) { return sel[u.inscripcion_id]; });
         html += '<div class="cabecera-lista"><button type="button" class="boton compacto" data-accion="gsel-todos">' +
@@ -141,7 +142,7 @@
           '<button type="button" class="boton compacto" data-accion="gsel-empezar">Seleccionar</button></div>';
       }
       return html + '<div class="lista">' + d.inscritos.map(function (u) {
-        const detalle = 'ID ' + esc(u.usuario_id) + ' · alta ' + esc(fechaNumerica(u.fecha_alta)) + (u.fecha_baja ? ' · baja ' + esc(fechaNumerica(u.fecha_baja)) : '');
+        const detalle = 'ID ' + esc(u.usuario_id) + ' · alta ' + esc(fechaNumerica(u.fecha_alta)) + (u.solo_dia ? ' · solo ese día' : u.fecha_baja ? ' · baja ' + esc(fechaNumerica(u.fecha_baja)) : '');
         if (sel) {
           const marcado = !!sel[u.inscripcion_id];
           return filaPersona({ nombre: u.nombre, tocable: true, clase: 'seleccionable' + (marcado ? ' elegida' : ''), detalle: detalle,
@@ -269,6 +270,10 @@
       const ids = elegidosLista().map(function (u) { return u.usuario_id; });
       if (datos.avisar === undefined) datos.avisar = true;
       llamar('api_usuariosEnBloque', ids, accion, datos).then(function (r) {
+        if (r.lleno) {
+          preguntarLleno(r.lleno, function () { cerrarPanel(); enBloqueLista(accion, Object.assign({}, datos, { avisar: false }), textoHechos); });
+          return;
+        }
         if (r.posteriores) {
           preguntarPosteriores(r.posteriores, datos.fecha_baja || sumarDias(datos.fecha, -1), function () {
             enBloqueLista(accion, Object.assign({}, datos, { avisar: false }), textoHechos);
@@ -429,7 +434,14 @@
     function inscribir(datos) {
       const grupoId = app.grupo.grupo.grupo_id;
       datos.fecha_alta = datos.fecha_alta || valor('fechaAlta');
+      if (datos.avisar === undefined) datos.avisar = true;
       llamar('api_altaUsuario', grupoId, datos).then(function (r) {
+        if (r.lleno) {
+          preguntarLleno(r.lleno, function () { cerrarPanel(); datos.avisar = false; inscribir(datos); },
+            app.grupo && (app.grupo.espera || []).some(function (e) { return e.usuario_id === String(datos.usuario_id); }) ? null
+              : function () { apuntarEspera(grupoId, datos, function () { refrescarGrupo(grupoId); }); });
+          return;
+        }
         if (r.parecidos) {
           avisarParecidos(String(datos.nombre).toUpperCase(), r.parecidos, 'Inscribir a este',
             function (id) { inscribir({ usuario_id: id, fecha_alta: datos.fecha_alta }); },
@@ -603,6 +615,10 @@
       const pase = app.vista === 'pase' ? app.pase : null;
       const grupoId = pase || !app.grupo ? '' : app.grupo.grupo.grupo_id;
       pedir(!sinPreguntar).then(function (r) {
+        if (r && r.lleno) {
+          preguntarLleno(r.lleno, function () { accionGrupo(pedir, mensaje, insc, ultimoDia, alDeshacer, true); });
+          return;
+        }
         if (r && r.posteriores) {
           preguntarPosteriores(r.posteriores, ultimoDia, function () { accionGrupo(pedir, mensaje, insc, ultimoDia, alDeshacer, true); });
           return;

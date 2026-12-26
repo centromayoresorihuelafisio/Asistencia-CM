@@ -97,6 +97,10 @@ function borrarDatosUsuario_(monitora, usuarioId) {
     const conObs = leerTabla_(HOJAS.ASISTENCIA).filter(function (a) { return a.observaciones && normalizarId_(a.usuario_id) === id; });
     conObs.forEach(function (a) { a.observaciones = ''; });
     actualizarFilas_(HOJAS.ASISTENCIA, conObs);
+    cerrarEspera_('', [id], 'Datos borrados');
+    const hablado = leerSiExiste_(HOJAS.SEGUIMIENTO).filter(function (s) { return normalizarId_(s.usuario_id) === id; });
+    hablado.forEach(function (s) { s.motivo = ''; s.nota = ''; });
+    actualizarFilas_(HOJAS.SEGUIMIENTO, hablado);
     if (existeHoja_(HOJAS.CAMBIOS)) {
       const cambios = leerTabla_(HOJAS.CAMBIOS).filter(function (c) {
         return c.usuario_id === id && (c.accion === CAMBIO.USUARIO || c.accion === CAMBIO.BAJA) && (c.antes || c.despues);

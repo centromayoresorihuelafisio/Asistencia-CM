@@ -544,6 +544,8 @@
       } else if (cambio === 'inscripciones') {
         // Altas, bajas y cambios de grupo
         varias(['api_grupo', 'api_sesion', 'api_inicio', 'api_historial', 'api_informe', 'api_usuario', 'api_gestion', 'api_usuariosGestion', 'api_vigilar']);
+      } else if (cambio === 'espera') {
+        varias(['api_grupo', 'api_gestion', 'api_informe']);
       } else if (cambio === 'usuario-nuevo') {
         // Usuario nuevo, todavía sin grupo
         varias(['api_usuariosGestion', 'api_gestion', 'api_usuariosAlta']);
@@ -1258,6 +1260,8 @@
     // @incluir ClienteConfiguracion
 
     // @incluir ClienteCurso
+
+    // @incluir ClienteSeguimiento
 
     // @incluir ClienteCambios
 

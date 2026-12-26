@@ -11,7 +11,7 @@ function app(hoy) {
   c.window = c;
   const cargar = f => vm.runInContext(fs.readFileSync(path.join(RAIZ, f), 'utf8'), c, { filename: f });
   cargar('sim/mock.js');
-  ['Config', 'Repo', 'Auth', 'Servicio', 'Api', 'Admin', 'Informes', 'Importar', 'Copias', 'Cambios', 'Curso', 'Setup', 'Main'].forEach(n => cargar(n + '.gs'));
+  ['Config', 'Repo', 'Auth', 'Servicio', 'Api', 'Admin', 'Informes', 'Importar', 'Copias', 'Cambios', 'Curso', 'Seguimiento', 'Setup', 'Main'].forEach(n => cargar(n + '.gs'));
   cargar('sim/datos.js');
   let reloj = 0;
   c.poner = (dia) => {
@@ -394,6 +394,95 @@ const pruebas = {
     const ini = c.bien(CARMEN, 'api_inicio', '2027-09-03');
     assert.ok(ini.grupos.some(g => g.grupo_id === 'YOGA-SUELO' && g.inscritos === yoga.usuarios.length));
     assert.ok(c.bien(CARMEN, 'api_sesion', 'YOGA-SUELO', '2027-09-03').usuarios.every(u => !u.faltasSeguidas));
+  },
+  '«Ya he hablado»: sale de A vigilar hasta que vuelve a faltar'() {
+    const c = app('2026-11-02');
+    const v = () => c.bien(CARMEN, 'api_vigilar').usuarios.filter(u => u.usuario_id === quien.usuario_id && u.grupo_id === quien.grupo_id).length;
+    const quien = c.bien(CARMEN, 'api_vigilar').usuarios.find(u => u.grupo_id === 'YOGA-SUELO');
+    const falta = f => c.bien(CARMEN, 'api_guardarCeldas', quien.grupo_id, [{ fecha: f, usuario_id: quien.usuario_id, estado: 'NOJ' }]);
+    assert.ok(!c.como(LUCIA, 'api_hablado', quien.usuario_id, quien.grupo_id, { motivo: 'Viaje' }).ok);   // no es su grupo
+    c.bien(CARMEN, 'api_hablado', quien.usuario_id, quien.grupo_id, { motivo: 'Viaje', nota: 'Vuelve el lunes' });
+    assert.strictEqual(v(), 0);
+    c.poner('2026-11-04'); falta('2026-11-04');
+    assert.strictEqual(v(), 1);
+    c.bien(CARMEN, 'api_hablado', quien.usuario_id, quien.grupo_id, { motivo: 'Viaje', hasta: '2026-11-15' });
+    c.poner('2026-11-11'); falta('2026-11-09'); falta('2026-11-11');
+    assert.strictEqual(v(), 0);
+    c.poner('2026-11-16');
+    assert.strictEqual(v(), 0);
+    falta('2026-11-16');
+    assert.strictEqual(v(), 1);
+    assert.deepStrictEqual(c.bien(CARMEN, 'api_usuario', quien.usuario_id).seguimiento.map(s => s.hasta), ['2026-11-15', '']);
+  },
+  'Alguien solo un día: sale ese día, cuenta como persona atendida y no como alta; y se puede quedar'() {
+    const c = app('2026-11-06');
+    const f = '2026-11-04';
+    c.bien(CARMEN, 'api_altaUsuario', 'COSTURA', { usuario_id: '1400', fecha_alta: '2026-11-01' });
+    const informe = () => { const i = c.bien(CARMEN, 'api_informe', '2026-11-01', '2026-11-30', 'COSTURA'); return [i.total.usuarios, i.altasBajas[0].altas, i.altasBajas[0].bajas]; };
+    const r = c.bien(LUCIA, 'api_altaUsuario', 'COSTURA', { usuario_id: '1450', fecha_alta: f, solo_dia: true });
+    const s = c.bien(LUCIA, 'api_sesion', 'COSTURA', f);
+    assert.ok(s.usuarios.length === 2 && s.usuarios.find(u => u.usuario_id === '1450').solo_dia);
+    c.bien(LUCIA, 'api_guardarSesion', payload(s));
+    assert.strictEqual(c.bien(LUCIA, 'api_sesion', 'COSTURA', '2026-11-06').usuarios.length, 1);
+    assert.deepStrictEqual(informe(), [2, 1, 0]);
+    assert.ok(!c.bien(LUCIA, 'api_init').motivosBaja.includes('Solo un día'));
+    assert.ok(!c.como(LUCIA, 'api_deshacerAlta', r.inscripcion_id).ok);   // ya tiene asistencia
+    c.bien(LUCIA, 'api_deshacerBaja', r.inscripcion_id);   // «Se queda»
+    assert.strictEqual(c.bien(LUCIA, 'api_sesion', 'COSTURA', '2026-11-06').usuarios.length, 2);
+    assert.deepStrictEqual(informe(), [2, 2, 0]);
+    const otra = c.bien(LUCIA, 'api_altaUsuario', 'COSTURA', { usuario_id: '1451', fecha_alta: '2026-11-06', solo_dia: true });
+    c.bien(LUCIA, 'api_deshacerAlta', otra.inscripcion_id);
+    assert.strictEqual(c.bien(LUCIA, 'api_sesion', 'COSTURA', '2026-11-06').usuarios.length, 2);
+  },
+  'Plazas y lista de espera'() {
+    const c = app('2026-11-06');
+    const g = c.bien(CARMEN, 'api_gestion').grupos.find(x => x.grupo_id === 'COSTURA');
+    const guardar = x => c.como(CARMEN, 'api_guardarGrupo', Object.assign({ grupo_id: 'COSTURA', nombre: g.nombre, taller_id: g.taller_id, dias: ['X', 'V'], hora: '18:30', monitoras: g.monitoras, activo: true }, x));
+    assert.ok(!guardar({ plazas: '0' }).ok && !guardar({ plazas: 'dos' }).ok && guardar({ plazas: '2' }).ok);
+    assert.ok(guardar({}).ok && c.bien(CARMEN, 'api_grupo', 'COSTURA').grupo.plazas === 2);   // sin mandarlas, no cambian
+    const alta = (id, x) => c.bien(LUCIA, 'api_altaUsuario', 'COSTURA', Object.assign({ usuario_id: id, fecha_alta: '2026-11-06', avisar: true }, x));
+    const primera = alta('1400'); alta('1401');
+    assert.ok(alta('1402', { solo_dia: true }).inscripcion_id);   // de visita: no ocupa plaza
+    assert.deepStrictEqual(alta('1403').lleno, { plazas: 2, ocupadas: 2 });
+    assert.ok(c.bien(CARMEN, 'api_usuariosEnBloque', ['1403', '1404'], 'inscribir', { grupo_id: 'COSTURA', fecha_alta: '2026-11-06', avisar: true }).lleno);
+    c.bien(LUCIA, 'api_apuntarEspera', 'COSTURA', { usuario_id: '1403' });
+    c.bien(LUCIA, 'api_apuntarEspera', 'COSTURA', { usuario_id: '1404' });
+    assert.ok(!c.como(LUCIA, 'api_apuntarEspera', 'COSTURA', { usuario_id: '1403' }).ok && !c.como(LUCIA, 'api_apuntarEspera', 'YOGA-SUELO', { usuario_id: '1450' }).ok);
+    assert.deepStrictEqual(c.bien(CARMEN, 'api_informe', '2026-11-01', '2026-11-06', '').espera, [{ taller: 'Costura', personas: 2 }]);
+    c.bien(LUCIA, 'api_baja', primera.inscripcion_id, '2026-11-06', 'Otros');
+    c.poner('2026-11-07');
+    let d = c.bien(LUCIA, 'api_grupo', 'COSTURA');
+    assert.deepStrictEqual([d.ocupadas, d.espera.map(e => e.usuario_id)], [1, ['1403', '1404']]);
+    const deshecha = c.bien(LUCIA, 'api_altaUsuario', 'COSTURA', { usuario_id: '1403', fecha_alta: '2026-11-07', avisar: true });
+    c.bien(LUCIA, 'api_deshacerAlta', deshecha.inscripcion_id);   // recupera su puesto
+    assert.deepStrictEqual(c.bien(LUCIA, 'api_grupo', 'COSTURA').espera.map(e => e.usuario_id), ['1403', '1404']);
+    c.bien(LUCIA, 'api_altaUsuario', 'COSTURA', { usuario_id: '1403', fecha_alta: '2026-11-07', avisar: true });
+    d = c.bien(LUCIA, 'api_grupo', 'COSTURA');
+    assert.deepStrictEqual([d.ocupadas, d.espera.map(e => e.usuario_id)], [2, ['1404']]);
+    c.bien(LUCIA, 'api_quitarEspera', d.espera[0].espera_id);
+    assert.strictEqual(c.bien(LUCIA, 'api_grupo', 'COSTURA').espera.length, 0);
+    assert.strictEqual(filas(c, 'Lista de espera'), 2);
+  },
+  'Sustitución: ve el grupo solo esos días, y no cambia sus datos'() {
+    const c = app('2026-11-06');
+    const ve = () => c.bien(LUCIA, 'api_init').grupos.some(g => g.grupo_id === 'YOGA-SUELO');
+    const datos = { grupo_id: 'YOGA-SUELO', email: LUCIA, desde: '2026-11-09', hasta: '2026-11-13' };
+    assert.ok(!c.como(LUCIA, 'api_guardarSustitucion', datos).ok);
+    c.bien(CARMEN, 'api_guardarSustitucion', datos);
+    assert.ok(!c.como(CARMEN, 'api_guardarSustitucion', datos).ok);   // repetida
+    assert.ok(!ve());
+    c.poner('2026-11-11');
+    assert.ok(ve());
+    c.bien(LUCIA, 'api_guardarSesion', payload(c.bien(LUCIA, 'api_sesion', 'YOGA-SUELO', '2026-11-09')));
+    assert.ok(c.bien(LUCIA, 'api_inicio', '2026-11-11').pendientes.every(p => p.grupo_id !== 'YOGA-SUELO' || p.fecha >= '2026-11-09'));
+    const g = c.bien(LUCIA, 'api_gestion').grupos.find(x => x.grupo_id === 'YOGA-SUELO');
+    assert.ok(/sustituta/.test(c.como(LUCIA, 'api_guardarGrupo', { grupo_id: g.grupo_id, nombre: 'Otro', taller_id: g.taller_id, dias: ['L'], hora: '10:00', activo: true }).error));
+    c.poner('2026-11-14');
+    assert.ok(!ve() && !c.como(LUCIA, 'api_sesion', 'YOGA-SUELO', '2026-11-11').ok);
+    c.bien(CARMEN, 'api_guardarSustitucion', Object.assign({}, datos, { desde: '2026-11-14', hasta: '2026-11-20' }));
+    assert.ok(ve());
+    c.bien(CARMEN, 'api_quitarSustitucion', c.bien(CARMEN, 'api_gestion').grupos.find(x => x.grupo_id === 'YOGA-SUELO').sustituciones[0].sustitucion_id);
+    assert.ok(!ve());
   },
   'Faltas seguidas y porcentaje'() {
     const c = app('2026-11-06');

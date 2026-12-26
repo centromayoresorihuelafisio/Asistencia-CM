@@ -1,0 +1,225 @@
+    // ---------- «Ya he hablado», alguien solo hoy, lista de espera y sustituciones (26-dic-2026, Seguimiento.gs) ----------
+
+    // --- «Ya he hablado» (en «A vigilar» de Inicio) ---
+
+    function abrirHablado(usuarioId, grupoId) {
+      const v = deMemoria('api_vigilar', []);
+      const u = v && v.usuarios.find(function (x) { return x.usuario_id === usuarioId && x.grupo_id === grupoId; });
+      if (!u) { aviso('Vuelve a abrir Inicio: la lista ha cambiado.', true); return; }
+      app.hablado = u;
+      abrirPanel('<div><h3>' + esc(nombreVisible(u.nombre)) + '</h3><p>' + esc(u.grupo) + ' · ' + u.faltas + ' faltas seguidas</p>' +
+        opcionesRadio('hMotivo', '¿Qué ha dicho?', v.motivos.map(function (m) { return { valor: m, texto: m }; }), '') +
+        opcionesRadio('hHasta', 'Volver a avisar', [
+          { valor: 'falta', texto: 'Si vuelve a faltar' },
+          { valor: 'fecha', texto: 'Si falta después de una fecha', sub: 'Por ejemplo, si vuelve en enero' }], 'falta') +
+        '<div class="campo oculto" id="campoHablado"><label for="hFecha">No avisar hasta el</label><input type="date" id="hFecha" min="' + esc(app.init.hoy) + '"></div>' +
+        '<div class="campo"><label for="hNota">Nota (opcional)</label><input type="text" id="hNota" maxlength="120" autocomplete="off" enterkeyhint="done">' +
+        '<p class="ayuda">La verán las monitoras del grupo. Sin detalles médicos.</p></div>' +
+        '<div class="pila"><button type="button" class="boton primario ancho" data-accion="hablado-guardar">Guardar</button>' +
+        '<button type="button" class="boton peligro ancho" data-accion="hablado-baja">Se da de baja…</button></div></div>', true);
+    }
+
+    function guardarHablado() {
+      const u = app.hablado;
+      const datos = { motivo: elegido('hMotivo'), hasta: elegido('hHasta') === 'fecha' ? valor('hFecha') : '', nota: valor('hNota') };
+      if (!datos.motivo) return errorCampo('hMotivo', 'Elige qué ha dicho.');
+      if (elegido('hHasta') === 'fecha' && !datos.hasta) return errorCampo('hFecha', 'Elige la fecha.');
+      llamar('api_hablado', u.usuario_id, u.grupo_id, datos).then(function () {
+        cerrarPanel();
+        aviso('Apuntado: ' + nombreVisible(u.nombre) + ' ya no sale en «A vigilar».');
+        olvidar('api_vigilar');
+        olvidar('api_usuario');
+        pedirCon(false, 'api_vigilar', []).then(function (v) { if (app.vista === 'inicio') ponerVigilar(v); }, function () { /* al volver a Inicio se pide otra vez */ });
+      }).catch(avisoError);
+    }
+
+    /** «Se da de baja»: su grupo, con el panel de la baja ya abierto. */
+    function bajaDesdeHablado() {
+      const u = app.hablado;
+      cerrarPanel();
+      pedir('api_grupo', u.grupo_id).then(function (d) {
+        const i = d.inscritos.find(function (x) { return x.usuario_id === u.usuario_id && !x.fecha_baja; });
+        abrirGrupo(u.grupo_id, 'lista', irInicio);
+        if (i) setTimeout(function () { if (app.vista === 'grupo' && app.grupo && app.grupo.grupo.grupo_id === u.grupo_id) abrirPanelBaja(i.inscripcion_id); }, MS_TRANSICION);
+      }).catch(avisoError);
+    }
+
+    function htmlSeguimiento(lista) {
+      if (!lista || !lista.length) return '';
+      return '<div class="bloque"><h3>Cuando ha faltado</h3>' + lista.map(function (s) {
+        return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(s.motivo || 'Se habló con el usuario') + '</strong>' + (s.nota ? ': ' + esc(s.nota) : '') + '</div>' +
+          '<div class="sub">' + esc(fechaNumerica(s.cuando.substring(0, 10))) + ' · ' + esc(s.quien) + (s.hasta ? ' · hasta el ' + esc(fechaNumerica(s.hasta)) : '') + '</div></div></div>';
+      }).join('') + '</div>';
+    }
+
+    // --- Alguien solo ese día (menú «⋮» del pase) ---
+
+    function abrirSoloDia() {
+      const p = app.pase;
+      const cuando = p.fecha === app.init.hoy ? 'hoy' : 'ese día';
+      abrirPanel('<div><h3>Añadir a alguien solo ' + cuando + '</h3><p class="ayuda">Para quien viene a probar o de visita. No cuenta como alta ni como baja.</p>' +
+        '<div class="campo buscador"><label for="textoSoloDia">Buscar por ID o por nombre</label><input type="search" id="textoSoloDia" autocomplete="off" enterkeyhint="search"></div>' +
+        '<div id="resultadosSoloDia"></div><details class="plegable"><summary>¿No aparece?</summary>' +
+        '<div class="campo"><label for="soloId">ID del centro</label><input type="text" id="soloId" autocomplete="off" inputmode="numeric" enterkeyhint="next"></div>' +
+        '<div class="campo"><label for="soloNombre">Apellidos y nombre</label><input type="text" id="soloNombre" autocomplete="off" autocapitalize="characters" enterkeyhint="next"></div>' +
+        '<div class="campo"><label for="soloTelefono">Teléfono (opcional)</label><input type="tel" id="soloTelefono" autocomplete="off" inputmode="tel" enterkeyhint="done"></div>' +
+        '<button type="button" class="boton primario ancho" data-accion="solo-dia-crear">Crear y añadir</button></details></div>', true);
+    }
+
+    function buscarSoloDia() {
+      const texto = valor('textoSoloDia');
+      const numero = ++app.busqueda;
+      const poner = function (html) { if (numero === app.busqueda && $('resultadosSoloDia')) $('resultadosSoloDia').innerHTML = html; };
+      if (texto.length < 2) { poner(''); return; }
+      pedirCon(false, 'api_usuariosAlta', []).then(function (todos) {
+        if (!app.pase) return;
+        const lista = filtrarUsuarios(todos, texto, { inscritos: app.pase.usuarios });
+        poner(lista.length ? '<div class="lista">' + lista.map(function (u) {
+          return filaPersona({ nombre: u.nombre, detalle: 'ID ' + esc(u.usuario_id) + (u.enGrupo ? ' · <span class="ya-en-grupo">Ya está en la lista</span>' : ''),
+            derecha: u.enGrupo ? '' : '<button type="button" class="boton primario compacto" data-accion="solo-dia" data-usuario="' + esc(u.usuario_id) + '">Añadir</button>' });
+        }).join('') + '</div>' : '<p class="vacio">No se ha encontrado a nadie.</p>');
+      }).catch(function (e) { poner('<p class="vacio">' + esc(e.message) + '</p>'); });
+    }
+
+    function crearSoloDia() {
+      if (!valor('soloId')) return errorCampo('soloId', 'Escribe el ID del centro.');
+      if (!valor('soloNombre')) return errorCampo('soloNombre', 'Escribe los apellidos y el nombre.');
+      anadirSoloDia({ usuario_id: valor('soloId'), nombre: valor('soloNombre'), telefono: valor('soloTelefono') });
+    }
+
+    function anadirSoloDia(datos) {
+      const p = app.pase;
+      const sigue = siSiguePara();
+      llamar('api_altaUsuario', p.grupo.grupo_id, Object.assign({ fecha_alta: p.fecha, solo_dia: true }, datos)).then(function (r) {
+        if (r.parecidos) {
+          avisarParecidos(String(datos.nombre).toUpperCase(), r.parecidos, 'Añadir a este', function (id) { anadirSoloDia({ usuario_id: id }); },
+            function () { anadirSoloDia(Object.assign({ crear_aunque_parecido: true }, datos)); });
+          return;
+        }
+        if (r.creado) anticuar('usuario-nuevo');
+        aviso('Añadido solo ese día: ' + nombreVisible(r.nombre));
+        recargarPase(p, sigue);
+      }).catch(avisoError);
+    }
+
+    /** Vuelve a pedir la lista tras cambiar quién está en ella; las marcas puestas siguen (borrador). */
+    function recargarPase(p, sigue) {
+      if (app.pase === p) guardarBorrador();
+      anticuar('inscripciones');
+      sigue(function () { cerrarPanel(); abrirPase(p.grupo.grupo_id, p.fecha, p.volver, true); })();
+      precargar();
+    }
+
+    function cambiarSoloDia(seQueda) {
+      const p = app.pase;
+      const u = p.usuarios[p.indice];
+      const sigue = siSiguePara();
+      llamar(seQueda ? 'api_deshacerBaja' : 'api_deshacerAlta', u.inscripcion_id).then(function () {
+        aviso(seQueda ? nombreVisible(u.nombre) + ' se queda en el grupo.' : 'Quitado de la lista: ' + nombreVisible(u.nombre));
+        recargarPase(p, sigue);
+      }).catch(avisoError);
+    }
+
+    // --- Grupo lleno y lista de espera ---
+
+    let llenoPendiente = null;
+    /** El servidor no ha inscrito porque no quedan plazas. l: { plazas, ocupadas }. alEsperar, opcional: a la lista de espera. */
+    function preguntarLleno(l, alSeguir, alEsperar) {
+      soltarBotones();
+      llenoPendiente = { seguir: alSeguir, esperar: alEsperar };
+      abrirPanel('<div><h3>No quedan plazas</h3><p>El grupo tiene <strong>' + l.ocupadas + ' de ' + l.plazas + '</strong> plazas ocupadas.</p><div class="pila">' +
+        (alEsperar ? '<button type="button" class="boton primario ancho" data-accion="lleno-esperar">Apuntar en la lista de espera</button>' : '') +
+        '<button type="button" class="boton ancho" data-accion="lleno-seguir">Inscribir igualmente</button>' +
+        '<button type="button" class="boton ancho" data-accion="cerrar-panel">Cancelar</button></div></div>');
+    }
+
+    function apuntarEspera(grupoId, datos, alTerminar) {
+      llamar('api_apuntarEspera', grupoId, datos).then(function (r) {
+        if (r.parecidos) {
+          avisarParecidos(String(datos.nombre).toUpperCase(), r.parecidos, 'Apuntar a este', function (id) { apuntarEspera(grupoId, { usuario_id: id }, alTerminar); },
+            function () { apuntarEspera(grupoId, Object.assign({}, datos, { crear_aunque_parecido: true }), alTerminar); });
+          return;
+        }
+        if (r.creado) anticuar('usuario-nuevo');
+        anticuar('espera');
+        cerrarPanel();
+        aviso('En la lista de espera: ' + nombreVisible(r.nombre) + ' (número ' + r.puesto + ')');
+        if (alTerminar) alTerminar();
+      }).catch(avisoError);
+    }
+
+    /** Bloque de la Lista del grupo: plazas y quién espera. Con sitio libre, se ofrece inscribir a la primera persona. */
+    function htmlEspera(d) {
+      const plazas = d.grupo.plazas;
+      const espera = d.espera || [];
+      if (!espera.length) return '';
+      const libres = plazas ? plazas - d.ocupadas : 0;
+      return '<div class="bloque"><h3>Lista de espera (' + espera.length + ')</h3>' +
+        (libres > 0 ? '<div class="banda info">' + (libres === 1 ? 'Hay una plaza libre' : 'Hay ' + libres + ' plazas libres') + '. Le toca a ' + esc(nombreVisible(espera[0].nombre)) + '.</div>' : '') +
+        '<div class="lista">' + espera.map(function (e, i) {
+          return filaPersona({ nombre: e.nombre, tocable: true, atributos: ' role="button" tabindex="0" data-accion="espera" data-espera="' + esc(e.espera_id) + '"',
+            detalle: (i + 1) + '.º · desde el ' + esc(fechaNumerica(e.fecha)), derecha: enlaceLlamar(e.telefono) });
+        }).join('') + '</div></div>';
+    }
+
+    function abrirPanelEspera(esperaId) {
+      const e = app.grupo.espera.find(function (x) { return x.espera_id === esperaId; });
+      if (!e) return;
+      app.espera = e;
+      abrirPanel('<div><h3>' + esc(nombreVisible(e.nombre)) + '</h3><p>ID ' + esc(e.usuario_id) + ' · espera desde el ' + esc(fechaNumerica(e.fecha)) + '</p><div class="pila">' +
+        '<button type="button" class="boton primario ancho" data-accion="espera-inscribir">Inscribir desde hoy</button>' +
+        (e.telefono ? '<a class="boton ancho" href="tel:' + esc(e.telefono) + '">' + ICONO_TELEFONO + ' Llamar al ' + esc(formatoTelefono(e.telefono)) + '</a>' : '') +
+        '<button type="button" class="boton peligro ancho" data-accion="espera-quitar">Quitar de la lista de espera</button>' +
+        '<button type="button" class="boton ancho" data-accion="cerrar-panel">Cerrar</button></div></div>');
+    }
+
+    function quitarEspera() {
+      const e = app.espera;
+      const grupoId = app.grupo.grupo.grupo_id;
+      llamar('api_quitarEspera', e.espera_id).then(function () {
+        cerrarPanel();
+        anticuar('espera');
+        aviso('Quitado de la lista de espera: ' + nombreVisible(e.nombre));
+        refrescarGrupo(grupoId);
+      }).catch(avisoError);
+    }
+
+    // --- Sustituciones (formulario del grupo, solo admin) ---
+
+    function htmlSustituciones(g) {
+      return '<div class="bloque"><h3>Sustituciones</h3><p class="ayuda">La sustituta ve el grupo solo esos días y después deja de verlo.</p>' +
+        (g.sustituciones || []).map(function (s) {
+          return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(s.nombre) + '</strong></div><div class="sub">Del ' + esc(fechaNumerica(s.desde)) + ' al ' + esc(fechaNumerica(s.hasta)) + '</div></div>' +
+            '<button type="button" class="boton compacto" data-accion="g-sustitucion-quitar" data-id="' + esc(s.sustitucion_id) + '" data-grupo="' + esc(g.grupo_id) + '">Quitar</button></div>';
+        }).join('') +
+        '<button type="button" class="boton ancho separado" data-accion="g-sustitucion" data-grupo="' + esc(g.grupo_id) + '">Añadir una sustitución</button></div>';
+    }
+
+    function abrirSustitucion(grupoId) {
+      const g = app.gest.grupos.find(function (x) { return x.grupo_id === grupoId; });
+      const suyas = String(g.monitoras || '').toLowerCase().split(/[,;\s]+/);
+      const otras = app.gest.monitoras.filter(function (m) { return m.activa && suyas.indexOf(String(m.email).toLowerCase()) < 0; });
+      app.sustitucionGrupo = grupoId;
+      abrirPanel('<div><h3>Sustitución</h3><p>' + esc(g.nombre) + '</p>' + (otras.length
+        ? opcionesRadio('sMonitora', 'Quién sustituye', otras.map(function (m) { return { valor: m.email, texto: m.nombre || m.email }; }), '') +
+          '<div class="campo"><label for="sDesde">Primer día</label><input type="date" id="sDesde" value="' + esc(app.init.hoy) + '"></div>' +
+          '<div class="campo"><label for="sHasta">Último día</label><input type="date" id="sHasta"></div>' +
+          '<button type="button" class="boton primario ancho" data-accion="g-sustitucion-guardar">Guardar</button>'
+        : '<p class="vacio">No hay más monitoras. Da de alta a la sustituta en Ajustes › Monitoras.</p>') + '</div>', true);
+    }
+
+    function guardarSustitucion() {
+      const grupoId = app.sustitucionGrupo;
+      const datos = { grupo_id: grupoId, email: elegido('sMonitora'), desde: valor('sDesde'), hasta: valor('sHasta') };
+      if (!datos.email) return errorCampo('sMonitora', 'Elige quién sustituye.');
+      if (!datos.desde) return errorCampo('sDesde', 'Elige el primer día.');
+      if (!datos.hasta || datos.hasta < datos.desde) return errorCampo('sHasta', 'Elige el último día, igual o posterior al primero.');
+      trasSustitucion(llamar('api_guardarSustitucion', datos), 'Sustitución guardada.', grupoId);
+    }
+    function trasSustitucion(promesa, texto, grupoId) {
+      promesa.then(function () {
+        cerrarPanel();
+        aviso(texto);
+        return recargarDatos('gestion');
+      }).then(siSigue(function () { formularioGrupo(grupoId); })).catch(avisoError);
+    }

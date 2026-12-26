@@ -167,7 +167,7 @@
         }
         html += '<button type="button" class="tarjeta' + (g.activo ? '' : ' inactiva') + '" data-accion="g-grupo" data-grupo="' + esc(g.grupo_id) + '">' +
           '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(g.nombre) + '</div>' +
-          '<div class="tarjeta-detalle">' + esc([horario(g), g.inscritos + ' inscritos'].filter(Boolean).join(' · ')) + '</div></div>' +
+          '<div class="tarjeta-detalle">' + esc([horario(g), g.plazas ? g.inscritos + ' de ' + g.plazas : g.inscritos + ' inscritos', g.enEspera ? g.enEspera + ' en espera' : ''].filter(Boolean).join(' · ')) + '</div></div>' +
           (g.activo ? '' : '<span class="etiqueta cancelada">Inactivo</span>') + FLECHA + '</button>';
       });
       if (tallerActual !== null) html += '</div>';
@@ -194,6 +194,7 @@
         '<div class="campo"><label for="gNombre">Nombre del grupo</label><input type="text" id="gNombre" value="' + esc(g.nombre) + '" enterkeyhint="next" placeholder="Ej.: Yoga silla martes y jueves"></div>' +
         casillasDias(dias) +
         '<div class="campo"><label for="gHora">Hora</label><input type="time" id="gHora" value="' + esc(horaCampo) + '"></div>' +
+        '<div class="campo"><label for="gPlazas">Plazas (vacío = sin límite)</label><input type="number" id="gPlazas" inputmode="numeric" enterkeyhint="done" min="1" max="500" value="' + esc(g.plazas || '') + '"></div>' +
         (antes.length ? antes.map(function (h) {
           return '<p class="ayuda">Hasta el ' + esc(fechaCorta(h.hasta)) + ': ' + esc(horario(h)) + '</p>';
         }).join('') : '') +
@@ -202,6 +203,7 @@
         (nuevo ? '' : '<label class="check"><input type="checkbox" id="gActivo"' + (g.activo ? ' checked' : '') + '> Grupo activo (si lo desactivas, deja de aparecer para pasar lista; su historial se conserva)</label>') +
         '<button type="button" class="boton primario ancho" data-accion="g-guardar-grupo" data-grupo="' + esc(g.grupo_id) + '">' +
         (nuevo ? 'Crear grupo' : 'Guardar cambios') + '</button></div>';
+      if (!nuevo && esAdmin()) html += htmlSustituciones(g);
       if (!nuevo) {
         html += '<button type="button" class="boton ancho" data-accion="g-inscritos" data-grupo="' + esc(g.grupo_id) + '">Ver inscritos, altas y bajas</button>';
       }
@@ -235,7 +237,7 @@
             (marcadas.indexOf(m.email) >= 0 ? ' checked' : '') + '><span class="opcion-texto">' + esc(m.texto) +
             '<small>' + esc(m.sub) + '</small></span></label>';
         }).join('') + '</div>' +
-        '<p class="ayuda">Si hay varias (por ejemplo, una sustituta), marca todas. Se dan de alta en Ajustes › Monitoras.</p></div>';
+        '<p class="ayuda">Si hay varias, marca todas. Se dan de alta en Ajustes › Monitoras.</p></div>';
     }
 
     function guardarGrupo(grupoId) {
@@ -247,6 +249,7 @@
         nombre: valor('gNombre'),
         dias: Array.prototype.map.call(document.querySelectorAll('input[name="gDia"]:checked'), function (c) { return c.value; }),
         hora: valor('gHora'),
+        plazas: valor('gPlazas'),
         monitoras: Array.prototype.map.call(document.querySelectorAll('input[name="gMonitora"]:checked'), function (c) { return c.value; }).join(','),
         activo: grupoId ? marcado('gActivo') : true
       };
