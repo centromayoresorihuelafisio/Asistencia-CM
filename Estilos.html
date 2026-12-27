@@ -2,62 +2,69 @@
   /* ============================================================================
      ESTILO VISUAL (3-nov-2026): el mismo sistema que la app de fisioterapia
      (Servicio-de-fisioterapia-Orihuela, ui/CSS_Global), adaptado al móvil:
-     - Mismos colores, esquinas, sombras, tiempos y nombres de variables (--md-*), solo tema claro.
-     - Sin nada de fuera: letra del sistema (Google Sans solo si el aparato ya la tiene) e iconos SVG propios.
+     - Mismos tiempos y nombres de variables (--md-*), solo tema claro.
+     - Sin nada de fuera: letra del sistema, la de los títulos dentro de este archivo e iconos copiados en la app.
      - Tamaños de móvil: botones de 52 px como mínimo y nombres de 17 px como mínimo (CLAUDE.md, sección 7).
      No se escriben colores, esquinas, sombras, duraciones ni z-index sueltos: siempre una variable de aquí.
      Las únicas excepciones son los colores de cada estado, que vienen de la hoja Estados, y los de cada taller
      (ClienteTalleres.html), que llegan en línea como --estado y --taller.
-     26-dic-2026 (docs/REDISENO1_ANALISIS.md, con la app Tareas como referencia): fondo blanco y listas a sangre con
-     una raya fina entre filas, sin tarjetas ni sombras; iconos en círculo de color; bloque protagonista bajo con aro.
+     27-dic-2026 (docs/REDISENO2_ANALISIS.md): cabecera gris, hoja blanca con esquinas redondas y tarjetas gris muy claro,
+     sin rayas ni sombras. Un color de marca (turquesa); ámbar y rojo solo para avisos; cada taller, con su color.
      ============================================================================ */
+  /* Letra de los títulos: Figtree 600 (27-dic-2026), dentro de la app para no descargar nada. Solo letras latinas.
+     Copyright 2022 The Figtree Project Authors (github.com/erikdkennedy/figtree). SIL Open Font License 1.1 (openfontlicense.org). */
+  @font-face { font-family: 'Figtree'; font-weight: 600; font-style: normal; src: url(data:font/woff2;base64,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) format('woff2'); }
+
   :root {
     color-scheme: light;
 
     /* --- Color (valores del tema claro de fisio) --- */
     /* Acabado premium (30-nov-2026): color principal tipo tinta, serio y que no compite con los colores de
        los estados. Antes, el azul de Google de fisio (#0b57d0). */
-    --md-primary:           #1f2a44;
-    --md-primary-dark:      #1f2a44;
-    --md-primary-light:     #e9ecf3;
-    --md-primary-container: #d9deea;
+    --md-primary:           #0e6670;
+    --md-primary-dark:      #0b3f46;
+    --md-primary-light:     #e8f3f4;
+    --md-primary-container: #d9ebed;
     --md-on-primary:        #ffffff;
 
-    --md-success:    #137333;
-    --md-success-bg: #e6f4ea;
-    --md-error:      #c5221f;
-    --md-error-bg:   #fce8e6;
+    --md-success:    #0e6670;
+    --md-success-bg: #d9ebed;
+    --md-error:      #a3211b;
+    --md-error-bg:   #fadedb;
     --md-warning:      #f29900;   /* solo rellenos y bordes */
-    --md-warning-text: #8a5d1a;   /* texto de aviso */
-    --md-warning-bg:   #fef7e0;
+    --md-warning-text: #754700;   /* texto de aviso */
+    --md-warning-bg:   #fbe6bd;
     --md-on-warning:   #2b1a00;   /* texto sobre el relleno de aviso (número de pendientes) */
 
     /* Superficies tonales de Material You (4-nov-2026): el fondo lleva un toque del azul principal y las
        tarjetas y listas son blancas sin borde encima; las barras fijas usan los «contenedores» algo más oscuros. */
     --md-bg:                     #ffffff;
     --md-surface:                #ffffff;
-    --md-surface-variant:        #f1f3f4;
-    --md-surface-container-low:  #f7f9fc;
-    --md-surface-container:      #edf1f7;
-    --md-surface-container-high: #e4e9f1;
-    --md-raya:                   #e9ebef;   /* entre las filas de una lista */
-    --md-raya-titulo:            #e3e6eb;   /* bajo los títulos, marco de las tablas y barras de abajo */
-    --md-fondo-suave:            #f3f4f7;   /* campos, flechas redondas y nota */
-    --md-pizarra:                #5b6b8c;   /* iconos de los menús (5,3:1 sobre blanco) */
-    --md-pizarra-fondo:          #e9ebf0;
-    --md-secondary-container:    #dde2ee;
-    --md-on-secondary-container: #1f2a44;
+    --md-surface-variant:        #ececec;
+    --md-surface-container-low:  #f5f5f5;
+    --md-surface-container:      #eeefef;
+    --md-surface-container-high: #e4e6e6;
+    --md-cabecera:               #eeefef;   /* barra de arriba (y franja del sistema: pwa/build.js y manifest.json) */
+    --md-carta:                  #f5f5f5;   /* tarjetas y listas, sobre la hoja blanca */
+    --md-falta:                  #b3261e;   /* marca de la falta, rellena */
+    --md-raya:                   #e6e7e7;   /* entre las filas de una lista */
+    --md-raya-titulo:            #e3e4e4;   /* bajo los títulos, marco de las tablas y barras de abajo */
+    --md-fondo-suave:            #f1f2f2;   /* campos, flechas redondas y nota */
+    --md-pizarra:                #0e6670;   /* iconos de los menús (5,3:1 sobre blanco) */
+    --md-pizarra-fondo:          #e9eaea;
+    --md-secondary-container:    #d9ebed;
+    --md-on-secondary-container: #0b3f46;
 
     /* Botones y cifras (5-nov-2026): sin el azul intenso. Botón normal tonal gris con letra oscura, acción
        principal en azul muy suave, botón relleno (Guardar) en azul pizarra apagado y cifras en el color del texto. */
-    --md-boton:              #e7ebf2;
-    --md-boton-activo:       #dbe1ea;
-    --md-on-boton:           #1f2a3a;
-    --md-principal-suave:    #e3e7ef;
-    --md-on-principal-suave: #1f2a44;
-    --md-relleno:            #1f2a44;
-    --md-cifra:              #1f2a3a;
-    --md-foco:               #5c6f8c;   /* aro de foco con teclado y borde de un campo activo */
+    --md-boton:              #e9eaea;
+    --md-boton-activo:       #dcdede;
+    --md-on-boton:           #1f2526;
+    --md-principal-suave:    #d9ebed;
+    --md-on-principal-suave: #0b3f46;
+    --md-relleno:            #0e6670;
+    --md-cifra:              #1f2526;
+    --md-foco:               #0e6670;   /* aro de foco con teclado y borde de un campo activo */
 
     /* Colores de las iniciales de los usuarios (tonos suaves, como los de Contactos) */
     --md-av-azul:      #d3e3fd;  --md-av-azul-texto:      #0842a0;
@@ -66,37 +73,43 @@
     --md-av-naranja:   #ffdcc1;  --md-av-naranja-texto:   #7a3b00;
     --md-av-lila:      #e8def8;  --md-av-lila-texto:      #4a3c7a;
     --md-av-turquesa:  #c2e8ec;  --md-av-turquesa-texto:  #00585f;
-    --md-outline:         #dadce0;   /* separadores y bordes de tarjeta */
-    --md-outline-strong:  #80868b;   /* bordes de campos y controles */
+    --md-outline:         #d9dcdc;   /* separadores y bordes de tarjeta */
+    --md-outline-strong:  #7d8688;   /* bordes de campos y controles */
 
-    --md-on-surface:     #202124;
-    --md-on-surface-med: #5f6368;
-    --md-on-surface-low: #5f6368;   /* texto terciario: 4,5:1 sobre el fondo (antes #80868b) */
+    --md-on-surface:     #1f2526;
+    --md-on-surface-med: #566063;
+    --md-on-surface-low: #566063;   /* texto terciario: 4,5:1 sobre el fondo (antes #80868b) */
     /* Textos de ejemplo de los campos (placeholder): más claros que lo escrito, para no confundirlos con un valor.
        Siempre van con su etiqueta encima, que es la que dice qué se escribe. */
-    --md-placeholder:    #80868b;
+    --md-placeholder:    #6f797c;
     /* Botones desactivados (Material): contenedor gris y texto gris legible, sin transparencias */
+    --md-apagado:        #a5adaf;   /* flecha que no lleva a ningún sitio */
     --md-disabled:       #e8eaed;
     --md-on-disabled:    #6b6f74;
 
     --md-scrim:       rgba(32, 33, 36, .50);
-    --md-esqueleto:   #e4e9f1;   /* huecos grises de los esqueletos de carga */
+    --md-esqueleto:   #e9eaea;   /* huecos grises de los esqueletos de carga */
     --md-brillo:      rgba(255, 255, 255, .55);   /* brillo que recorre los esqueletos */
-    --md-toast-bg:    #323232;
+    --md-toast-bg:    #252c2e;
     --md-toast-fg:    #ffffff;
     --md-toast-error: #8c1d18;
 
     /* --- Letra: la del sistema (sin descargas). Google Sans solo si ya está instalada --- */
     --font: 'Google Sans', 'Segoe UI', Roboto, system-ui, -apple-system, Arial, sans-serif;
+    --font-titulo: 'Figtree', var(--font);   /* solo títulos y cifras grandes */
     --fs-xs:    13px;   /* cabeceras de tabla, notas al pie */
+    --fs-detalle: 14px; /* detalle bajo un nombre y estado de una clase */
     --fs-sm:    15px;   /* secundario, insignias, ayudas */
+    --fs-seccion: 16px; /* títulos de sección */
     --fs-md:    17px;   /* cuerpo, botones, nombres (mínimo en el móvil) */
     --fs-lg:    18px;   /* títulos de tarjeta */
     --fs-title: 20px;   /* títulos de pantalla y de panel */
+    --fs-prota: 22px;   /* título de la tarjeta principal */
     --fs-kpi:   28px;   /* cifras grandes */
     --fs-aro:   26px;   /* el % junto al aro del bloque protagonista */
-    --fs-titulo-grande: 28px;   /* título de la barra grande de las pantallas principales (5-nov-2026) */
-    --fs-insignia: 11px;        /* número de pendientes sobre el icono de Inicio */
+    --fs-titulo-grande: 23px;   /* título de la barra de arriba y de la tarjeta principal */
+    --fs-titulo-pase: 20px;     /* título de las pantallas con «Volver» */
+    --fs-nav: 13.5px;           /* nombres de las pestañas */
 
     /* --- Tamaños táctiles --- */
     --alto-boton: 52px;
@@ -105,19 +118,22 @@
     /* --- Forma --- */
     --md-shape-xs:   4px;
     --md-shape-sm:   8px;
-    --md-shape-md:   12px;
-    --md-shape-lg:   16px;
+    --md-shape-md:   16px;
+    --md-shape-fila: 18px;   /* filas dentro de una tarjeta */
+    --md-shape-lg:   24px;
     --md-shape-xl:   28px;
     --md-shape-full: 999px;
-    --md-shape-boton: 14px;   /* botones y marcos de tabla */
+    --md-shape-boton: 999px;   /* botones */
 
     /* --- Iconos de las etiquetas (SVG propios en línea, sin descargas; se pintan con el color del texto) --- */
-    --ic-hecho:    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8z'/%3E%3C/svg%3E");
-    --ic-reloj:    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6 3.6 2.1-.8 1.3L11 13V7h2z'/%3E%3C/svg%3E");
-    --ic-bloqueo:  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4 12a8 8 0 0 1 12.9-6.3L5.7 16.9A8 8 0 0 1 4 12zm8 8a8 8 0 0 1-4.9-1.7L18.3 7.1A8 8 0 0 1 12 20z'/%3E%3C/svg%3E");
-    --ic-calendario: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14zM7 11h5v5H7z'/%3E%3C/svg%3E");
-    --ic-alerta:   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2zm0-4h-2V7h2z'/%3E%3C/svg%3E");
-    --ic-subiendo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.4 10A7.5 7.5 0 0 0 5.3 8 6 6 0 0 0 6 20h13a5 5 0 0 0 .4-10zM14 13v4h-4v-4H7l5-5 5 5z'/%3E%3C/svg%3E");
+    --ic-hecho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    --ic-reloj: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E");
+    --ic-bloqueo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M4.929 4.929 19.07 19.071'/%3E%3C/svg%3E");
+    --ic-calendario: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v3'/%3E%3Cpath d='M16 2v3'/%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M3 9h18'/%3E%3C/svg%3E");
+    --ic-alerta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E");
+    --ic-subiendo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 13v8'/%3E%3Cpath d='M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742'/%3E%3Cpath d='m9 16 3-3 3 3'/%3E%3C/svg%3E");
+
+    --ic-abajo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
     /* --- Elevación --- */
     --md-sombra-suave: 0 1px 2px rgb(16 24 40 / .06), 0 1px 3px rgb(16 24 40 / .08);   /* pestaña elegida */
@@ -125,21 +141,19 @@
     --md-elev-3: 0 4px 8px 3px rgba(60,64,67,.15), 0 1px 3px rgba(60,64,67,.30);
     --md-elev-arriba:  0 -1px 3px rgba(60,64,67,.15);       /* barras fijas abajo (pie, navegación) */
     /* Colores suaves (27-dic-2026): números de Inicio, y barras y columnas de % del Informe y el Historial */
-    --md-turquesa:       #0f7480;   /* líneas de carga */
-    --md-num-ambar:      #fbd694;  --md-num-ambar-texto: #4a2e00;
-    --md-num-rojo:       #f4b3ad;  --md-num-rojo-texto:  #5c0f0c;
-    --md-nivel-alto:     #a3d3b4;
+    --md-turquesa:       #0e6670;   /* líneas de carga */
+    --md-num-ambar:      #e9a11b;   /* punto de la pestaña Inicio */
+    --md-nivel-alto:     #8cc5ca;
     --md-nivel-medio:    #fbdba3;
     --md-nivel-bajo:     #f3b8b2;
     /* Bloque protagonista: turquesa pastel y letra oscura (27-dic-2026; antes, tinta) */
-    --md-prota-bg:      #d3eaec;
+    --md-prota-bg:      #d9ebed;
     --md-prota-texto:   #0b3f46;
-    --md-prota-suave:   #35595e;
-    --md-prota-brillo:  rgb(255 255 255 / .35);
+    --md-prota-suave:   #0b3f46;
     --md-prota-carril:  rgb(11 63 70 / .16);
-    --md-prota-ok:      #137333;   /* «Todo al día» y nivel alto (4,7:1) */
+    --md-prota-ok:      #0e6670;   /* «Todo al día» y nivel alto (4,7:1) */
     --md-prota-medio:   #a85b00;   /* nivel medio */
-    --md-prota-bajo:    #c5221f;   /* nivel bajo */
+    --md-prota-bajo:    #a3211b;   /* nivel bajo */
 
     /* --- Movimiento (30-nov-2026, nivel de Contabilidapp: pulsación que encoge, barras que crecen, panel con rebote
        suave y vibración al confirmar; antes, sobrio y sin rebote) --- */
@@ -213,36 +227,35 @@
 
   .oculto { display: none !important; }
 
-  /* ---------- Barra superior ---------- */
+  /* ---------- Barra superior ----------
+     Cabecera gris fija; debajo, la hoja blanca. Las esquinas de la hoja las dibuja la barra (dos cuartos de círculo que
+     cuelgan de ella), así el contenido pasa por debajo al desplazar. */
   .barra {
     position: sticky;
     top: 0;
     z-index: var(--z-sticky);
     display: flex;
     align-items: center;
-    gap: 4px;
-    min-height: 64px;
-    padding: 8px 12px 8px 16px;
-    background: var(--md-bg);
+    gap: 8px;
+    min-height: 60px;
+    padding: 6px 16px;
+    background: var(--md-cabecera);
     color: var(--md-on-surface);
-    transition: background-color var(--dur-2) var(--ease);
   }
-  /* Al desplazar la pantalla, una raya fina debajo */
-  .barra.elevada { box-shadow: 0 1px 0 var(--md-raya-titulo); }
-  /* Barra grande (5-nov-2026): en las pantallas principales el título va grande al principio de la vista
-     (.titulo-grande) y el de la barra solo aparece cuando el grande se ha ido por debajo de ella. */
-  .barra .barra-titulo { transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); }
-  .barra.grande:not(.titulo-visible) .barra-titulo { opacity: 0; transform: translateY(6px); pointer-events: none; }
-  .titulo-grande { margin: -4px 0 16px; }
-  .titulo-grande h1 {
-    margin: 0;
-    font-size: var(--fs-titulo-grande);
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: 0;
-    overflow-wrap: anywhere;
+  .barra::before, .barra::after {
+    content: "";
+    position: absolute;
+    top: calc(100% - .5px);
+    width: var(--md-shape-xl);
+    height: var(--md-shape-xl);
+    pointer-events: none;
   }
-  .titulo-grande p { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--md-on-surface-med); }
+  .barra::before { left: 0; background: radial-gradient(circle at 100% 100%, transparent calc(var(--md-shape-xl) - .5px), var(--md-cabecera) var(--md-shape-xl)); }
+  .barra::after { right: 0; background: radial-gradient(circle at 0 100%, transparent calc(var(--md-shape-xl) - .5px), var(--md-cabecera) var(--md-shape-xl)); }
+  .barra.secundaria { gap: 4px; padding-right: 8px; }
+  .barra-icono { flex: none; margin-right: 6px; }
+  /* Flechas de día y de mes, juntas en una pastilla blanca; la lupa, en su círculo */
+  .barra-flechas { flex: none; display: flex; border-radius: var(--md-shape-full); background: var(--md-surface); }
   .barra-volver {
     position: relative;
     flex: none;
@@ -265,7 +278,6 @@
     flex: none;
     width: 48px;
     height: 48px;
-    margin-right: -8px;
     border: 0;
     border-radius: 50%;
     background: transparent;
@@ -277,16 +289,20 @@
     overflow: hidden;
     -webkit-tap-highlight-color: transparent;
   }
-  .barra-menu:active { background: var(--md-surface-container-high); }
+  #btnBuscarBarra { background: var(--md-surface); color: var(--md-on-surface); }
+  .barra-menu:active, #btnBuscarBarra:active { background: var(--md-surface-container-high); }
   .barra-principal {
-    font-size: var(--fs-title);
+    margin: 0;
+    font-family: var(--font-titulo);
+    font-size: var(--fs-titulo-grande);
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.15;
+    letter-spacing: -.015em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .barra-sub { font-size: var(--fs-sm); color: var(--md-on-surface-med); }
+  .barra-sub { overflow: hidden; font-size: var(--fs-xs); line-height: 1.35; color: var(--md-on-surface-med); text-overflow: ellipsis; white-space: nowrap; }
   /* Pantallas secundarias: el título (nombre del grupo) puede ocupar dos líneas antes de cortarse */
   .barra.secundaria .barra-principal {
     display: -webkit-box;
@@ -294,32 +310,29 @@
     -webkit-line-clamp: 2;
     white-space: normal;
     overflow-wrap: anywhere;
-    font-size: var(--fs-lg);
+    font-size: var(--fs-titulo-pase);
   }
 
-  .vista { padding: 12px 16px 24px; max-width: 720px; margin: 0 auto; }
-  .vista.con-pie { padding-bottom: 160px; }
-  .vista.con-nav { padding-bottom: 104px; }
+  .vista { padding: 16px 16px 24px; max-width: 720px; margin: 0 auto; }
+  .vista.con-pie { padding-bottom: 120px; }
+  .vista.con-nav { padding-bottom: 96px; }
 
-  /* Títulos de sección: 17 px en negrita, el número al lado y una raya debajo (26-dic-2026; antes, pequeños y en gris) */
+  /* Títulos de sección: 16 px, con el número al lado y sin raya */
   h2.seccion, h3.taller, h3.titulo-informe, .bloque > h3 {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
     gap: 0 8px;
-    margin: 28px 0 0;
-    padding: 0 0 8px;
-    border-bottom: 1px solid var(--md-raya-titulo);
-    font-size: var(--fs-md);
-    font-weight: 700;
+    margin: 22px 4px 8px;
+    font-size: var(--fs-seccion);
+    font-weight: 600;
     line-height: 1.3;
     color: var(--md-on-surface);
   }
   .cuenta { font-size: var(--fs-sm); font-weight: 400; color: var(--md-on-surface-med); }
   h2.seccion.peligro { color: var(--md-error); }
-  h3.taller { align-items: center; padding-bottom: 4px; }
+  h3.taller { align-items: center; }
   .vista > h2.seccion:first-child, .vista > h3.taller:first-child { margin-top: 0; }
-  h2.seccion + .ayuda, h3.titulo-informe + .tabla-scroll, h2.seccion + .tabla-scroll, h3.titulo-informe + .bloque { margin-top: 14px; }
   /* Subtítulo de lista (como en los ajustes de Android): pequeño, en gris oscuro (5-nov-2026; antes, azul) */
   h3.subtitulo-lista {
     font-size: var(--fs-sm);
@@ -424,31 +437,21 @@
     margin-bottom: 8px;
     border: 0;
     border-radius: var(--md-shape-lg);
-    background: var(--md-surface);
+    background: var(--md-carta);
     color: inherit;
     font: inherit;
     text-align: left;
     cursor: pointer;
   }
 
-  /* Lista de lado a lado (26-dic-2026; antes, tarjetas agrupadas): filas blancas con una raya fina entre ellas, que
-     empieza donde el texto (--raya: 16 px, o 60, 72… si la fila lleva marca, icono o iniciales delante). */
-  .lista { display: flex; flex-direction: column; margin: 0 -16px 8px; }
-  .lista > * { --raya: 16px; position: relative; margin: 0 !important; border-radius: 0; }
-  .lista > :not(:last-child)::before {
-    content: "";
-    position: absolute;
-    left: var(--raya);
-    right: 16px;
-    bottom: 0;
-    height: 1px;
-    background: var(--md-raya);
-    pointer-events: none;
-  }
-  .lista > .fila-usuario { --raya: 60px; }
-  .lista > .fila-persona, .lista > :has(> .icono-entrada), .lista > :has(> .celda.grande) { --raya: 68px; }
-  .lista > :has(> .icono-taller), .lista > :has(> .tarjeta-abrir > .icono-taller), .lista > details.tarjeta-informe { --raya: 72px; }
-  .lista .tarjeta { min-height: 72px; }
+  /* Tarjeta gris muy claro (27-dic-2026; antes, filas de lado a lado con rayas): las listas son una tarjeta con sus filas
+     dentro, separadas por el espacio. Una lista dentro de un plegable o de otra tarjeta no lleva la suya. */
+  .carta, .lista { margin: 0 0 12px; padding: 6px; border-radius: var(--md-shape-lg); background: var(--md-carta); }
+  .lista { display: flex; flex-direction: column; }
+  .lista > * { position: relative; margin: 0 !important; border-radius: var(--md-shape-fila); }
+  .lista > .tarjeta, .lista > .fila-persona, .lista > .fila-usuario, .lista > .resultado { background-color: transparent; }
+  .carta .lista, details.plegable .lista { margin: 0; padding: 0; background: none; }
+  .lista .tarjeta { min-height: 56px; padding: 6px 10px 6px 8px; }
 
   /* Icono de un taller (ClienteTalleres.html): dibujo de 24 px en un círculo de su color (--taller), muy claro */
   .icono-taller {
@@ -456,14 +459,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     color: var(--taller);
     background: var(--md-fondo-suave);
-    background: color-mix(in srgb, var(--taller) 13%, var(--md-surface));
+    background: color-mix(in srgb, var(--taller) 13%, transparent);
   }
-  .icono-taller svg { width: 24px; height: 24px; }
+  .icono-taller svg { width: 22px; height: 22px; }
   .icono-taller.pequeno { width: 36px; height: 36px; }
   .icono-taller.pequeno svg { width: 20px; height: 20px; }
   .boton-icono-taller {
@@ -501,15 +504,15 @@
   .rejilla-iconos .muestra-color.elegido { border-color: var(--md-surface); box-shadow: 0 0 0 2px var(--taller); }
   .tarjeta.inactiva { opacity: .6; }
   /* Tarjeta con un botón propio (pendientes: «⋮» con «No hubo clase»): la parte que abre es otro botón por dentro */
-  .tarjeta.con-accion { padding: 0 4px 0 0; cursor: default; }
+  .tarjeta.con-accion, .lista .tarjeta.con-accion { padding: 0; cursor: default; }
   .tarjeta-abrir {
     flex: 1;
     min-width: 0;
-    min-height: var(--alto-fila);
+    min-height: 56px;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 0 12px 16px;
+    padding: 6px 0 6px 8px;
     border: 0;
     background: none;
     color: inherit;
@@ -520,9 +523,10 @@
   }
   .boton.compacto { flex: none; padding: 8px 14px; font-size: var(--fs-sm); }
   .tarjeta-cuerpo { flex: 1; min-width: 0; }
-  .tarjeta-titulo { font-weight: 600; font-size: var(--fs-lg); line-height: 1.3; }
-  .tarjeta-detalle { color: var(--md-on-surface-med); font-size: var(--fs-sm); margin-top: 2px; }
-  .flecha { font-size: 26px; line-height: 1; color: var(--md-on-surface-low); }
+  .tarjeta-titulo { font-weight: 600; font-size: var(--fs-md); line-height: 1.25; }
+  .tarjeta-detalle { color: var(--md-on-surface-med); font-size: var(--fs-detalle); margin-top: 1px; }
+  .flecha { flex: none; display: inline-flex; color: var(--md-on-surface-low); }
+  .flecha svg { width: 20px; height: 20px; }
 
   /* Etiqueta de estado (como .md-insignia de fisio, a tamaño de móvil) */
   .etiqueta {
@@ -560,22 +564,24 @@
   .etiqueta.guardando::before { animation: md-latido var(--dur-barrido) var(--ease) infinite alternate; }
   .etiqueta.sin-guardar { --icono: var(--ic-alerta); background: var(--md-error); color: var(--md-on-primary); }
   .etiqueta.por-enviar { --icono: var(--ic-subiendo); background: var(--md-surface-container-high); color: var(--md-on-surface-med); }
-  /* Estado de una clase debajo del nombre (Inicio): sin pastilla, solo el icono y el texto de su color */
-  .tarjeta-cuerpo > .etiqueta { display: flex; width: fit-content; min-height: 0; margin-top: 3px; padding: 0; gap: 5px; background: none; white-space: normal; }
-  .tarjeta-cuerpo > .etiqueta::before { width: 16px; height: 16px; margin-left: 0; }
-  .tarjeta-cuerpo > .etiqueta.sin-guardar { background: none; color: var(--md-error); }
-  .tarjeta-cuerpo > .etiqueta.guardando { color: var(--md-on-surface); }
+  /* Estado de una clase a la derecha (Inicio): sin pastilla; el icono, solo si dice algo más que «Sin pasar» */
+  .tarjeta > .etiqueta, .tarjeta-abrir > .etiqueta { flex: none; min-height: 0; padding: 0; gap: 5px; background: none; font-size: var(--fs-detalle); }
+  .tarjeta > .etiqueta.pendiente { color: var(--md-on-surface-med); font-weight: 400; }
+  .tarjeta > .etiqueta.pendiente::before { display: none; }
+  .tarjeta > .etiqueta::before, .tarjeta-abrir > .etiqueta::before { margin-left: 0; }
+  .tarjeta > .etiqueta.sin-guardar, .tarjeta-abrir > .etiqueta.sin-guardar { color: var(--md-error); }
+  .tarjeta-abrir > .etiqueta { margin-right: 10px; }
 
   /* ---------- Campos (como .md-campo--compacto de fisio: etiqueta encima) ---------- */
   .flecha-redonda {
     position: relative;
     flex: none;
-    width: 48px;
+    width: 44px;
     height: 48px;
     padding: 0;
     border: 0;
-    border-radius: 50%;
-    background: var(--md-fondo-suave);
+    border-radius: var(--md-shape-full);
+    background: none;
     color: var(--md-on-surface);
     display: flex;
     align-items: center;
@@ -586,7 +592,7 @@
   }
   .flecha-redonda svg { display: block; width: 24px; height: 24px; }
   .flecha-redonda:active { background: var(--md-boton); }
-  .flecha-redonda:disabled { color: var(--md-outline); background: transparent; cursor: default; }
+  .flecha-redonda:disabled { color: var(--md-apagado); background: transparent; cursor: default; }
 
   input, select, textarea {
     display: block;
@@ -763,58 +769,38 @@
   .botones > .boton { flex: 1; padding-left: 12px; padding-right: 12px; }
 
   /* ---------- Sección plegable (como details.md-seccion de fisio) ---------- */
-  details.plegable {
-    margin: 24px -16px 0;
-    border-top: 1px solid var(--md-raya-titulo);
-    border-bottom: 1px solid var(--md-raya-titulo);
-  }
-  details.plegable .lista { margin: 0; }
+  details.plegable { margin: 0 0 12px; padding: 6px; border-radius: var(--md-shape-lg); background: var(--md-carta); }
   details.plegable > summary {
     list-style: none;
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: var(--alto-boton);
-    padding: 14px 16px;
+    min-height: 56px;
+    padding: 6px 8px;
+    border-radius: var(--md-shape-fila);
     font-size: var(--fs-md);
     font-weight: 600;
+    line-height: 1.25;
     cursor: pointer;
   }
   details.plegable > summary::-webkit-details-marker { display: none; }
-  details.plegable > summary::after {
+  /* Flecha de todo lo que se despliega (Inicio, Informe y la guía) */
+  details.plegable > summary::after, details.tarjeta-informe > summary::after, .tarea-guia > summary::after, .flecha-abajo {
     content: "";
+    flex: none;
+    width: 22px;
+    height: 22px;
     margin-left: auto;
-    width: 8px;
-    height: 8px;
-    border-right: 2px solid var(--md-on-surface-med);
-    border-bottom: 2px solid var(--md-on-surface-med);
-    transform: translateY(-3px) rotate(45deg);
+    background: var(--md-on-surface-med);
+    -webkit-mask: var(--ic-abajo) center / contain no-repeat;
+    mask: var(--ic-abajo) center / contain no-repeat;
     transition: transform var(--dur-2) var(--ease);
   }
-  details.plegable[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
-  /* Pendientes de Inicio plegados (9-nov-2026): una fila con el número en ámbar; al abrirla, las tarjetas debajo.
-     Sin franja ni texto rojos (30-nov-2026): pendiente no es un error. */
-  details.plegable.pendientes { margin-top: 0; }
-  .numero-pendientes {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 32px;
-    height: 32px;
-    padding: 0 8px;
-    border-radius: 16px;
-    background: var(--md-num-ambar);
-    color: var(--md-num-ambar-texto);
-    font-size: var(--fs-md);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-  .texto-pendientes { display: flex; flex-direction: column; color: var(--md-on-surface); }
-  .texto-pendientes small { font-size: var(--fs-sm); font-weight: 400; color: var(--md-on-surface-med); }
-  .cuerpo-pendientes { padding-bottom: 8px; }
-  /* Mis grupos de Inicio (9-nov-2026): tarjetas dentro del plegable, con su «⋮» */
-  .lista-plegable { padding-bottom: 4px; }
+  details.plegable[open] > summary::after, details.tarjeta-informe[open] > summary::after, .tarea-guia[open] > summary::after { transform: rotate(180deg); }
+  .texto-plegable { display: flex; flex-direction: column; min-width: 0; }
+  .texto-plegable small { margin-top: 1px; font-size: var(--fs-detalle); font-weight: 400; color: var(--md-on-surface-med); }
+  /* Avisos de Inicio: sin ninguno, tampoco sale su título */
+  .avisos-inicio:not(:has(details)) { display: none; }
   .relleno { padding: 8px 12px; }
 
   /* ---------- Pase de lista ---------- */
@@ -878,10 +864,10 @@
     display: flex;
     align-items: center;
     gap: 0;
-    min-height: var(--alto-fila);
-    padding: 6px 4px 6px 16px;
+    min-height: 54px;
+    padding: 1px 0 1px 8px;
     border: 0;
-    background: var(--md-surface);
+    background: var(--md-carta);
     cursor: pointer;
     transition: background-color var(--dur-2) var(--ease);
   }
@@ -889,40 +875,42 @@
   .fila-usuario { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   /* Marca a la izquierda (26-dic-2026): círculo del color del estado. Suave en el habitual (Asistido); en los demás,
      relleno, con la fila algo teñida y el nombre del estado debajo, para ver de un vistazo quién falta. */
-  .fila-usuario[style*="--tinte"] { background: color-mix(in oklab, var(--tinte) 6%, var(--md-surface)); }
+  .lista > .fila-usuario[style*="--tinte"] { background-color: color-mix(in oklab, var(--tinte) 8%, var(--md-carta)); }
+  .lista > .fila-usuario[style*="--tinte"] + .fila-usuario[style*="--tinte"] { margin-top: 3px !important; }
   .fila-usuario .marca-pase {
     flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
-    margin-right: 16px;
-    border: 2px solid var(--estado);
+    width: 30px;
+    height: 30px;
+    margin-right: 12px;
+    border: 2px solid transparent;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--estado) 12%, var(--md-surface));
+    background: color-mix(in srgb, var(--estado) 16%, var(--md-surface));
     color: var(--estado);
     font-size: var(--fs-sm);
     font-weight: 700;
     line-height: 1;
   }
-  .marca-pase svg { width: 16px; height: 16px; }
+  .marca-pase svg { width: 18px; height: 18px; }
   .fila-usuario[style*="--tinte"] .marca-pase {
     border-color: transparent;
     background: color-mix(in srgb, var(--estado) 22%, var(--md-surface));
     color: color-mix(in oklab, var(--estado) 85%, black);
   }
-  .fila-usuario .marca-pase.sin-marcar { border-style: dashed; background: var(--md-surface); color: var(--md-on-surface-med); }
+  .fila-usuario[style*="--tinte"] .marca-pase.falta, .fila-usuario .marca-pase.falta, .celda.falta[style*="--estado"] { background: var(--estado); color: var(--md-on-primary); }
+  .fila-usuario .marca-pase.sin-marcar { border-color: var(--md-outline-strong); border-style: dashed; background: var(--md-surface); color: var(--md-on-surface-med); }
   .marca-pase.recien { animation: md-rebota var(--dur-3) var(--ease); }
   .fila-usuario .nombre-estado {
     display: block;
     margin-top: 1px;
-    font-size: var(--fs-sm);
-    letter-spacing: 0;
+    font-size: var(--fs-detalle);
+    font-weight: 600;
     color: var(--md-on-surface);
     color: color-mix(in oklab, var(--tinte) 70%, black);
   }
-  .fila-usuario .nombre { flex: 1; min-width: 0; padding: 6px 8px 6px 0; font-size: var(--fs-md); font-weight: 600; line-height: 1.3; letter-spacing: .01em; }
+  .fila-usuario .nombre { flex: 1; min-width: 0; padding: 4px 0; font-size: var(--fs-md); font-weight: 500; line-height: 1.25; }
   .fila-usuario .obs { display: block; margin-top: 2px; font-size: var(--fs-sm); font-weight: 400; letter-spacing: 0; color: var(--md-on-surface-med); }
   /* Aviso de faltas del trimestre (lo calcula el servidor): insignia roja con icono, como la de absentismo de fisio */
   .boton-hablado { display: block; margin-top: 8px; }
@@ -1033,18 +1021,16 @@
     right: 0;
     bottom: 0;
     z-index: var(--z-pie);
-    padding: 12px 16px 16px;
+    padding: 10px 16px 14px;
     background: var(--md-surface);
-    border-top: 1px solid var(--md-raya-titulo);
+    box-shadow: 0 -8px 12px var(--md-surface);
   }
   .pie > * { max-width: 720px; margin-left: auto; margin-right: auto; }
-  .contadores { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-  /* Pie del pase (5-nov-2026): los contadores (icono y número) a la izquierda y Guardar a la derecha, en una fila */
-  .pie-fila { display: flex; align-items: center; gap: 12px; }
-  .pie-fila .contadores { flex: 1; min-width: 0; margin: 0; gap: 4px; }
-  .pie-fila .contadores .chip { gap: 4px; padding: 4px 10px 4px 6px; }
-  .pie-fila .boton { flex: none; padding-left: 20px; padding-right: 24px; }
-  .contadores .numero { font-variant-numeric: tabular-nums; }
+  /* Pie del pase: cuántos asisten y cuántos faltan, a la izquierda; Guardar, en el resto */
+  .pie-fila { display: flex; align-items: center; gap: 14px; }
+  .pie-fila .boton { flex: 1; padding-left: 12px; padding-right: 12px; }
+  .cuenta-pase { flex: none; display: grid; font-size: var(--fs-detalle); line-height: 1.3; }
+  .cuenta-pase b { font-size: var(--fs-seccion); font-weight: 600; font-variant-numeric: tabular-nums; }
   .solo-lector {
     position: absolute;
     width: 1px;
@@ -1056,8 +1042,6 @@
     white-space: nowrap;
     border: 0;
   }
-  .contadores .chip { min-width: 0; min-height: 32px; padding: 4px 12px 4px 8px; font-size: var(--fs-sm); }
-  .contadores .chip svg { width: 18px; height: 18px; }
   .pie .botones + .botones { margin-top: 8px; }
 
   /* Transiciones entre pantallas (Cliente.html, animarVista). Se animan los hijos y no la vista entera,
@@ -1066,10 +1050,10 @@
   .vista.anim-atras > *    { animation: md-desde-izquierda var(--dur-pantalla) var(--ease); }
   .vista.anim-fundido > *  { animation: md-fundido var(--dur-seccion) var(--ease); }
   /* Día o mes siguiente o anterior (5-nov-2026): el título, los filtros y el selector no se mueven */
-  .vista.anim-siguiente > :not(.titulo-grande):not(.filtros-informe) {
+  .vista.anim-siguiente > :not(.filtros-informe) {
     animation: md-desde-derecha-corto var(--dur-pantalla) var(--ease);
   }
-  .vista.anim-anterior > :not(.titulo-grande):not(.filtros-informe) {
+  .vista.anim-anterior > :not(.filtros-informe) {
     animation: md-desde-izquierda-corto var(--dur-pantalla) var(--ease);
   }
   /* Pestaña siguiente o anterior al deslizar (30-nov-2026): entra entera desde el lado, también el título */
@@ -1081,7 +1065,7 @@
     opacity: calc(1 - var(--desliz) * var(--desliz) * .6);
   }
   /* Mientras se desliza entre días o meses, el contenido sigue un poco al dedo (--desliz, de -1 a 1) */
-  .vista[style*="--desliz"] > :not(.titulo-grande):not(.filtros-informe) {
+  .vista[style*="--desliz"] > :not(.filtros-informe) {
     transform: translateX(calc(var(--desliz) * 48px));
     opacity: calc(1 - var(--desliz) * var(--desliz) * .5);
   }
@@ -1147,7 +1131,7 @@
   .panel h3:focus { outline: none; }
   .panel h3:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; border-radius: var(--md-shape-xs); }
   .panel > * { max-width: 720px; margin-left: auto; margin-right: auto; }
-  .panel h3 { margin: 0 0 12px; font-size: var(--fs-title); font-weight: 600; line-height: 1.3; }
+  .panel h3 { margin: 0 0 12px; font-family: var(--font-titulo); font-size: var(--fs-title); font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
   .panel p { margin: 0 0 16px; color: var(--md-on-surface-med); line-height: 1.45; }
   .panel p strong { color: var(--md-on-surface); }
   .opciones-estado { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
@@ -1225,10 +1209,9 @@
     min-height: var(--alto-fila);
     padding: 10px 0;
     border-bottom: 1px solid var(--md-raya);
-    background: var(--md-surface);
   }
   .resultado:last-child { border-bottom: 0; }
-  .lista > .resultado { padding: 10px 16px; border-bottom: 0; }
+  .lista > .resultado { min-height: 56px; padding: 8px; border-bottom: 0; }
   .resultado .cuerpo { flex: 1; min-width: 0; }
   .resultado strong { font-weight: 600; }
   .resultado .sub { color: var(--md-on-surface-med); font-size: var(--fs-sm); }
@@ -1240,9 +1223,8 @@
   .bloque {
     margin-bottom: 28px;
   }
-  .bloque > h3 { margin: 0 0 14px; }
-  * + .bloque:has(> h3) { margin-top: 28px; }
-  .bloque > h3:has(+ .resultado) { margin-bottom: 0; }
+  .bloque > h3 { margin: 0 4px 10px; }
+  * + .bloque:has(> h3) { margin-top: 24px; }
 
   /* ---------- Barra inferior de secciones (barra de navegación con indicador en pastilla) ---------- */
   .navegacion {
@@ -1253,65 +1235,54 @@
     z-index: var(--z-pie);
     display: flex;
     justify-content: center;
-    gap: 4px;
-    padding: 0 8px;
+    padding: 4px 6px;
     background: var(--md-surface);
-    border-top: 1px solid var(--md-raya-titulo);
+    box-shadow: 0 -8px 12px var(--md-surface);
   }
   .nav-boton {
     flex: 1;
     max-width: 168px;
-    min-height: 80px;
+    min-height: 64px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 12px 0 14px;
+    gap: 3px;
+    padding: 4px 0;
     border: 0;
     background: transparent;
     color: var(--md-on-surface-med);
     font: inherit;
-    font-size: var(--fs-sm);
+    font-size: var(--fs-nav);
     font-weight: 500;
     cursor: pointer;
   }
   .nav-boton svg {
+    display: block;
     box-sizing: content-box;
-    padding: 4px 20px;
+    padding: 4px 17px;
     border-radius: var(--md-shape-full);
     transition: background-color var(--dur-2) var(--ease);
   }
   @media (hover: hover) {
-    .nav-boton:hover svg { background: var(--md-surface-container-high); }
+    .nav-boton:hover svg { background: var(--md-surface-container); }
   }
   .nav-boton:active svg { background: var(--md-surface-container-high); }
   .nav-boton.activa { color: var(--md-on-surface); font-weight: 600; }
-  /* Cinco pestañas (admin, con Ajustes; 6-nov-2026): pastilla y huecos más estrechos para que quepan a 360 px */
-  .navegacion.cinco { gap: 0; padding: 0 4px; }
-  .navegacion.cinco .nav-boton svg { padding: 4px 16px; }
-  /* Número de pendientes en la pestaña Inicio (5-nov-2026): un circulito ámbar (30-nov-2026; antes rojo) sobre la esquina del icono */
   .nav-icono { position: relative; display: block; }
-  .nav-icono svg { display: block; }
+  /* Punto ámbar de la pestaña Inicio: quedan listas por pasar de otros días */
   .insignia {
     position: absolute;
-    top: -4px;
-    right: 10px;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 5px;
-    border: 2px solid var(--md-surface);
-    border-radius: var(--md-shape-full);
+    top: 1px;
+    right: 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
     background: var(--md-num-ambar);
-    color: var(--md-num-ambar-texto);
-    font-size: var(--fs-insignia);
-    font-weight: 700;
-    line-height: 16px;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
     animation: md-aparece var(--dur-2) var(--ease);
   }
-  .nav-boton.activa svg { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+  /* La activa: pastilla gris y el icono algo relleno (Lucide no tiene iconos rellenos) */
+  .nav-boton.activa svg { background: var(--md-pizarra-fondo); fill: currentColor; fill-opacity: .22; }
 
   /* ---------- Historial ---------- */
 
@@ -1319,9 +1290,8 @@
   .tabla-scroll {
     overflow-x: auto;
     margin-bottom: 16px;
-    border: 1px solid var(--md-raya-titulo);
-    border-radius: var(--md-shape-boton);
-    background: var(--md-surface);
+    border-radius: var(--md-shape-lg);
+    background: var(--md-carta);
   }
   /*
    * La cuadrícula se desplaza dentro de su marco (en los dos sentidos), con un alto máximo que deja ver la barra
@@ -1339,7 +1309,6 @@
   }
   table.historial { border-collapse: separate; border-spacing: 0; font-size: var(--fs-sm); }
   table.historial th, table.historial td {
-    border-bottom: 1px solid var(--md-outline);
     padding: 4px 2px;
     text-align: center;
     width: 44px;
@@ -1349,7 +1318,7 @@
     position: sticky;
     top: 0;
     z-index: calc(var(--z-base) + 1);
-    background: var(--md-surface-variant);
+    background: var(--md-carta);
     color: var(--md-on-surface-med);
     font-size: var(--fs-xs);
     font-weight: 600;
@@ -1362,15 +1331,14 @@
     position: sticky;
     left: 0;
     z-index: var(--z-base);
-    background: var(--md-surface);
+    background: var(--md-carta);
     text-align: left;
     min-width: 150px;
     max-width: 190px;
     padding-left: 12px;
     font-weight: 600;
-    box-shadow: 1px 0 0 var(--md-raya-titulo);
   }
-  table.historial thead .fija { background: var(--md-surface-variant); z-index: calc(var(--z-base) + 2); }
+  table.historial thead .fija { background: var(--md-carta); z-index: calc(var(--z-base) + 2); }
   table.historial .fija { width: auto; }
   /* Nombres en el color del texto; el admin ve «›» porque al tocarlo se abre la ficha */
   table.historial .nombre-hist { font-size: var(--fs-sm); white-space: normal; line-height: 1.25; color: var(--md-on-surface); }
@@ -1404,7 +1372,7 @@
   }
   /* En la cuadrícula el fondo es algo más intenso que en los chips, para leer el mes de un vistazo */
   @supports (color: color-mix(in oklab, red, blue)) {
-    .celda[style*="--estado"] { background: color-mix(in oklab, var(--estado-suave) 24%, var(--md-surface)); }
+    .celda[style*="--estado"]:not(.falta) { background: color-mix(in oklab, var(--estado-suave) 20%, var(--md-surface)); }
   }
   .celda svg { width: 16px; height: 16px; }
   .celda.grande svg { width: 22px; height: 22px; }
@@ -1492,57 +1460,38 @@
     padding-left: 16px;
     padding-right: 16px;
     border-color: transparent;
-    background: var(--md-secondary-container);
-    color: var(--md-on-secondary-container);
+    background: var(--md-carta);
+    color: var(--md-on-surface);
     white-space: nowrap;
   }
   .boton-periodo svg { width: 20px; height: 20px; }
   /* El botón del taller puede llevar un nombre largo: se corta con «…» en vez de salirse */
   .boton.boton-periodo { max-width: 100%; }
   .boton-periodo .texto-filtro { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .flecha-abajo {
-    width: 8px;
-    height: 8px;
-    margin: 0 2px 0 4px;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: translateY(-3px) rotate(45deg);
-  }
+  .flecha-abajo { margin: 0 -4px 0 2px; }
+  .boton-periodo.ancho { justify-content: flex-start; padding-left: 10px; }
+  .boton-periodo.ancho .flecha-abajo { margin-left: auto; }
   .opcion-texto { display: flex; flex-direction: column; }
   .opcion-texto small { font-size: var(--fs-sm); color: var(--md-on-surface-med); }
   .opcion-menu.elegida { background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-weight: 600; }
   .opcion-menu.elegida svg { color: var(--md-on-secondary-container); }
-  .opcion-menu .marca-elegida { margin-left: auto; }
+  .opcion-menu .marca-elegida { flex: none; margin-left: auto; }
   .panel h4.subtitulo-panel { margin: 20px 0 10px; font-size: var(--fs-sm); font-weight: 600; color: var(--md-on-surface-med); }
 
   /* «Por taller» y «Por grupo»: una tarjeta por fila con 3 cifras; al tocarla, el desglose */
-  details.tarjeta-informe { background: var(--md-surface); }
   details.tarjeta-informe > summary {
     position: relative;
     display: flex;
     align-items: flex-start;
     gap: 12px;
     min-height: var(--alto-fila);
-    padding: 14px 44px 14px 16px;
+    padding: 12px 8px;
     list-style: none;
     cursor: pointer;
     border-radius: inherit;
     -webkit-tap-highlight-color: transparent;
   }
   details.tarjeta-informe > summary::-webkit-details-marker { display: none; }
-  details.tarjeta-informe > summary::after {
-    content: "";
-    position: absolute;
-    top: 22px;
-    right: 20px;
-    width: 8px;
-    height: 8px;
-    border-right: 2px solid var(--md-on-surface-med);
-    border-bottom: 2px solid var(--md-on-surface-med);
-    transform: rotate(45deg);
-    transition: transform var(--dur-2) var(--ease);
-  }
-  details.tarjeta-informe[open] > summary::after { transform: translateY(4px) rotate(-135deg); }
   details.tarjeta-informe > summary:active { background: var(--md-surface-container-low); }
   .ti-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
   .ti-nombre { display: flex; flex-direction: column; font-size: var(--fs-md); font-weight: 600; line-height: 1.25; }
@@ -1551,7 +1500,7 @@
   .ti-cifras .cifra { display: flex; flex-direction: column; min-width: 0; }
   .ti-cifras strong { font-size: var(--fs-title); font-weight: 600; line-height: 1.2; color: var(--md-cifra); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .ti-cifras .cifra > span { font-size: var(--fs-sm); color: var(--md-on-surface-med); }
-  .ti-desglose { margin: 0; padding: 0 16px 12px 72px; }
+  .ti-desglose { margin: 0; padding: 0 12px 12px 60px; }
   .ti-desglose > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: var(--fs-md); }
   .ti-desglose > div + div { border-top: 1px solid var(--md-raya); }
   .ti-desglose dt { color: var(--md-on-surface-med); }
@@ -1559,9 +1508,9 @@
 
   /* Tabla de datos (como .md-tabla de fisio) */
   table.datos { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
-  table.datos th, table.datos td { padding: 10px 12px; border-bottom: 1px solid var(--md-outline); text-align: right; white-space: nowrap; }
+  table.datos th, table.datos td { padding: 10px 14px; border-bottom: 1px solid var(--md-raya); text-align: right; white-space: nowrap; }
   table.datos th:first-child, table.datos td:first-child, table.datos .texto { text-align: left; }
-  table.datos thead th { background: var(--md-surface-variant); color: var(--md-on-surface-med); font-size: var(--fs-xs); font-weight: 600; }
+  table.datos thead th { color: var(--md-on-surface-med); font-size: var(--fs-xs); font-weight: 600; }
   table.datos tbody tr:last-child td { border-bottom: 0; }
   table.datos .celda { width: 14px; height: 14px; border-radius: var(--md-shape-xs); }
 
@@ -1592,8 +1541,8 @@
   .esq-campo { height: var(--alto-boton); border-radius: var(--md-shape-md); margin-bottom: 20px; }
   .esq-titulo { width: 40%; height: 18px; margin: 8px 4px 14px; }
   .esq-texto { width: 70%; height: 14px; margin: 4px 4px 14px; }
-  .esq-fila { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 0 16px; }
-  .esq-circulo { flex: none; width: 44px; height: 44px; border-radius: 50%; }
+  .esq-fila { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 8px; }
+  .esq-circulo { flex: none; width: 40px; height: 40px; border-radius: 50%; }
   .esq-circulo.pequeno { width: 28px; height: 28px; margin-right: 4px; }
   .esq-lineas { flex: 1; min-width: 0; }
   .esq-lineas > .esq { height: 16px; }
@@ -1602,7 +1551,7 @@
   .esq-kpi { height: 84px; border-radius: var(--md-shape-lg); }
   .hueco-esq { height: 12px; }
   /* Historial: la cuadrícula vacía (nombre y círculos de los días) */
-  .esq-cuadricula { overflow: hidden; padding: 12px; margin-bottom: 16px; border-radius: var(--md-shape-lg); background: var(--md-surface); }
+  .esq-cuadricula { overflow: hidden; padding: 12px; margin-bottom: 16px; border-radius: var(--md-shape-lg); background: var(--md-carta); }
   .esq-cuadricula .esq-linea { display: flex; align-items: center; gap: 8px; height: 44px; }
   .esq-cuadricula .esq-nombre { flex: none; width: 96px; height: 14px; }
   .esq-cuadricula .esq-celda { flex: none; width: 28px; height: 28px; border-radius: var(--md-shape-full); }
@@ -1644,6 +1593,7 @@
     overflow: hidden;
     -webkit-tap-highlight-color: transparent;
   }
+  .opcion-menu > .icono-taller { margin: 0; }
   .opcion-menu > svg { flex: none; box-sizing: border-box; width: 40px; height: 40px; padding: 8px; border-radius: 50%; background: var(--md-pizarra-fondo); color: var(--md-pizarra); }
   .opcion-menu > svg.marca-elegida { padding: 8px 0 8px 16px; border-radius: 0; background: none; }
   .opcion-menu:active { background: var(--md-surface-container-high); }
@@ -1715,7 +1665,7 @@
     min-height: 48px;
     margin: 0 auto;
     padding: 4px 8px 4px 16px;
-    border-radius: var(--md-shape-xs);
+    border-radius: var(--md-shape-fila);
     box-shadow: var(--md-elev-3);
     font-size: var(--fs-sm);
     font-weight: 500;
@@ -1758,10 +1708,10 @@
     align-items: center;
     gap: 12px;
     width: 100%;
-    min-height: 72px;
-    padding: 8px 8px 8px 16px;
+    min-height: 60px;
+    padding: 6px 8px;
     border: 0;
-    background: var(--md-surface);
+    background: none;
     color: inherit;
     font: inherit;
     text-align: left;
@@ -1774,14 +1724,13 @@
   .fila-persona .cuerpo { flex: 1; min-width: 0; }
   .fila-persona .nombre-persona { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
   .fila-persona .detalle { margin-top: 2px; font-size: var(--fs-sm); color: var(--md-on-surface-med); }
-  .fila-persona > .flecha { margin-right: 8px; }
   .fila-persona > .etiqueta { flex: none; }
   .fila-persona > .boton { flex: none; }
   /* Selección de varios usuarios (Gestión › Usuarios, 9-nov-2026): casilla a la derecha y fila tintada si está marcada */
   .cabecera-lista { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 4px 8px; min-height: 48px; }
   .cabecera-lista .ayuda { margin: 0; }
   .fila-persona.seleccionable { cursor: pointer; }
-  .fila-persona.elegida { background: var(--md-principal-suave); }
+  .lista > .fila-persona.elegida { background-color: var(--md-principal-suave); }
   .casilla-sel {
     flex: none;
     display: inline-flex;
@@ -1801,7 +1750,6 @@
   .pie-seleccion .boton { flex: none; padding-left: 24px; padding-right: 24px; }
   .fila-persona .ya-en-grupo { color: var(--md-success); font-weight: 600; }
   .fila-persona > .etiqueta.inscrito { min-width: 96px; min-height: 40px; justify-content: center; }
-  .panel .fila-persona { background: var(--md-surface); }
 
   /* Icono de 24 px delante de cada entrada de Gestión, en un círculo tonal */
   .icono-entrada {
@@ -1815,6 +1763,9 @@
     background: var(--md-pizarra-fondo);
     color: var(--md-pizarra);
   }
+  .icono-entrada svg { width: 22px; height: 22px; }
+  .icono-entrada.ambar { background: var(--md-warning-bg); color: var(--md-warning-text); }
+  .icono-entrada.rojo { background: var(--md-error-bg); color: var(--md-error); }
   .boton .icono-entrada { width: 24px; height: 24px; background: none; color: inherit; }
   /* Letra de un estado en la lista de Gestión › Estados */
   .celda.grande { flex: none; width: 40px; height: 40px; font-size: var(--fs-md); }
@@ -1882,7 +1833,7 @@
   body.viendo-como .barra { top: 48px; }
 
   /* Filas sin acción dentro de una lista (aparatos con la sesión abierta, Ajustes › Monitoras) */
-  .fila-simple { padding: 12px 16px; }
+  .fila-simple { padding: 10px; }
   .fila-simple .ayuda { margin: 2px 0 0; }
   .lista.separado { margin-top: 16px; }
   .cifra-texto { margin: 4px 0; font-size: var(--fs-lg); }
@@ -2019,13 +1970,7 @@
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-vt); }
 
 
-  /* ---------- Acabado premium (30-nov-2026) ----------
-     Título con contenido (la fecha en Inicio, el mes en el Historial) con las flechas en la cabecera, un bloque
-     protagonista por pantalla y pulsación que encoge. */
-  .titulo-grande.con-flechas { margin-bottom: 12px; }
-  .titulo-grande .antetitulo { margin: 0 0 2px; font-size: var(--fs-sm); color: var(--md-on-surface-med); }
-  .fila-titulo { display: flex; align-items: center; gap: 4px; }
-  .fila-titulo h1 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* ---------- Título, tarjeta principal y pulsación ---------- */
   .titulo-fecha { position: relative; display: inline-block; max-width: 100%; cursor: pointer; border-radius: var(--md-shape-sm); }
   .titulo-fecha input {
     position: absolute;
@@ -2040,46 +1985,44 @@
     cursor: pointer;
   }
   .titulo-fecha:has(input:focus-visible) { outline: 2px solid var(--md-foco); outline-offset: 2px; }
-  .fila-titulo .flecha-redonda:disabled { background: transparent; }
 
-  /* Bloque protagonista: uno solo por pantalla, turquesa pastel. Bajo, con un aro y dos líneas (26-dic-2026) */
+  /* Tarjeta principal: una sola por pantalla, turquesa suave */
   .protagonista {
     position: relative;
     display: flex;
     align-items: center;
     gap: 14px;
-    overflow: hidden;
-    margin-bottom: 16px;
-    padding: 14px 16px;
+    margin-bottom: 12px;
+    padding: 16px;
     border-radius: var(--md-shape-lg);
-    background: radial-gradient(circle at 100% 0, var(--md-prota-brillo), transparent 55%), var(--md-prota-bg);
+    background: var(--md-prota-bg);
     color: var(--md-prota-texto);
   }
+  section.protagonista { flex-direction: column; align-items: stretch; gap: 12px; }
+  .prota-linea { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-detalle); font-weight: 600; }
+  .tramos { display: flex; gap: 4px; }
+  .tramos i { flex: 1; height: 5px; border-radius: var(--md-shape-full); background: var(--md-prota-carril); }
+  .tramos .hecho { background: var(--md-prota-texto); }
+  .prota-clase { display: flex; align-items: center; gap: 12px; }
+  .prota-clase .icono-taller { background: var(--md-surface); }
+  .prota-hecho { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--md-relleno); color: var(--md-on-primary); }
   .prota-cuerpo { flex: 1; min-width: 0; }
-  .prota-cuerpo strong { display: block; font-size: var(--fs-lg); font-weight: 600; line-height: 1.25; }
+  .prota-cuerpo strong { display: block; font-family: var(--font-titulo); font-size: var(--fs-prota); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
   .prota-cuerpo strong.cifra { font-size: var(--fs-aro); line-height: 1.1; white-space: nowrap; }
   .prota-cuerpo small { display: block; margin-top: 2px; font-size: var(--fs-sm); line-height: 1.3; color: var(--md-prota-suave); }
   .prota-cuerpo small:empty { display: none; }
-  .protagonista .flecha { color: var(--md-prota-texto); }
   .aro { flex: none; width: 44px; height: 44px; fill: none; stroke-width: 6; stroke-linecap: round; }
   .aro.grande { width: 60px; height: 60px; }
   .aro-carril { stroke: var(--md-prota-carril); }
   .aro-lleno { stroke: var(--md-prota-texto); stroke-dasharray: 100; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset var(--dur-barra) var(--ease); }
   .aro-lleno.cero { opacity: 0; }
-  .aro-hecho { stroke: var(--md-prota-ok); }
-  .protagonista.completo .aro-lleno, .aro.alto .aro-lleno { stroke: var(--md-prota-ok); }
+  .aro.alto .aro-lleno { stroke: var(--md-prota-ok); }
   .aro.medio .aro-lleno { stroke: var(--md-prota-medio); }
   .aro.bajo .aro-lleno { stroke: var(--md-prota-bajo); }
   .protagonista .info-kpi { margin: -6px -8px -6px 0; color: var(--md-prota-suave); }
   .protagonista .info-kpi:active { background: var(--md-prota-carril); }
   .protagonista :focus-visible { outline-color: var(--md-prota-texto); }
 
-  /* Bloque protagonista de Inicio tocable (30-nov-2026): lleva a la siguiente lista o a los pendientes */
-  button.protagonista { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-
-  /* «Faltas» en Inicio (30-nov-2026): como los pendientes, con el número en rojo (es un aviso) */
-  details.plegable.vigilar { margin-top: -1px; }
-  .numero-pendientes.numero-vigilar { background: var(--md-num-rojo); color: var(--md-num-rojo-texto); }
   .faltas-vigilar { color: var(--md-error); font-weight: 600; }
 
   /* Resumen de la semana o el mes pasado en Inicio (30-nov-2026); tocarlo abre el Informe de ese periodo */
@@ -2089,10 +2032,11 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    margin-bottom: 8px;
-    padding: 14px 0;
+    margin-bottom: 12px;
+    padding: 14px;
     border: 0;
-    background: var(--md-surface);
+    border-radius: var(--md-shape-lg);
+    background: var(--md-carta);
     color: var(--md-on-surface);
     font: inherit;
     text-align: left;
@@ -2104,11 +2048,11 @@
   /* Pendientes: el día se queda pegado bajo la barra de arriba al bajar (30-nov-2026) */
   .dia-pendientes > h3.subtitulo-lista {
     position: sticky;
-    top: 64px;
+    top: 60px;
     z-index: 1;
     margin: 0;
-    padding: 14px 16px 6px;
-    background: var(--md-bg);
+    padding: 10px 8px 4px;
+    background: var(--md-carta);
   }
 
   /* Informe «Por taller» y «Por grupo» (30-nov-2026): nombre y %, barra fina y, debajo, sesiones y comparación */
@@ -2158,25 +2102,23 @@
   .col-barra.bajo { background: var(--md-nivel-bajo); }
   .col-barra.llenando { transition: height var(--dur-barra) var(--ease); }
   .col-mes { font-size: var(--fs-xs); color: var(--md-on-surface-med); }
-  details.plegable.tabla-plegada { margin-bottom: 16px; }
   details.plegable.tabla-plegada { margin-top: 12px; }
-  .tabla-plegada .tabla-scroll { margin: 0 16px 16px; }
+  .tabla-plegada .tabla-scroll { margin: 0; }
 
   /* Gestión › Gestos (30-nov-2026) */
-  .fila-gesto { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; }
+  .fila-gesto { display: flex; flex-direction: column; gap: 2px; padding: 10px; }
   .fila-gesto strong { font-size: var(--fs-md); font-weight: 600; }
   .fila-gesto span { font-size: var(--fs-sm); color: var(--md-on-surface-med); }
 
   .boton[data-accion="g-enviar-app"] + .lista { margin-top: 16px; }
 
   /* Gestión › Guía rápida (26-dic-2026): cada tarea se despliega con sus pasos numerados */
-  .lista > .tarea-guia { --raya: 68px; background: var(--md-surface); }
   .tarea-guia > summary {
     display: flex;
     align-items: center;
     gap: 12px;
     min-height: var(--alto-fila);
-    padding: 12px 20px 12px 16px;
+    padding: 8px;
     font-size: var(--fs-md);
     font-weight: 600;
     line-height: 1.3;
@@ -2186,20 +2128,8 @@
   }
   .tarea-guia > summary::-webkit-details-marker { display: none; }
   .tarea-guia > summary:active { background: var(--md-surface-container-low); }
-  .tarea-guia > summary::after {
-    content: "";
-    flex: none;
-    margin-left: auto;
-    width: 8px;
-    height: 8px;
-    border-right: 2px solid var(--md-on-surface-med);
-    border-bottom: 2px solid var(--md-on-surface-med);
-    transform: translateY(-3px) rotate(45deg);
-    transition: transform var(--dur-2) var(--ease);
-  }
-  .tarea-guia[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
   .tarea-guia .icono-entrada svg { width: 24px; height: 24px; }
-  .cuerpo-guia { padding: 0 16px 20px; }
+  .cuerpo-guia { padding: 0 8px 16px; }
   .cuerpo-guia ol { margin: 0; padding: 0; list-style: none; counter-reset: paso; }
   .cuerpo-guia li { counter-increment: paso; display: flex; gap: 12px; padding: 6px 0; font-size: var(--fs-md); line-height: 1.4; }
   .cuerpo-guia li::before {
@@ -2220,21 +2150,19 @@
   .prueba-guia { margin: 20px 0 0; padding: 14px 16px 4px; border-radius: var(--md-shape-lg); background: var(--md-fondo-suave); }
   .prueba-guia h3 { margin: 0; font-size: var(--fs-md); font-weight: 700; }
   .prueba-guia p { margin: 2px 0 10px; color: var(--md-on-surface-med); font-size: var(--fs-sm); }
-  .prueba-guia .lista { overflow: hidden; margin: 0 -8px 12px; border-radius: var(--md-shape-boton); }
+  .prueba-guia .lista { margin: 0 -8px 12px; background: var(--md-surface); }
 
   /* Esqueleto del bloque protagonista */
-  .esq-prota { height: 78px; border-radius: var(--md-shape-lg); margin-bottom: 16px; }
+  .esq-prota { height: 150px; border-radius: var(--md-shape-lg); margin-bottom: 16px; }
 
   /* Pulsación: todo lo pulsable encoge un poco al tocarlo (120 ms) */
-  .boton, .tarjeta, .tarjeta-abrir, .fab, .flecha-redonda, .opcion-menu, .opcion-radio, .pestana, details.plegable > summary, .resultado.tocable,
-  button.protagonista, .resumen-pasado, .columnas .col {
+  .boton, .tarjeta, .tarjeta-abrir, .fab, .flecha-redonda, .opcion-menu, .opcion-radio, .pestana, details.plegable > summary, .resultado.tocable, .resumen-pasado, .columnas .col {
     transition-property: transform, background-color, box-shadow, color;
     transition-duration: var(--dur-pulsar);
     transition-timing-function: var(--ease);
   }
   .boton:active:not(:disabled), .tarjeta:active, .tarjeta-abrir:active, .fab:active, .flecha-redonda:active:not(:disabled),
-  .opcion-menu:active, .opcion-radio:active, .pestana:active, details.plegable > summary:active, .resultado.tocable:active,
-  button.protagonista:active, .resumen-pasado:active, .columnas .col:active {
+  .opcion-menu:active, .opcion-radio:active, .pestana:active, details.plegable > summary:active, .resultado.tocable:active, .resumen-pasado:active, .columnas .col:active {
     transform: scale(.97);
   }
   /* Una tarjeta con botón propio encoge entera, no solo la parte que abre */
@@ -2246,8 +2174,7 @@
     :root { --dur-1: .01ms; --dur-2: .01ms; --dur-3: .01ms; --dur-pantalla: .01ms; --dur-seccion: .01ms; --dur-panel: .01ms; --dur-giro: 1.6s;
       --dur-anillo: .01ms; --dur-vt: .01ms; --dur-pulsar: .01ms; --dur-rebote: .01ms; --dur-barra: .01ms; }
     .boton:active, .tarjeta:active, .tarjeta-abrir:active, .fab:active, .flecha-redonda:active, .opcion-menu:active, .opcion-radio:active,
-    .pestana:active, details.plegable > summary:active, .resultado.tocable:active, .tarjeta.con-accion:has(.tarjeta-abrir:active),
-    button.protagonista:active, .resumen-pasado:active, .columnas .col:active { transform: none; }
+    .pestana:active, details.plegable > summary:active, .resultado.tocable:active, .tarjeta.con-accion:has(.tarjeta-abrir:active), .resumen-pasado:active, .columnas .col:active { transform: none; }
     .panel, .fondo-panel, .aviso, .fab, .vista[class*="anim-"] > *, .esq, .sale, .entra, .error-campo, .marca-pase.recien,
     .insignia { animation: none; }
     .vista[style*="--desliz"] > *, .vista.desliz-pestana[style*="--desliz"] > * { transform: none; opacity: 1; }

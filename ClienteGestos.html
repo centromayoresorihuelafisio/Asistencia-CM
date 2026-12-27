@@ -64,10 +64,9 @@
 
     /** Qué mueve un deslizamiento que empieza en ev: 'pestana', 'dia' (el día o el mes del título) o '' (nada). */
     function modoDeslizar(ev) {
-      if (!app.init || panelAbierto() || !$('vista').contains(ev.target)) return '';
-      if (seccionesVisibles().indexOf(app.vista) < 0) return '';
-      if (ev.target.closest('.flecha-redonda')) return '';
-      if (ev.target.closest('.titulo-grande.con-flechas')) return 'dia';
+      if (!app.init || panelAbierto()) return '';
+      if ($('barra').contains(ev.target)) return (app.vista === 'inicio' || app.vista === 'historial') && !ev.target.closest('button') ? 'dia' : '';
+      if (!$('vista').contains(ev.target) || seccionesVisibles().indexOf(app.vista) < 0) return '';
       if (ev.target.closest('.marco-historial, .tabla-scroll, .columnas, input, textarea, select')) return '';
       return 'pestana';
     }

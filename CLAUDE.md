@@ -15,18 +15,18 @@ Este archivo es el resumen. Lo demás está en `docs/`, con los números de secc
 | `docs/IMPORTAR.md` | 10 | Importar Excel y el documento del centro |
 | `docs/PWA-Y-SEGURIDAD.md` | 11, 17 | Entrada con Google, sesiones, despliegue, PWA, iconos |
 | `docs/HISTORIAL.md` | 1, 2, 9, 12, 13, 15, 16 | Qué se hizo, cuándo, por qué y qué falta probar |
-| `docs/REDISENO1_ANALISIS.md` | | Decisiones de aspecto, con sus valores |
+| `docs/REDISENO2_ANALISIS.md` | | Decisiones de aspecto, con sus valores (las anteriores, en `REDISENO1_ANALISIS.md`) |
 | `PLAN-MEJORAS.md` | | Propuestas pendientes |
 
 ## Decisiones (no reabrir)
 
 - **Apps Script + Google Sheets**, proyecto vinculado a la hoja, y una **PWA** en GitHub Pages con el mismo cliente. Una sola hoja y una sola app para todas.
 - **Entrada con la cuenta de Google**, solo correos activos de Ajustes › Monitoras. `ADMINS_FIJOS` son siempre admin. La sesión dura hasta que se cierra.
-- **Sin dependencias externas** (ni librerías, ni CDN, ni fuentes). Única excepción: Google Identity Services en la entrada.
+- **Sin dependencias externas** (ni librerías, ni CDN). La letra de los títulos (Figtree) y los iconos (Lucide) van copiados dentro de la app. Única excepción: Google Identity Services en la entrada.
 - **Sin modo sin conexión**: las listas ya pasadas se reenvían solas, pero la app necesita red para abrirse.
 - Terminología: **usuarios** (asisten) y **monitoras** (pasan lista). Sin barras de género ni códigos internos en pantalla. «Hecha», «No hubo clase» / «Sin clase», «Día libre».
 - El **ID de usuario es el del centro**; nunca se genera otro. Nombre en una columna, `APELLIDOS NOMBRE`, mayúsculas, sin tildes ni símbolos (con Ñ); en pantalla, `nombreVisible`.
-- **Solo tema claro**, color principal tinta `#1f2a44`, un bloque protagonista por pantalla en turquesa pastel `#d3eaec` con letra oscura. Colores suaves, no llenos, salvo «Guardar», errores y lo que no se deshace. Fondo blanco y listas con raya fina, sin tarjetas ni sombras (`docs/REDISENO1_ANALISIS.md`). Rojo = error o aviso, ámbar = por hacer, verde = hecho, gris = día libre. Colores, esquinas y sombras, siempre desde las variables de `:root`.
+- **Solo tema claro**, un color de marca, turquesa `#0e6670`, y una tarjeta principal por pantalla en turquesa suave `#d9ebed`. Cabecera gris, hoja blanca con esquinas redondas y tarjetas gris muy claro, sin rayas ni sombras (`docs/REDISENO2_ANALISIS.md`). Rojo = error, falta o aviso, ámbar = por hacer, turquesa = hecho, gris = día libre. Cada taller conserva su color en su icono. Colores, esquinas y sombras, siempre desde las variables de `:root`.
 - Móvil con una mano: botones ≥ 52 px, zonas táctiles ≥ 48 px, nombres ≥ 17 px, que quepa a 360 px.
 
 ## Arquitectura
@@ -53,6 +53,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `Repo.gs` | Única capa que toca las hojas: fechas, bloqueo, caché |
 | `Setup.gs` | «Configuración inicial» y «Validar datos» |
 | `Index.html`, `Estilos.html`, `Cliente.html` | El cliente, igual en la web app y en la PWA. `Cliente.html` lleva lo común y une los trozos con líneas `// @incluir ClienteX` (los montan `include` de `Main.gs` y `pwa/cliente.js`): código sin etiquetas, todo dentro de la misma función |
+| `ClienteIconos.html` | Todos los iconos (`ICONOS`, `icono()`), menos los de talleres |
 | `ClienteInicio.html` | Pantalla Inicio y buscar a una persona |
 | `ClientePase.html` | Pase de lista: borrador, marcas, menú «⋮», resumen y guardar |
 | `ClientePorGuardar.html` | Envío y reintento de las listas, «No hubo clase» y los menús «⋮» de Inicio |

@@ -31,6 +31,7 @@
       const titulo = conocido ? conocido.nombre : 'Pase de lista';
       cargarPantalla('api_sesion', [grupoId, fecha], function () {
         pantallaSecundaria('pase', titulo, fechaTitulo(fecha), vuelta);
+        ponerIconoBarra(conocido && conocido.taller);
         pintar(esqueleto('pase'), true);
       }, function (d, conEsqueleto) {
         d.nota = d.sesion ? (d.sesion.nota || '') : '';
@@ -52,6 +53,7 @@
         // Con esqueleto, la pantalla ya está abierta: solo se pone el nombre que manda el servidor.
         if (conEsqueleto) barra(d.grupo.nombre, fechaTitulo(fecha), vuelta);
         else pantallaSecundaria('pase', titulo, fechaTitulo(fecha), vuelta);
+        ponerIconoBarra(d.grupo.taller);
         d.mostrarAyuda = d.usuarios.length > 0 && ayudaPaseVista();
         app.pase = d;
         pintarPase();
@@ -178,12 +180,12 @@
       return 'el ' + d.getDate() + ' ' + MESES[d.getMonth()].substring(0, 3) + '.';
     }
 
-    const ICONO_SIN_USUARIOS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05A4.2 4.2 0 0 1 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
-    const ICONO_TODOS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"/></svg>';
-    const ICONO_NOTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
-    const ICONO_SIN_CLASE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11zM8.5 11.5l1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1-2.1-2.1z"/></svg>';
-    const ICONO_ALTAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2zm9 4c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg>';
-    const ICONO_ABRIR_PASE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 3h-4.18A3 3 0 0 0 12 1a3 3 0 0 0-2.82 2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-2 14l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>';
+    const ICONO_SIN_USUARIOS = icono('gestion');
+    const ICONO_TODOS = icono('todos');
+    const ICONO_NOTA = icono('nota');
+    const ICONO_SIN_CLASE = icono('sinClase');
+    const ICONO_ALTAS = icono('alta');
+    const ICONO_ABRIR_PASE = icono('pasarLista');
 
     function htmlNotaPase(nota) {
       return nota ? '<button type="button" class="nota-pase" data-accion="nota-sesion"><span class="etiqueta-nota">Nota</span>' + esc(nota) + '</button>' : '';
@@ -224,7 +226,7 @@
       zona.insertAdjacentHTML('beforeend', htmlNotaPase(app.pase.nota));
     }
 
-    const ICONO_MAS_OPCIONES = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>';
+    const ICONO_MAS_OPCIONES = icono('masOpciones');
 
     /**
      * Fila de un usuario en el pase de lista (4-nov-2026): un toque en cualquier punto alterna Asistido/Falta;
@@ -236,11 +238,11 @@
       // La marca va a la izquierda (26-dic-2026; antes, un chip a la derecha): suave en el estado por defecto; en los
       // demás, rellena, con la fila algo teñida y el nombre del estado debajo (Estilos.html).
       const distinto = u.estado !== app.init.estadoPorDefecto;
-      const tinte = distinto ? ' style="--tinte:' + esc(e.color) + '"' : '';
+      const tinte = distinto ? ' style="--tinte:' + esc(colorEstado(e.color)) + '"' : '';
       const nombre = nombreVisible(u.nombre);
       return '<div class="fila-usuario" role="button" tabindex="0" data-accion="alternar" data-indice="' + i + '" id="fila' + i + '"' + tinte +
         ' aria-label="' + esc(nombre) + ': ' + esc(e.etiqueta) + '. Tocar para cambiar">' +
-        '<span class="marca-pase' + (u.estado === SIN_MARCAR ? ' sin-marcar' : '') + (recien ? ' recien' : '') + '" style="' + estiloEstado(u.estado) + '" aria-hidden="true">' + marcaEstado(e) + '</span>' +
+        '<span class="marca-pase' + claseFalta(u.estado) + (u.estado === SIN_MARCAR ? ' sin-marcar' : '') + (recien ? ' recien' : '') + '" style="' + estiloEstado(u.estado) + '" aria-hidden="true">' + marcaEstado(e) + '</span>' +
         '<div class="nombre">' + esc(nombre) + (distinto ? '<span class="nombre-estado">' + esc(e.etiqueta) + '</span>' : '') +
         (u.faltas ? '<span class="faltas-trimestre">' + u.faltas + ' faltas en el trimestre</span>' : '') +
         (u.solo_dia ? '<span class="obs">Solo este día</span>' : '') +
@@ -299,24 +301,26 @@
       return cuenta;
     }
 
+    /** Pie del pase: cuántos asisten y cuántos faltan (y los demás estados, si hay) y «Guardar». */
     function pintarPiePase() {
-      const cuenta = contadores();
-      let html = '<div class="pie-fila"><div class="contadores">';
-      app.init.estados.concat(Object.keys(cuenta).filter(function (c) {
-        return !app.init.estados.some(function (e) { return e.codigo === c; });
-      }).map(function (c) { return estadoInfo(c); })).forEach(function (e) {
-        if (!cuenta[e.codigo]) return;
-        // Solo el icono y el número, para que quepan junto a Guardar; el nombre lo lee el lector de pantalla.
-        html += chipEstado(e.codigo, '<span class="numero">' + cuenta[e.codigo] + '</span><span class="solo-lector"> ' + esc(e.etiqueta) + '</span>');
-      });
       // Sin nadie inscrito no hay pie: la pantalla ofrece «Inscribir usuarios» (pintarPase).
       if (!app.pase.usuarios.length || soloVer(app.pase.fecha)) { pie(''); return; }
-      // Un solo botón a todo el ancho (4-nov-2026); «No hubo clase» está en el menú «⋮» de la barra.
+      const cuenta = contadores();
+      const par = estadosAlternar();
+      const linea = function (n, texto) { return '<span><b>' + n + '</b> ' + esc(texto) + '</span>'; };
+      let html = '';
+      let otros = Object.keys(cuenta);
+      if (par) {
+        const asisten = cuenta[par.presente.codigo] || 0;
+        const faltan = cuenta[par.falta.codigo] || 0;
+        html = linea(asisten, asisten === 1 ? 'asiste' : 'asisten') + linea(faltan, faltan === 1 ? 'falta' : 'faltan');
+        otros = otros.filter(function (c) { return c !== par.presente.codigo && c !== par.falta.codigo; });
+      }
+      const n = otros.reduce(function (s, c) { return s + cuenta[c]; }, 0);
+      if (n) html += otros.length === 1 && (n === 1 || otros[0] === SIN_MARCAR) ? linea(n, estadoInfo(otros[0]).etiqueta.toLowerCase()) : linea(n, n === 1 ? 'otro' : 'otros');
       // Si queda otro pase por hacer (abierto desde Inicio), Guardar abre ese a continuación (guardarPase).
-      const haySiguiente = siguientePase(app.pase);
-      html += '</div><button type="button" class="boton lleno" data-accion="guardar">' + ICONO_GUARDAR +
-        (haySiguiente ? 'Guardar y seguir' : 'Guardar') + '</button></div>';
-      pie(html);
+      pie('<div class="pie-fila"><div class="cuenta-pase">' + html + '</div><button type="button" class="boton lleno" data-accion="guardar">' +
+        (siguientePase(app.pase) ? 'Guardar y seguir' : 'Guardar') + '</button></div>');
     }
 
     /**

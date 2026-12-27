@@ -146,6 +146,7 @@
         case 'inf-historial': verEnHistorial(dato('grupo'), dato('mes')); break;
         case 'inf-taller': verSoloTaller(dato('taller')); break;
         case 'siguiente-lista': irSiguienteLista(); break;
+        case 'ver-pendientes': alternarPendientes(); break;
         case 'ver-resumen': verResumenPasado(); break;
         // Gestión
         case 'g-grupos': irGrupos(); break;
@@ -406,9 +407,6 @@
       if (Date.now() - memoriaDesde > REFRESCO_MS) refrescarTodo();
     });
     window.addEventListener('online', function () { if (app.init) reintentarGuardados(false); });
-
-    // Barra superior de Material 3: al desplazar la pantalla toma el color del contenedor (sin línea ni sombra).
-    window.addEventListener('scroll', actualizarBarra, { passive: true });
 
     // Onda de Material al pulsar: un círculo que crece desde el dedo y se desvanece. Si el sistema pide
     // reducir el movimiento, no se dibuja (queda el oscurecimiento suave de siempre).

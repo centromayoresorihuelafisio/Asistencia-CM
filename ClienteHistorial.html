@@ -58,7 +58,7 @@
       abrirPanel('<div><h3>Grupo</h3><div class="menu-opciones">' + app.init.grupos.map(function (g) {
         const elegido = g.grupo_id === app.hist.grupo_id;
         return '<button type="button" class="opcion-menu' + (elegido ? ' elegida' : '') + '" data-accion="grupo-hist" data-grupo="' + esc(g.grupo_id) + '"' +
-          (elegido ? ' aria-current="true"' : '') + '>' + ICONO_TALLER + '<span class="opcion-texto">' + esc(tallerYGrupo(g.taller, g.nombre)) +
+          (elegido ? ' aria-current="true"' : '') + '>' + iconoTaller(g.taller) + '<span class="opcion-texto">' + esc(tallerYGrupo(g.taller, g.nombre)) +
           (horario(g) ? '<small>' + esc(horario(g)) + '</small>' : '') + '</span>' + (elegido ? ICONO_ELEGIDO : '') + '</button>';
       }).join('') + '</div></div>', true);
     }
@@ -106,8 +106,9 @@
     function pintarHistorial(d, error) {
       // El grupo, como el periodo y el taller del Informe: una pastilla que abre un panel (5-nov-2026; antes, un desplegable).
       const nombreGrupo = nombreGrupoHistorial();
-      let html = '<div class="filtros-informe"><button type="button" class="boton boton-periodo" data-accion="abrir-grupo-hist"' +
-        ' aria-label="Grupo: ' + esc(nombreGrupo) + '. Cambiar el grupo">' + ICONO_TALLER +
+      const grupoElegido = app.init.grupos.find(function (g) { return g.grupo_id === app.hist.grupo_id; });
+      let html = '<div class="filtros-informe"><button type="button" class="boton boton-periodo ancho" data-accion="abrir-grupo-hist"' +
+        ' aria-label="Grupo: ' + esc(nombreGrupo) + '. Cambiar el grupo">' + iconoTaller(grupoElegido.taller, 'pequeno') +
         '<span class="texto-filtro">' + esc(nombreGrupo) + '</span><span class="flecha-abajo" aria-hidden="true"></span></button></div>';
       if (!d) {
         if (error) { app.reintentar = cargarHistorial; pintar(html + htmlError(error)); }
@@ -179,7 +180,7 @@
       html += '<td></td></tr></tfoot></table></div>';
 
       html += '<div class="leyenda">' + d.estados.filter(function (e) { return e.activo; }).map(function (e) {
-        return '<span><span class="celda" style="' + estiloColor(e.color) + '">' + marcaEstado(e) + '</span> ' + esc(e.etiqueta) + '</span>';
+        return '<span><span class="celda' + claseFalta(e.codigo) + '" style="' + estiloColor(e.color) + '">' + marcaEstado(e) + '</span> ' + esc(e.etiqueta) + '</span>';
       }).join('') +
         '<span><span class="celda sin-marcar">?</span> Sin marcar</span>' +
         '<span><span class="celda muestra col-cancelada">–</span> Sin clase</span>' +
@@ -226,7 +227,7 @@
         return '<td class="' + clase.trim() + '"' + (c.estado === 'cancelada' ? ' title="Sin clase"' : '') + atributos + '>' + dentro + '</td>';
       }
       const e = estadoInfo(codigo, d.estados);
-      return '<td class="' + clase.trim() + '"' + atributos + '><span class="celda" style="' + estiloColor(e.color) + '" title="' + esc(e.etiqueta) + '">' + marcaEstado(e) + '</span></td>';
+      return '<td class="' + clase.trim() + '"' + atributos + '><span class="celda' + claseFalta(codigo) + '" style="' + estiloColor(e.color) + '" title="' + esc(e.etiqueta) + '">' + marcaEstado(e) + '</span></td>';
     }
 
     /** Pone un estado en una casilla, la vuelve a pintar en su sitio y programa el guardado. */

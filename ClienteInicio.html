@@ -3,9 +3,9 @@
     function irInicio() {
       const t = tituloInicio(app.fecha, app.init.hoy);
       pantallaPrincipal('inicio', t.titulo, t.sub);
+      ponerTitulo(t.titulo, t.sub, { accion: 'dia', anterior: 'Día anterior', siguiente: 'Día siguiente',
+        sinSiguiente: app.fecha >= app.init.hoy, fecha: app.fecha, max: app.init.hoy });
       $('btnBuscarBarra').classList.remove('oculto');
-      app.tituloGrande.flechas = { accion: 'dia', anterior: 'Día anterior', siguiente: 'Día siguiente',
-        sinSiguiente: app.fecha >= app.init.hoy, fecha: app.fecha, max: app.init.hoy };
       cargarPantalla('api_inicio', [app.fecha], function () {
         // Las flechas del título ya funcionan mientras llegan los grupos (se puede seguir pulsando ‹).
         pintar(htmlPorGuardar() + esqueleto('inicio'), true);
@@ -102,17 +102,14 @@
       return true;
     }
 
-    /**
-     * Título de Inicio (30-nov-2026; antes, «Hola, Carmen» y la fecha en una pastilla aparte): la fecha
-     * («Lunes 30 nov») y, encima, «Hoy» o «Ayer» (o el año, si no es el de hoy) y el curso.
-     */
+    /** Título de Inicio: «Miércoles 25» y, debajo, «de noviembre · Curso 26-27» (o el año, si no es el de hoy). */
     function tituloInicio(fecha, hoy) {
       const d = aFecha(fecha);
-      const cuando = fecha === hoy ? 'Hoy' : fecha === sumarDias(hoy, -1) ? 'Ayer' :
-        fecha.substring(0, 4) !== hoy.substring(0, 4) ? fecha.substring(0, 4) : '';
+      const otroAnio = fecha.substring(0, 4) !== hoy.substring(0, 4);
       return {
-        titulo: mayuscula(DIAS[d.getDay()]) + ' ' + d.getDate() + ' ' + MESES[d.getMonth()].substring(0, 3),
-        sub: [cuando, app.init.curso ? 'Curso ' + app.init.curso : ''].filter(Boolean).join(' · ')
+        titulo: mayuscula(DIAS[d.getDay()]) + ' ' + d.getDate(),
+        sub: 'de ' + MESES[d.getMonth()] + (otroAnio ? ' de ' + d.getFullYear()
+          : app.init.curso ? ' · Curso ' + String(app.init.curso).replace(/20(\d\d)/g, '$1') : '')
       };
     }
 
@@ -137,75 +134,48 @@
       if (g.diaEspecial) return '<span class="etiqueta especial">' + esc(g.diaEspecial.tipo || 'Día libre') + '</span>';
       // Sin nadie inscrito no hay lista que pasar (4-nov-2026): no se marca como pendiente.
       if (g.inscritos === 0) return '';
-      return '<span class="etiqueta pendiente">Pendiente</span>';
+      return '<span class="etiqueta pendiente">Sin pasar</span>';
     }
 
     function pintarInicio(d) {
       app.ultimoInicio = d;
       if (app.vista !== 'inicio') return;
       let html = htmlPorGuardar();
-      // Bloque protagonista (30-nov-2026): las listas del día hechas, con su barra, y los pendientes de otros días.
+      // Una sola tarjeta principal: la siguiente lista, las de hoy hechas o, sin clases, ponerse al día (27-dic-2026).
       html += htmlProtagonistaDia(d);
+      const sueltos = !progresoDia(d).total && d.pendientes.length > 0;   // los pendientes van con la tarjeta principal
+      if (sueltos) html += '<div class="carta' + (app.pendientesAbiertos ? '' : ' oculto') + '" id="pendientesSueltos">' + htmlPendientes(d.pendientes) + '</div>';
 
-      if (d.pendientes.length) {
-        // Plegados (9-nov-2026): solo se ve «Pendientes» con su número; al tocarlo se despliegan. Así Hoy y Mis
-        // grupos quedan a la vista aunque haya muchos. Abiertos o no, se recuerda mientras la app está abierta.
-        const n = d.pendientes.length;
-        html += '<details class="plegable pendientes" id="plegPendientes"' + (app.pendientesAbiertos ? ' open' : '') + '>' +
-          '<summary><span class="numero-pendientes" aria-hidden="true">' + n + '</span><span class="texto-pendientes">' +
-          (n === 1 ? 'Pendiente' : 'Pendientes') + '<small>' + (n === 1 ? '1 lista sin pasar' : n + ' listas sin pasar') + '</small></span></summary>' +
-          '<div class="cuerpo-pendientes">';
-        // Agrupados por día («Lun 2 nov») y, dentro, por hora (4-nov-2026). La tarjeta entera abre el pase;
-        // «⋮» abre un menú con «No hubo clase» (abrirMenuPendiente).
-        let diaActual = null;
-        d.pendientes.forEach(function (p) {
-          if (p.fecha !== diaActual) {
-            // Cada día en su bloque: el día se queda pegado arriba al bajar hasta que llega el siguiente (30-nov-2026).
-            html += (diaActual === null ? '' : '</div></section>') + '<section class="dia-pendientes"><h3 class="subtitulo-lista">' +
-              esc(mayuscula(fechaCorta(p.fecha))) + '</h3><div class="lista">';
-            diaActual = p.fecha;
-          }
-          const guardado = etiquetaGuardado(p.grupo_id, p.fecha);
-          const detalle = [p.hora || '', tallerSiHaceFalta(p.taller, p.nombre)].filter(Boolean).join(' · ');
-          html += '<div class="tarjeta pendiente con-accion"><button type="button" class="tarjeta-abrir" data-accion="pase" data-grupo="' +
-            esc(p.grupo_id) + '" data-fecha="' + esc(p.fecha) + '">' + iconoTaller(p.taller) + '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(p.nombre) +
-            '</div>' + (detalle ? '<div class="tarjeta-detalle">' + esc(detalle) + '</div>' : '') + guardado + '</div></button>' +
-            (guardado ? '' : '<button type="button" class="mas-opciones" data-accion="menu-pendiente" data-grupo="' + esc(p.grupo_id) +
-              '" data-fecha="' + esc(p.fecha) + '" aria-label="Más opciones de ' + esc(p.nombre) + ', ' + esc(fechaLarga(p.fecha)) + '">' +
-              ICONO_MAS_OPCIONES + '</button>') + '</div>';
-        });
-        html += '</div></section></div></details>';
-      }
-
-      // «Faltas» y el resumen de la semana o el mes pasado, solo en el Inicio de hoy (30-nov-2026). Si aún no han
-      // llegado, se pintan en su hueco al llegar, sin volver a pintar la pantalla (no se mueve el scroll).
-      const esHoy = d.fecha === d.hoy;
-      const resumen = esHoy ? periodoResumen(d.hoy) : null;
-      const argsResumen = resumen ? [resumen.desde, resumen.hasta, ''] : null;
-      if (esHoy) html += '<div id="huecoVigilar">' + htmlVigilar(deMemoria('api_vigilar', [])) + '</div>';
-
-      // Título de sección fuera de las tarjetas; el progreso ya está en el bloque protagonista.
-      html += '<h2 class="seccion">' + (d.fecha === d.hoy ? 'Clases de hoy' : 'Clases del día') + (d.grupos.length ? cuentaTitulo(d.grupos.length) : '') + '</h2>';
-      if (!d.grupos.length) {
-        html += '<div class="sin-clases">' + ICONO_CALENDARIO_VACIO + 'No hay clases este día.</div>';
-      } else {
+      if (d.grupos.length) {
         // Una sola lista por hora, como la agenda del día (4-nov-2026; el servidor la manda ordenada).
         // El taller va en el detalle solo si no está ya en el nombre del grupo.
-        html += '<div class="lista">';
+        html += '<h2 class="seccion">' + (d.fecha === d.hoy ? 'Clases de hoy' : 'Clases del día') + '</h2><div class="lista">';
         d.grupos.forEach(function (g) {
           const detalle = [g.hora, tallerSiHaceFalta(g.taller, g.nombre), g.inscritos ? g.inscritos + (g.inscritos === 1 ? ' usuario' : ' usuarios') : 'Sin usuarios']
             .filter(Boolean).join(' · ');
           html += '<button type="button" class="tarjeta" data-accion="pase" data-grupo="' + esc(g.grupo_id) +
             '" data-fecha="' + esc(d.fecha) + '">' + iconoTaller(g.taller) +
             '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(g.nombre) +
-            '</div><div class="tarjeta-detalle">' + esc(detalle) + '</div>' + etiquetaSesion(g, d.fecha) + '</div>' + FLECHA + '</button>';
+            '</div><div class="tarjeta-detalle">' + esc(detalle) + '</div></div>' + etiquetaSesion(g, d.fecha) + '</button>';
         });
         html += '</div>';
       }
 
+      // Avisos: las listas sin pasar de otros días y quien llega a las faltas de aviso, plegados. Las faltas y el resumen
+      // de la semana o el mes pasado, solo en el Inicio de hoy: si aún no han llegado, se pintan en su hueco al llegar.
+      const esHoy = d.fecha === d.hoy;
+      const resumen = esHoy ? periodoResumen(d.hoy) : null;
+      const argsResumen = resumen ? [resumen.desde, resumen.hasta, ''] : null;
+      const n = d.pendientes.length;
+      html += '<section class="avisos-inicio"><h2 class="seccion">Avisos</h2>' + (n && !sueltos
+        ? '<details class="plegable" id="plegPendientes"' + (app.pendientesAbiertos ? ' open' : '') + '><summary>' +
+          resumenPlegable('reloj', 'ambar', n + (n === 1 ? ' lista sin pasar' : ' listas sin pasar'), 'De otros días') + '</summary>' + htmlPendientes(d.pendientes) + '</details>' : '') +
+        (esHoy ? '<div id="huecoVigilar">' + htmlVigilar(deMemoria('api_vigilar', [])) + '</div>' : '') + '</section>';
+
       if (resumen) html += '<div id="huecoResumen">' + htmlResumenPasado(resumen, deMemoria('api_informe', argsResumen)) + '</div>';
 
-      html += '<details class="plegable"><summary>Mis grupos (' + app.init.grupos.length + ')</summary>';
+      const cuantos = app.init.grupos.length;
+      html += '<details class="plegable"><summary>' + resumenPlegable('gestion', '', 'Mis grupos', cuantos + (cuantos === 1 ? ' grupo' : ' grupos')) + '</summary>';
       if (!app.init.grupos.length) {
         html += '<p class="vacio">No tienes grupos asignados. Créalos en Gestión › Grupos.</p>';
       }
@@ -225,7 +195,6 @@
       if (pleg) pleg.addEventListener('toggle', function () { app.pendientesAbiertos = pleg.open; });
       const plegV = $('plegVigilar');
       if (plegV) plegV.addEventListener('toggle', function () { app.vigilarAbierto = plegV.open; });
-      animarProgreso();
       actualizarInsignia();
       if (esHoy) {
         const n = app.nav;
@@ -236,6 +205,37 @@
           pedirCon(false, 'api_informe', argsResumen).then(function (r) { if (n === app.nav && app.vista === 'inicio') ponerResumenPasado(resumen, r); }, function () { /* extra */ });
         }
       }
+    }
+
+    /** Cabecera de un plegable de Inicio: icono en su círculo (ambar, rojo o gris), título y detalle. */
+    function resumenPlegable(dibujo, tono, titulo, detalle) {
+      return '<span class="icono-entrada' + (tono ? ' ' + tono : '') + '" aria-hidden="true">' + icono(dibujo) + '</span><span class="texto-plegable">' +
+        esc(titulo) + '<small>' + esc(detalle) + '</small></span>';
+    }
+
+    /**
+     * Listas sin pasar de otros días, agrupadas por día («Lun 2 nov») y, dentro, por hora. La fila abre el pase; «⋮»
+     * abre un menú con «No hubo clase» (abrirMenuPendiente). El día se queda pegado arriba hasta que llega el siguiente.
+     */
+    function htmlPendientes(lista) {
+      let html = '';
+      let diaActual = null;
+      lista.forEach(function (p) {
+        if (p.fecha !== diaActual) {
+          html += (diaActual === null ? '' : '</div></section>') + '<section class="dia-pendientes"><h3 class="subtitulo-lista">' +
+            esc(mayuscula(fechaCorta(p.fecha))) + '</h3><div class="lista">';
+          diaActual = p.fecha;
+        }
+        const guardado = etiquetaGuardado(p.grupo_id, p.fecha);
+        const detalle = [p.hora || '', tallerSiHaceFalta(p.taller, p.nombre)].filter(Boolean).join(' · ');
+        html += '<div class="tarjeta con-accion"><button type="button" class="tarjeta-abrir" data-accion="pase" data-grupo="' +
+          esc(p.grupo_id) + '" data-fecha="' + esc(p.fecha) + '">' + iconoTaller(p.taller) + '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(p.nombre) +
+          '</div>' + (detalle ? '<div class="tarjeta-detalle">' + esc(detalle) + '</div>' : '') + '</div>' + guardado + '</button>' +
+          (guardado ? '' : '<button type="button" class="mas-opciones" data-accion="menu-pendiente" data-grupo="' + esc(p.grupo_id) +
+            '" data-fecha="' + esc(p.fecha) + '" aria-label="Más opciones de ' + esc(p.nombre) + ', ' + esc(fechaLarga(p.fecha)) + '">' +
+            ICONO_MAS_OPCIONES + '</button>') + '</div>';
+      });
+      return html + '</div></section>';
     }
 
     /** Pendientes de Inicio sin los que se están guardando o ya se han guardado en esta visita. */
@@ -266,84 +266,73 @@
       return { total: total, hechas: hechas };
     }
 
-    // Bloque protagonista de Inicio: bajo, con un aro (26-dic-2026; antes, la cifra grande y una barra).
-    // El aro se pinta con lo que había la vez anterior y crece hasta lo de ahora (animarProgreso).
-    const ICONO_CALENDARIO_VACIO = dibujoLinea('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15.5h6"/>');
-    const progresoVisto = {};   // fecha → fracción que se enseñó la última vez
-    let progresoNuevo = null;   // { fecha, fraccion } por animar tras pintar
-    function htmlProtagonistaDia(d) {
-      const prog = progresoDia(d);
-      // Los pendientes de otros días ya tienen su fila debajo («Pendientes»): aquí solo cuentan para «Todo al día».
-      const otros = pendientesDe(d).filter(function (p) { return p.fecha !== d.fecha; }).length;
-      const esHoy = d.fecha === d.hoy;
-      if (!prog.total) {
-        return '<div class="protagonista"><div class="prota-cuerpo"><strong>Sin listas que pasar</strong>' +
-          '<small>' + (d.grupos.length ? 'Ningún grupo con usuarios este día' : 'No hay clases este día') + '</small></div></div>';
-      }
-      const fraccion = prog.hechas / prog.total;
-      const antes = progresoVisto[d.fecha] === undefined ? fraccion : progresoVisto[d.fecha];
-      // Tocarlo lleva a lo que falta (30-nov-2026): la siguiente lista del día o, si no queda, los pendientes.
-      const tocable = prog.hechas < prog.total || otros > 0;
-      progresoNuevo = { fecha: d.fecha, fraccion: fraccion };
-      const faltan = prog.total - prog.hechas;
-      const completo = faltan === 0;
-      const texto = prog.hechas + ' de ' + prog.total + (prog.total === 1 ? ' lista hecha' : ' listas hechas');
-      const etiquetaTocar = faltan ? 'Pasar la siguiente lista' : 'Ver los pendientes';
-      return (tocable ? '<button type="button" class="protagonista tocable' + (completo ? ' completo' : '') + '" data-accion="siguiente-lista" aria-label="' +
-        esc(texto + '. ' + etiquetaTocar) + '">' : '<div class="protagonista' + (completo ? ' completo' : '') + '">') +
-        aro(antes, '', completo ? '<path class="aro-hecho" d="m20 31 7 7 14-15"/>' : '') +
-        '<span class="prota-cuerpo"><strong>' + esc(texto) + '</strong><small>' +
-        esc(tocable ? etiquetaTocar : esHoy ? 'Todo al día' : 'Todas hechas') + '</small></span>' +
-        (tocable ? '<span class="flecha" aria-hidden="true">›</span></button>' : '</div>');
-    }
-    function animarProgreso() {
-      const p = progresoNuevo;
-      progresoNuevo = null;
-      if (!p) return;
-      progresoVisto[p.fecha] = p.fraccion;
-      const lleno = $('vista').querySelector('.protagonista .aro-lleno');
-      if (!lleno) return;
-      // Dos fotogramas: el primero pinta el valor anterior y el segundo arranca la transición hasta el nuevo.
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          lleno.classList.toggle('cero', !p.fraccion);
-          lleno.style.strokeDashoffset = (100 - p.fraccion * 100).toFixed(1);
-        });
-      });
+    /** La primera lista del día que falta, por hora, o undefined. */
+    function siguienteDelDia(d) {
+      return d.grupos.find(function (g) { return g.inscritos && !g.diaEspecial && !listaHecha(g, d.fecha); });
     }
 
     /**
-     * Al tocar el bloque protagonista (30-nov-2026): la primera lista del día que falta, por hora; si no queda
-     * ninguna, se despliegan los pendientes de otros días.
+     * Tarjeta principal de Inicio (27-dic-2026; antes, un aro con las listas hechas). Dice qué toca ahora: la siguiente
+     * lista con «Pasar lista»; todas hechas; o, si no hay nada que pasar ese día, las que faltan de otros días.
      */
+    function htmlProtagonistaDia(d) {
+      const prog = progresoDia(d);
+      const esHoy = d.fecha === d.hoy;
+      const s = siguienteDelDia(d);
+      if (s) {
+        let tramos = '';
+        for (let k = 0; k < prog.total; k++) tramos += '<i' + (k < prog.hechas ? ' class="hecho"' : '') + '></i>';
+        return '<section class="protagonista"><div class="prota-linea"><span>Siguiente lista</span><span>' + prog.hechas + ' de ' + prog.total +
+          (prog.hechas === 1 ? ' hecha' : ' hechas') + '</span></div><div class="tramos" aria-hidden="true">' + tramos + '</div>' +
+          '<div class="prota-clase">' + iconoTaller(s.taller) + '<div class="prota-cuerpo"><strong>' + esc(s.nombre) + '</strong><small>' +
+          esc([s.hora, s.inscritos + (s.inscritos === 1 ? ' usuario' : ' usuarios')].filter(Boolean).join(' · ')) + '</small></div></div>' +
+          '<button type="button" class="boton lleno ancho" data-accion="siguiente-lista">Pasar lista</button></section>';
+      }
+      if (prog.total) {
+        return '<section class="protagonista"><div class="prota-clase"><span class="prota-hecho" aria-hidden="true">' + icono('hecho') + '</span><div class="prota-cuerpo"><strong>' +
+          (esHoy ? 'Listas de hoy, hechas' : 'Listas del día, hechas') + '</strong><small>' + prog.hechas + ' de ' + prog.total + '</small></div></div></section>';
+      }
+      const n = d.pendientes.length;
+      return '<section class="protagonista"><div class="prota-cuerpo"><strong>' +
+        (d.grupos.length ? 'Sin listas que pasar' : esHoy ? 'Hoy no hay clases' : 'Ese día no hay clases') + '</strong><small>' +
+        (n ? 'Tienes ' + n + (n === 1 ? ' lista' : ' listas') + ' sin pasar de otros días' : 'No queda ninguna lista por pasar') + '</small></div>' +
+        (n ? '<button type="button" class="boton lleno ancho" id="btnPendientes" data-accion="ver-pendientes" aria-controls="pendientesSueltos" aria-expanded="' + !!app.pendientesAbiertos + '">' +
+          textoVerPendientes() + '</button>' : '') + '</section>';
+    }
+    function textoVerPendientes() { return app.pendientesAbiertos ? 'Ocultar las listas' : 'Ponerme al día'; }
+
+    /** «Pasar lista» de la tarjeta principal. */
     function irSiguienteLista() {
       const d = app.ultimoInicio;
-      if (!d) return;
-      const g = d.grupos.find(function (x) { return x.inscritos && !x.diaEspecial && !listaHecha(x, d.fecha); });
-      if (g) { abrirPase(g.grupo_id, d.fecha, irInicio); return; }
-      const pleg = $('plegPendientes');
-      if (!pleg) return;
-      pleg.open = true;
-      app.pendientesAbiertos = true;
-      pleg.scrollIntoView({ block: 'start', behavior: sinMovimiento && sinMovimiento.matches ? 'auto' : 'smooth' });
+      const g = d && siguienteDelDia(d);
+      if (g) abrirPase(g.grupo_id, d.fecha, irInicio);
+    }
+    /** «Ponerme al día»: enseña u oculta las listas sin pasar de otros días, debajo de la tarjeta principal. */
+    function alternarPendientes() {
+      app.pendientesAbiertos = !app.pendientesAbiertos;
+      $('pendientesSueltos').classList.toggle('oculto', !app.pendientesAbiertos);
+      $('btnPendientes').textContent = textoVerPendientes();
+      $('btnPendientes').setAttribute('aria-expanded', String(app.pendientesAbiertos));
     }
 
     // --- «Faltas» (30-nov-2026; hasta el 27-dic-2026, «A vigilar») ---
-    // Usuarios de sus grupos con varias faltas en el trimestre (api_vigilar), solo en el Inicio de hoy y plegados como los
-    // pendientes. Tocar uno abre su ficha; el teléfono, llama. Se pide aparte para no hacer más lento api_inicio.
+    // Usuarios de sus grupos con varias faltas en el trimestre (api_vigilar), solo en el Inicio de hoy y plegados como las
+    // listas sin pasar. Tocar uno abre su ficha; el teléfono, llama. Se pide aparte para no hacer más lento api_inicio.
 
     function htmlVigilar(v) {
       if (!v || !v.usuarios.length) return '';
-      const n = v.usuarios.length;
-      return '<details class="plegable pendientes vigilar" id="plegVigilar"' + (app.vigilarAbierto ? ' open' : '') + '>' +
-        '<summary><span class="numero-pendientes numero-vigilar" aria-hidden="true">' + n + '</span><span class="texto-pendientes">Faltas' +
-        '<small>' + v.aviso + ' o más este trimestre</small></span></summary>' +
-        '<div class="cuerpo-pendientes"><div class="lista">' + v.usuarios.map(function (u) {
+      // Personas distintas: quien llega en dos grupos tiene dos filas, pero cuenta una vez.
+      const vistas = {};
+      v.usuarios.forEach(function (u) { vistas[u.usuario_id] = true; });
+      const n = Object.keys(vistas).length;
+      return '<details class="plegable" id="plegVigilar"' + (app.vigilarAbierto ? ' open' : '') + '><summary>' +
+        resumenPlegable('conFaltas', 'rojo', n + (n === 1 ? ' persona con faltas' : ' personas con faltas'), v.aviso + (Number(v.aviso) === 1 ? ' falta' : ' faltas') + ' o más este trimestre') +
+        '</summary><div class="lista">' + v.usuarios.map(function (u) {
           return filaPersona({ nombre: u.nombre, tocable: true,
             atributos: ' role="button" tabindex="0" data-accion="ficha" data-usuario="' + esc(u.usuario_id) + '" data-nombre="' + esc(u.nombre) + '"',
             detalle: esc(u.grupo) + ' · <span class="faltas-vigilar">' + u.faltas + ' faltas</span><button type="button" class="boton compacto boton-hablado" data-accion="hablado" data-usuario="' + esc(u.usuario_id) +
               '" data-grupo="' + esc(u.grupo_id) + '">Ya he hablado</button>', derecha: enlaceLlamar(u.telefono) });
-        }).join('') + '</div></div></details>';
+        }).join('') + '</div></details>';
     }
     function ponerVigilar(v) {
       const hueco = $('huecoVigilar');

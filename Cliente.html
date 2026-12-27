@@ -26,13 +26,14 @@
       pantallaNueva: null, // scroll y transición pendientes para el próximo pintar()
       nav: 0,            // sube con cada cambio de pantalla: una respuesta que llega tarde a otra pantalla se ignora
       reintentar: null,  // qué hace «Reintentar» en un error de carga (htmlError)
-      tituloGrande: null, // { titulo, sub } de la pantalla principal abierta (barra grande, htmlTituloGrande)
       animDeslizar: null, // 'siguiente' o 'anterior': transición del próximo pintar() tras cambiar de día o de mes
       enTransicionVista: false, // hay una View Transition en curso (no se hace además la transición de siempre)
       alPintarTransicion: null  // termina la View Transition cuando se pinta la pantalla nueva (abrirPaseConTransicion)
     };
 
     const $ = function (id) { return document.getElementById(id); };
+
+    // @incluir ClienteIconos
 
     // ---------- Utilidades ----------
 
@@ -182,36 +183,38 @@
     }
     /** Pasa el color del estado al CSS (--estado), que lo suaviza; --estado-texto sirve si el navegador no sabe mezclar colores. */
     function estiloColor(color) {
-      return '--estado:' + esc(color) + ';--estado-texto:' + colorTexto(color);
+      const c = colorEstado(color);
+      return '--estado:' + esc(c) + ';--estado-texto:' + colorTexto(c);
+    }
+    // Los colores de fábrica de Asistido, Falta y Evento se ven con los de la app (27-dic-2026). Si en Ajustes › Estados
+    // se elige otro, se ve ese. La hoja Estados no cambia.
+    const COLORES_DE_FABRICA = { '#2e7d32': '#0e6670', '#c62828': '#b3261e', '#1565c0': '#566063' };
+    function colorEstado(color) { return COLORES_DE_FABRICA[String(color).toLowerCase()] || color; }
+    /** Clase que rellena de rojo la marca de la falta (las demás van en suave). */
+    function claseFalta(codigo) {
+      const par = estadosAlternar();
+      return par && codigo === par.falta.codigo ? ' falta' : '';
     }
     function estiloEstado(codigo, lista) {
       return estiloColor(estadoInfo(codigo, lista).color);
     }
 
     /**
-     * Icono de cada estado (SVG propios, relleno con currentColor). Se elige por el tipo de la hoja Estados,
+     * Icono de cada estado (ClienteIconos.html). Se elige por el tipo de la hoja Estados,
      * así un estado nuevo tiene icono sin tocar código: presente = marca, la falta (el primer «ausente») = aspa,
      * «justificado» y otros «ausente» = calendario tachado y «neutro» (Evento…) = estrella.
      */
-    const ICONOS_ESTADO = {
-      presente: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8z"/>',
-      falta: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm5 13.6L15.6 17 12 13.4 8.4 17 7 15.6 10.6 12 7 8.4 8.4 7l3.6 3.6L15.6 7 17 8.4 13.4 12z"/>',
-      justificada: '<path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14zM9.5 18.6l2.5-2.5 2.5 2.5 1.1-1.1-2.5-2.5 2.5-2.5-1.1-1.1-2.5 2.5-2.5-2.5-1.1 1.1 2.5 2.5-2.5 2.5z"/>',
-      neutro: '<path d="M12 17.3 18.2 21l-1.7-7 5.5-4.8-7.2-.6L12 2 9.2 8.6 2 9.2 7.5 14l-1.7 7z"/>',
-      otro: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 14a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/>',
-      sinMarcar: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.8-.9.9c-.7.7-1.2 1.3-1.2 2.9h-2v-.5c0-1.1.4-2.1 1.2-2.8l1.2-1.3a2 2 0 1 0-3.4-1.4H8a4 4 0 1 1 7.1 2.2z"/>'
-    };
     function iconoEstado(e) {
       let clave = 'otro';
-      if (e.codigo === SIN_MARCAR) clave = 'sinMarcar';
+      if (e.codigo === SIN_MARCAR) clave = 'guia';
       else if (e.tipo === 'presente') clave = 'presente';
       else if (e.tipo === 'neutro') clave = 'neutro';
-      else if (e.tipo === 'justificado') clave = 'justificada';
+      else if (e.tipo === 'justificado') clave = 'sinClase';
       else if (e.tipo === 'ausente') {
         const par = estadosAlternar();
-        clave = par && par.falta.codigo !== e.codigo ? 'justificada' : 'falta';
+        clave = par && par.falta.codigo !== e.codigo ? 'sinClase' : 'ausente';
       }
-      return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">' + ICONOS_ESTADO[clave] + '</svg>';
+      return icono(clave);
     }
     /**
      * Marca de un estado para dentro de un círculo de color (pase, panel de estados e Historial, 26-dic-2026): ✓ el
@@ -219,8 +222,8 @@
      */
     function marcaEstado(e) {
       const par = estadosAlternar();
-      if (par && e.codigo === par.presente.codigo) return dibujoLinea('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 3);
-      if (par && e.codigo === par.falta.codigo) return dibujoLinea('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 3);
+      if (par && e.codigo === par.presente.codigo) return dibujoLinea(ICONOS.hecho, 3);
+      if (par && e.codigo === par.falta.codigo) return dibujoLinea(ICONOS.falta, 3);
       return esc(e.letra);
     }
     /** Número que va al lado de un título de sección. */
@@ -356,24 +359,24 @@
         '<div class="cuerpo"><div class="nombre-persona">' + esc(nombreVisible(o.nombre)) + '</div>' +
         (o.detalle ? '<div class="detalle">' + o.detalle + '</div>' : '') + '</div>' + (o.derecha || '') + '</' + tag + '>';
     }
-    const FLECHA = '<span class="flecha" aria-hidden="true">›</span>';
+    const FLECHA = '<span class="flecha" aria-hidden="true">' + icono('siguiente') + '</span>';
 
     /** Botón flotante de Material 3 para crear algo en una lista (deja el hueco para no tapar la última fila). */
     function fab(accion, texto, extra) {
       return '<div class="hueco-fab"></div><button type="button" class="fab" data-accion="' + accion + '"' + (extra || '') + '>' + ICONO_MAS + esc(texto) + '</button>';
     }
 
-    const ICONO_TELEFONO = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
+    const ICONO_TELEFONO = icono('telefono');
 
-    const ICONO_MAS = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>';
-    const ICONO_INFO = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>';
-    const ICONO_PERIODO = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14zM7 12h5v5H7z"/></svg>';
-    const ICONO_ELEGIDO = '<svg class="marca-elegida" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
+    const ICONO_MAS = icono('mas');
+    const ICONO_INFO = icono('info');
+    const ICONO_PERIODO = icono('calendario');
+    const ICONO_ELEGIDO = icono('hecho', 'marca-elegida');
     // Chevrones de las flechas de día y mes, y descarga (5-nov-2026)
-    const ICONO_ANTERIOR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4-4.6-4.6z"/></svg>';
-    const ICONO_SIGUIENTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 7.4 10 6l6 6-6 6-1.4-1.4 4.6-4.6z"/></svg>';
-    const ICONO_DESCARGAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5zm14-11h-4V3H9v6H5l7 7z"/></svg>';
-    const ICONO_GUARDAR ='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
+    const ICONO_ANTERIOR = icono('anterior');
+    const ICONO_SIGUIENTE = icono('siguiente');
+    const ICONO_DESCARGAR = icono('descargar');
+    const ICONO_GUARDAR = icono('hecho');
 
     /**
      * Teléfono para leer: «600123456» → «600 12 34 56» (y «+34600123456» → «+34 600 12 34 56»).
@@ -804,8 +807,8 @@
       return '<div class="esqueleto" aria-hidden="true">' + h + '</div>';
     }
 
-    const ICONO_SIN_CONEXION = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M5 12.5a10 10 0 0 1 4-2.4M15.5 10.3a10 10 0 0 1 3.5 2.2M8.5 16a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.5-2.8M10.5 5.1A15 15 0 0 1 22 8.8M12 19.5h.01"/></svg>';
-    const ICONO_FALLO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2zm0-4h-2V7h2z"/></svg>';
+    const ICONO_SIN_CONEXION = icono('sinConexion');
+    const ICONO_FALLO = icono('alerta');
 
     /** Error de carga: sin conexión o fallo del servidor, con una línea de qué hacer y «Reintentar» (app.reintentar). */
     function htmlError(e) {
@@ -997,11 +1000,34 @@
       $('barraSub').textContent = sub || '';
       app.alVolver = alVolver || null;
       $('btnVolver').classList.toggle('oculto', !alVolver);
-      // El menú «⋮» de la barra solo lo usa el pase de lista (pintarPase lo vuelve a mostrar).
-      $('btnMenuBarra').classList.add('oculto');
-      $('btnBuscarBarra').classList.add('oculto');   // y la lupa, solo Inicio
+      // Lo que solo lleva alguna pantalla, que lo vuelve a mostrar: «⋮» y el icono del taller (el pase), la lupa
+      // (Inicio) y las flechas (Inicio y el Historial).
+      ['btnMenuBarra', 'btnBuscarBarra', 'barraFlechas', 'barraIcono'].forEach(function (id) { $(id).classList.add('oculto'); });
       // En las pantallas secundarias el título puede ocupar dos líneas (nombres de grupo largos).
       $('barra').classList.toggle('secundaria', !!alVolver);
+    }
+
+    /** Icono del taller delante del título (pase de lista). */
+    function ponerIconoBarra(taller) {
+      $('barraIcono').innerHTML = taller ? iconoTaller(taller) : '';
+      $('barraIcono').classList.toggle('oculto', !taller);
+    }
+
+    /**
+     * Título con contenido: la fecha en Inicio y el mes en el Historial, con sus flechas al lado. En Inicio, encima de
+     * la fecha está el campo de fecha real, transparente: tocarlo abre el calendario.
+     * flechas: { accion, anterior, siguiente, sinSiguiente, fecha y max (solo Inicio) }
+     */
+    function ponerTitulo(titulo, sub, f) {
+      $('barraTitulo').innerHTML = f.fecha ? '<label class="titulo-fecha">' + esc(titulo) + '<input type="date" id="fechaInicio" aria-label="Elegir fecha" value="' +
+        esc(f.fecha) + '" max="' + esc(f.max) + '"></label>' : esc(titulo);
+      $('barraSub').textContent = sub || '';
+      const flecha = function (salto, etiqueta, dibujo, apagada) {
+        return '<button type="button" class="flecha-redonda" data-accion="' + f.accion + '" data-salto="' + salto + '" aria-label="' + esc(etiqueta) + '"' +
+          (apagada ? ' disabled' : '') + '>' + dibujo + '</button>';
+      };
+      $('barraFlechas').innerHTML = flecha(-1, f.anterior, ICONO_ANTERIOR) + flecha(1, f.siguiente, ICONO_SIGUIENTE, f.sinSiguiente);
+      $('barraFlechas').classList.remove('oculto');
     }
 
     function pie(html) {
@@ -1011,24 +1037,8 @@
       colocarAviso();
     }
 
-    // Cada sección: [id, nombre, icono relleno (la activa), icono de contorno (las demás)], como en Android 14 (5-nov-2026).
-    // Rueda dentada clásica (9-nov-2026): 8 dientes rectos y un agujero redondo en el centro.
-    const ENGRANAJE = 'M10.07 4.55L10.12 1.87A10.3 10.3 0 0 1 13.88 1.87L13.93 4.55A7.7 7.7 0 0 1 15.91 5.37L17.83 3.51A10.3 10.3 0 0 1 20.49 6.17L18.63 8.09A7.7 7.7 0 0 1 19.45 10.07L22.13 10.12A10.3 10.3 0 0 1 22.13 13.88L19.45 13.93A7.7 7.7 0 0 1 18.63 15.91L20.49 17.83A10.3 10.3 0 0 1 17.83 20.49L15.91 18.63A7.7 7.7 0 0 1 13.93 19.45L13.88 22.13A10.3 10.3 0 0 1 10.12 22.13L10.07 19.45A7.7 7.7 0 0 1 8.09 18.63L6.17 20.49A10.3 10.3 0 0 1 3.51 17.83L5.37 15.91A7.7 7.7 0 0 1 4.55 13.93L1.87 13.88A10.3 10.3 0 0 1 1.87 10.12L4.55 10.07A7.7 7.7 0 0 1 5.37 8.09L3.51 6.17A10.3 10.3 0 0 1 6.17 3.51L8.09 5.37A7.7 7.7 0 0 1 10.07 4.55ZM8.9 12a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0z';
-    const SECCIONES = [
-      ['inicio', 'Inicio', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', 'M4.5 11.2 12 4.6l7.5 6.6V19.5h-4.5v-6h-6v6H4.5z'],
-      ['historial', 'Historial', 'M4 5h16v3H4zM4 10.5h16v3H4zM4 16h16v3H4z', 'M4.5 6.5h15M4.5 12h15M4.5 17.5h15'],
-      ['informe', 'Informe', 'M5 20V10h3v10zM10.5 20V4h3v16zM16 20v-7h3v7z', 'M6.5 19.5V10.5M12 19.5V4.5M17.5 19.5v-6'],
-      // Gestión, para todas (6-nov-2026): varias personas. Ajustes (pantalla «Configuración»), solo admin: la rueda.
-      ['gestion', 'Gestión', 'M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z',
-        'M8 10.5a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5zM2 19v-2c0-1.9 3.6-3.2 6-3.2s6 1.3 6 3.2v2zM16 10.5a2.75 2.75 0 1 0 0-5.5M17 13.9c2.4.3 5 1.4 5 3.1v2h-4'],
-      ['ajustes', 'Ajustes', ENGRANAJE, ENGRANAJE]
-    ];
-    function iconoSeccion(s, activa) {
-      return activa
-        ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor" fill-rule="evenodd"><path d="' + s[2] + '"/></svg>'
-        : '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"' +
-          ' stroke-linejoin="round" stroke-linecap="round"><path d="' + s[3] + '"/></svg>';
-    }
+    // Cada sección: [id, nombre] (el icono, con el mismo id, en ClienteIconos.html). Gestión, para todas; Ajustes, solo admin.
+    const SECCIONES = [['inicio', 'Inicio'], ['historial', 'Historial'], ['informe', 'Informe'], ['gestion', 'Gestión'], ['ajustes', 'Ajustes']];
 
     /** Muestra la barra inferior con la sección activa, o la oculta (activa = null). */
     function navegacion(activa) {
@@ -1043,7 +1053,7 @@
       nav.classList.toggle('cinco', visibles.length > 4);
       nav.innerHTML = visibles.map(function (s) {
         return '<button type="button" class="nav-boton' + (s[0] === activa ? ' activa' : '') + '" data-accion="nav" data-destino="' + s[0] + '">' +
-          '<span class="nav-icono">' + iconoSeccion(s, s[0] === activa) + '</span>' +
+          '<span class="nav-icono">' + icono(s[0]) + '</span>' +
           '<span class="nav-texto">' + s[1] + '</span></button>';
       }).join('');
       nav.classList.remove('oculto');
@@ -1053,8 +1063,8 @@
     }
 
     /**
-     * Número de la pestaña Inicio (5-nov-2026): un circulito rojo con los pendientes de hoy (api_inicio de hoy, ya en
-     * memoria), sin contar los que se están guardando o ya se han guardado en esta visita. Sin número si es 0.
+     * Punto ámbar de la pestaña Inicio (27-dic-2026; antes, un número): quedan listas por pasar de otros días (api_inicio
+     * de hoy, ya en memoria), sin contar las que se están guardando. En Inicio no sale: allí ya se ven.
      */
     function pendientesSinHacer() {
       if (!app.init) return 0;
@@ -1069,8 +1079,8 @@
       const icono = boton.querySelector('.nav-icono');
       const vieja = icono.querySelector('.insignia');
       if (vieja) vieja.remove();
-      if (n) icono.insertAdjacentHTML('beforeend', '<span class="insignia" aria-hidden="true">' + (n > 99 ? '99+' : n) + '</span>');
-      if (n) boton.setAttribute('aria-label', 'Inicio, ' + (n === 1 ? '1 lista pendiente' : n + ' listas pendientes'));
+      if (n && !boton.classList.contains('activa')) icono.insertAdjacentHTML('beforeend', '<span class="insignia" aria-hidden="true"></span>');
+      if (n) boton.setAttribute('aria-label', 'Inicio, ' + (n === 1 ? '1 lista sin pasar' : n + ' listas sin pasar'));
       else boton.removeAttribute('aria-label');
     }
 
@@ -1084,9 +1094,6 @@
       cerrarPanel();
       pie('');
       barra(titulo, sub, app.desdeGuia ? volverGuia : null);
-      // Barra grande (5-nov-2026): el título va a 28 px al principio de la pantalla y pasa a la barra al desplazar.
-      app.tituloGrande = { titulo: titulo, sub: sub || '' };
-      $('barra').classList.add('grande');
       navegacion(seccion);
       sincronizarHistorial();
     }
@@ -1098,8 +1105,6 @@
     function pantallaSecundaria(vista, titulo, sub, alVolver, clave) {
       cambiarPantalla(false, vista, vista + '|' + (clave || titulo));
       app.vista = vista;
-      app.tituloGrande = null;
-      $('barra').classList.remove('grande');
       cerrarPanel();
       pie('');
       barra(titulo, sub, alVolver);
@@ -1222,7 +1227,7 @@
      */
     function pintar(html, esEsqueleto) {
       const v = $('vista');
-      v.innerHTML = htmlTituloGrande() + html;
+      v.innerHTML = html;
       v.setAttribute('aria-busy', esEsqueleto ? 'true' : 'false');
       const n = app.pantallaNueva;
       app.pantallaNueva = esEsqueleto && n ? { anim: null, y: n.y } : null;
@@ -1231,46 +1236,9 @@
       const anim = app.animDeslizar || (n && n.anim);
       app.animDeslizar = null;
       if (anim && !app.enTransicionVista) animarVista(anim);
-      actualizarBarra();
       mostrarBarraCarga();   // con esqueleto, sin barra arriba
       colocarAviso();   // la pantalla nueva puede tener botón flotante
       if (app.alPintarTransicion) { const fin = app.alPintarTransicion; app.alPintarTransicion = null; fin(); }
-    }
-
-    /** Título grande de las pantallas principales (Inicio, Historial, Informe y Gestión), al principio de la vista. */
-    function htmlTituloGrande() {
-      const t = app.tituloGrande;
-      if (!t) return '';
-      if (!t.flechas) return '<div class="titulo-grande"><h1>' + esc(t.titulo) + '</h1>' + (t.sub ? '<p>' + esc(t.sub) + '</p>' : '') + '</div>';
-      // El contenido como título (acabado premium, 30-nov-2026): la fecha en Inicio y el mes en el Historial, con lo
-      // pequeño encima («Hoy · Curso 2026-2027», «2026») y las flechas en la cabecera, en vez de una fila aparte.
-      // En Inicio, encima de la fecha está el campo de fecha real, transparente: tocarlo abre el calendario.
-      const f = t.flechas;
-      const titulo = f.fecha ? '<label class="titulo-fecha">' + esc(t.titulo) + '<input type="date" id="fechaInicio" aria-label="Elegir fecha" value="' +
-        esc(f.fecha) + '" max="' + esc(f.max) + '"></label>' : esc(t.titulo);
-      return '<div class="titulo-grande con-flechas">' + (t.sub ? '<p class="antetitulo">' + esc(t.sub) + '</p>' : '') +
-        '<div class="fila-titulo"><h1>' + titulo + '</h1>' +
-        '<button type="button" class="flecha-redonda" data-accion="' + f.accion + '" data-salto="-1" aria-label="' + esc(f.anterior) + '">' + ICONO_ANTERIOR + '</button>' +
-        '<button type="button" class="flecha-redonda" data-accion="' + f.accion + '" data-salto="1" aria-label="' + esc(f.siguiente) + '"' +
-        (f.sinSiguiente ? ' disabled' : '') + '>' + ICONO_SIGUIENTE + '</button></div></div>';
-    }
-    /** Cambia el título grande (y el pequeño de la barra) sin volver a abrir la pantalla: el mes del Historial. */
-    function ponerTitulo(titulo, sub, flechas) {
-      app.tituloGrande = { titulo: titulo, sub: sub || '', flechas: flechas || null };
-      $('barraTitulo').textContent = titulo;
-      $('barraSub').textContent = sub || '';
-    }
-
-    /**
-     * Barra de arriba según el scroll: toma color al desplazar y, en las pantallas con título grande, enseña el
-     * título pequeño cuando el grande se ha ido por debajo de ella.
-     */
-    function actualizarBarra() {
-      const b = $('barra');
-      const grande = app.tituloGrande ? $('vista').querySelector('.titulo-grande h1') : null;
-      const pasado = grande ? grande.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom : window.scrollY > 4;
-      b.classList.toggle('elevada', grande ? pasado : window.scrollY > 4);
-      b.classList.toggle('titulo-visible', !grande || pasado);
     }
 
     // @incluir ClienteInicio

@@ -11,8 +11,8 @@ Qué ve la persona, qué archivos lo controlan y qué vigilar al tocarlo. Máxim
 | Lo que ve la persona | Archivos | Cuidado con |
 |---|---|---|
 | **Entrar** con Google | `pwa/api.js`, `Auth.gs` | Un fallo aquí deja a todas fuera. Solo entran los correos activos de Ajustes › Monitoras |
-| **Inicio**: listas del día con el icono de su taller, pendientes, «Faltas» (quien llega a las faltas de aviso en el trimestre), resumen de la semana, mis grupos, lupa | `ClienteInicio.html`, `Servicio.gs` | «Pendiente» tiene una regla exacta (`CLAUDE.md`) |
-| **Pasar lista**: tocar = Asistido o Falta, «⋮», nota, Guardar | `ClientePase.html`, `Servicio.gs` | Es lo más usado: 2 o 3 toques y Guardar. Guardar dos veces no puede duplicar |
+| **Inicio**: arriba, la fecha con sus flechas y la lupa; una tarjeta con lo que toca ahora («Pasar lista», «Listas de hoy, hechas» o «Ponerme al día»); clases de hoy con el icono de su taller; avisos (listas sin pasar de otros días y personas con faltas); resumen de la semana; mis grupos | `ClienteInicio.html`, `Servicio.gs` | Una lista «sin pasar» de otro día tiene una regla exacta («Pendiente», en `CLAUDE.md`) |
+| **Pasar lista**: tocar = Asistido o Falta, «⋮», nota; abajo, cuántos asisten y faltan, y Guardar | `ClientePase.html`, `Servicio.gs` | Es lo más usado: 2 o 3 toques y Guardar. Guardar dos veces no puede duplicar |
 | **«Ya he hablado»**, alguien solo un día, lista de espera y sustituciones | `ClienteSeguimiento.html`, `Seguimiento.gs` | Sin detalles médicos en las notas. Una sustituta deja de ver el grupo sola al acabar sus fechas |
 | **Envío de listas**: «Guardando…», «Por enviar», «No hubo clase» | `ClientePorGuardar.html`, `Servicio.gs` | Si se rompe, se pierden listas. Probar también sin conexión |
 | **Altas y bajas** de un grupo | `ClienteGrupo.html`, `Servicio.gs` | No se borra a nadie: se pone fecha de baja, y ese día aún cuenta. Si hay asistencia después de esa fecha, o no quedan plazas, pregunta |
@@ -34,8 +34,9 @@ Qué ve la persona, qué archivos lo controlan y qué vigilar al tocarlo. Máxim
 
 | Qué es | Archivos | Cuidado con |
 |---|---|---|
-| Colores, letra, tamaños | `Estilos.html` | Cambiar las variables del principio (`:root`), no colores sueltos |
-| Barra de abajo, paneles, avisos, botón atrás, memoria | `Cliente.html` | Afecta a todas las pantallas |
+| Colores, letra, tamaños | `Estilos.html` | Cambiar las variables del principio (`:root`), no colores sueltos. La línea larguísima del principio es la letra de los títulos: no tocarla |
+| Iconos | `ClienteIconos.html` (los de talleres, en `ClienteTalleres.html`) | Todos son de la misma colección, Lucide. No mezclar con otros |
+| Título de arriba, barra de abajo, paneles, avisos, botón atrás, memoria | `Cliente.html` | Afecta a todas las pantallas |
 | Qué hace cada botón | `ClienteEventos.html` | Un botón nuevo necesita su línea `case` aquí |
 | Deslizar, mantener pulsado, tirar para actualizar | `ClienteGestos.html` | Apuntarlo también en `GESTOS` (`ClienteGestion.html`) |
 | Lista de peticiones al servidor, correo si falla algo | `Api.gs` | Una nueva va también en `accionesPWA_`, o no funciona en el móvil. El correo de error llega como mucho una vez al día |

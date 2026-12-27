@@ -2,8 +2,8 @@
     // Cómo se hace cada cosa, paso a paso, para una monitora nueva o una sustituta. Los nombres de botones y
     // pantallas van entre « » y tienen que ser los de la app: si cambia uno, cambiarlo también aquí.
 
-    const ICONO_GUIA_NUBE = dibujoLinea('<path d="M3 3l18 18M8.6 7.2A6 6 0 0 1 17.7 11 4 4 0 0 1 20.4 17M16 19H7a4.5 4.5 0 0 1-1-8.9"/>');
-    const ICONO_GUIA_CAMBIO = dibujoLinea('<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>');
+    const ICONO_GUIA_NUBE = icono('sinNube');
+    const ICONO_GUIA_CAMBIO = icono('cambio');
 
     // [título del apartado, [[icono, tarea, pasos, nota, destino, palabras, práctica (opcional)]…]]
     // destino: adónde lleva su botón «Ir a…» (GUIA_IR), o '' sin botón. palabras: otras formas de buscarla; no se ven.
@@ -32,7 +32,7 @@
       ]],
       ['Si algo queda por hacer', [
         [ICONO_ABRIR_PASE, 'Se me olvidó una lista', [
-          'En Inicio, toca «Pendientes».',
+          'En Inicio, toca el aviso «listas sin pasar» (o «Ponerme al día», si ese día no hay clases).',
           'Toca la clase, marca quién faltó y guarda.'
         ], 'Si ese día no hubo clase, toca sus tres puntos «⋮» y «No hubo clase…».', 'pendientes', 'olvido olvidada pendiente atrasada pasar otro dia ayer anterior'],
         [ICONO_NOTA, 'Corregir una lista ya guardada', [
@@ -57,21 +57,21 @@
           'Elige «Dar de baja» o «Cambiar de grupo» y rellena la fecha.'
         ], 'En una baja, la fecha es el último día que está en el grupo.', 'lista', 'borrar quitar eliminar sacar se va deja mover pasar a otro grupo usuario persona'],
         [ICONO_TELEFONO, 'Alguien lleva varias faltas', [
-          'En Inicio, toca «Faltas».',
+          'En Inicio, toca el aviso «personas con faltas».',
           'Toca el teléfono para llamar.',
           'Después, toca «Ya he hablado» y elige qué ha dicho.'
-        ], 'Cuenta las faltas de este trimestre. Si nadie llega al número de aviso, «Faltas» no sale.', 'vigilar', 'vigilar telefono llamar hablar hablado no viene deja de venir seguidas falta faltas trimestre'],
+        ], 'Cuenta las faltas de este trimestre. Si nadie llega al número de aviso, el aviso no sale.', 'vigilar', 'vigilar telefono llamar hablar hablado no viene deja de venir seguidas falta faltas trimestre'],
         [ICONO_SIN_CLASE, 'Apuntar un día libre del grupo', [
           'En Gestión, toca «Días libres» y «Añadir día».',
           'Elige el día, el tipo y el grupo, y guarda.'
-        ], 'Así esa clase no sale en «Pendientes».', 'dias', 'festivo fiesta puente vacaciones no hay clase cerrado']
+        ], 'Así esa clase no sale entre las listas sin pasar.', 'dias', 'festivo fiesta puente vacaciones no hay clase cerrado']
       ]]
     ];
 
     // Botón del final de cada tarea. Solo lleva a la pantalla: no guarda ni cambia nada.
     const GUIA_IR = {
       hoy: 'Ir a las clases de hoy', pendientes: 'Ver pendientes', historial: 'Ir al Historial', alta: 'Ir a Altas y bajas',
-      lista: 'Ir a Altas y bajas', vigilar: 'Ver «Faltas»', dias: 'Ir a Días libres'
+      lista: 'Ir a Altas y bajas', vigilar: 'Ver quién falta', dias: 'Ir a Días libres'
     };
 
     /** volviendo: desde donde llevó un botón «Ir a…»; se conservan lo buscado y las tareas abiertas. */
@@ -215,7 +215,7 @@
       const nombre = ['Persona de ejemplo', 'Otra persona'][i];
       return '<div class="fila-usuario" role="button" tabindex="0" data-accion="guia-probar" data-indice="' + i + '" id="prueba' + i + '"' +
         (falta ? ' style="--tinte:' + esc(e.color) + '"' : '') + ' aria-label="' + esc(nombre + ': ' + e.etiqueta) + '. Tocar para cambiar">' +
-        '<span class="marca-pase' + (recien ? ' recien' : '') + '" style="' + estiloEstado(e.codigo) + '" aria-hidden="true">' + marcaEstado(e) + '</span>' +
+        '<span class="marca-pase' + claseFalta(e.codigo) + (recien ? ' recien' : '') + '" style="' + estiloEstado(e.codigo) + '" aria-hidden="true">' + marcaEstado(e) + '</span>' +
         '<div class="nombre">' + esc(nombre) + (falta ? '<span class="nombre-estado">' + esc(e.etiqueta) + '</span>' : '') + '</div></div>';
     }
     function probarGuia(i) {
