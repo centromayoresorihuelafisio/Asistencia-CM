@@ -142,8 +142,8 @@
       pintar('<div class="bloque"><h3>' + esc(textoUltimaCopia(c)) + '</h3>' +
         '<p class="ayuda">Cada semana se copia sola la hoja con todos los datos, al guardar una lista. Se conservan las ' + c.guardar +
         ' últimas en el Drive de la cuenta propietaria. Llevan nombres y teléfonos: no compartas la carpeta.</p>' +
-        '<button type="button" class="boton primario ancho" data-accion="g-copia-ahora">Hacer una copia ahora</button>' +
-        (c.carpetaUrl ? '<a class="boton ancho" href="' + esc(c.carpetaUrl) + '" target="_blank" rel="noopener">Abrir la carpeta</a>' : '') + '</div>');
+        '<div class="pila"><button type="button" class="boton primario ancho" data-accion="g-copia-ahora">Hacer una copia ahora</button>' +
+        (c.carpetaUrl ? '<a class="boton ancho" href="' + esc(c.carpetaUrl) + '" target="_blank" rel="noopener">Abrir la carpeta</a>' : '') + '</div></div>');
     }
     function hacerCopia() {
       llamar('api_copiaAhora').then(function (d) {
