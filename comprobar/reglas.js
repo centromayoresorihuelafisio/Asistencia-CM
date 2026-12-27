@@ -60,6 +60,22 @@ const pruebas = {
     assert.ok(auto.every(Boolean));
     assert.deepStrictEqual([new Set(auto.map(a => a[1])).size, new Set(auto.map(a => a[2])).size], [8, 8]);
   },
+  'Cada color de la app tiene sus valores y se lee bien'() {
+    const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
+    const ids = vm.runInThisContext('(' + leer('ClienteColor.html').match(/const ACENTOS = (\[[\s\S]*?\]);/)[1] + ')').map(a => a[0]);
+    const css = leer('Estilos.html');
+    const luz = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+      .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const contraste = (a, b) => { const l = [luz(a), luz(b)].sort((x, y) => y - x); return (l[0] + 0.05) / (l[1] + 0.05); };
+    assert.strictEqual(css.match(/\[data-acento='\w+'\] \{/g).length, ids.length);
+    ids.forEach(id => {
+      const bloque = (css.match(new RegExp("\\[data-acento='" + id + "'\\] \\{([^}]*)\\}")) || [])[1];
+      assert.ok(bloque, id);
+      const v = n => bloque.match(new RegExp('--acento' + n + ': (#[0-9a-f]{6});'))[1];
+      [['#ffffff', v('')], [v(''), v('-suave')], [v('-oscuro'), v('-suave')], [v('-oscuro'), v('-tenue')]]
+        .forEach(p => assert.ok(contraste(p[0], p[1]) >= 4.5, id + ' ' + p));
+    });
+  },
   'Todas las api_* se pueden pedir desde la PWA'() {
     const c = app('2026-11-06');
     const enPWA = Object.values(c.accionesPWA_()).map(f => f.name);

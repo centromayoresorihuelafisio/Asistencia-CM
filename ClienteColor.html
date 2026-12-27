@@ -1,0 +1,39 @@
+    // ---------- Color de la app (27-dic-2026) ----------
+    // Lo elige cada persona en Gestión › Color de la app y se recuerda en su móvil: no pasa por la hoja ni cambia el de
+    // las demás. Los valores están al principio de Estilos.html ([data-acento]); aquí, solo los nombres.
+    const ACENTOS = [['turquesa', 'Turquesa'], ['bosque', 'Bosque'], ['oliva', 'Oliva'], ['azul', 'Azul'],
+      ['indigo', 'Índigo'], ['violeta', 'Violeta'], ['ciruela', 'Ciruela']];
+    const CLAVE_ACENTO = 'asistencia.acento';
+    let acento = '';        // el elegido
+    let colorAcento = '';   // su color fuerte, el de «Asistido» (colorEstado)
+
+    function aplicarAcento(id) {
+      acento = ACENTOS.some(function (a) { return a[0] === id; }) ? id : ACENTOS[0][0];
+      document.documentElement.setAttribute('data-acento', acento);
+      colorAcento = window.getComputedStyle(document.documentElement).getPropertyValue('--acento').trim() || '#0e6670';
+    }
+    (function () {
+      let guardado = '';
+      try { guardado = window.localStorage.getItem(CLAVE_ACENTO); } catch (e) { /* sin localStorage: el de siempre */ }
+      aplicarAcento(guardado);
+    })();
+
+    function nombreAcento() { return ACENTOS.find(function (a) { return a[0] === acento; })[1]; }
+
+    /** Panel con las muestras: se aplica al tocar, sin «Guardar». */
+    function abrirColorApp() {
+      abrirPanel('<div><h3>Color de la app</h3><p class="ayuda">Solo cambia en este móvil.</p>' +
+        '<div class="rejilla-acentos" role="group" aria-label="Color">' + ACENTOS.map(function (a) {
+          return '<button type="button" data-accion="color-elegir" data-valor="' + a[0] + '" aria-pressed="' + (a[0] === acento) + '">' +
+            '<span class="muestra-acento" data-acento="' + a[0] + '" aria-hidden="true">' + dibujoLinea(ICONOS.hecho, 3) + '</span>' + a[1] + '</button>';
+        }).join('') + '</div></div>');
+    }
+    function elegirColorApp(id) {
+      aplicarAcento(id);
+      try { window.localStorage.setItem(CLAVE_ACENTO, acento); } catch (e) { /* dura hasta cerrar la app */ }
+      $('panel').querySelectorAll('.rejilla-acentos button').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-valor') === acento ? 'true' : 'false');
+      });
+      const detalle = document.querySelector('[data-accion="g-color"] .tarjeta-detalle');
+      if (detalle) detalle.textContent = nombreAcento();
+    }

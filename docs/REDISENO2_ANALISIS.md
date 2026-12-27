@@ -17,7 +17,7 @@ Prototipo: `docs/prototipos/rediseno2.html` (Inicio, Historial y Pasar lista). �
 
 | Área | Decisión |
 |---|---|
-| Color de marca | Turquesa `#0e6670`; suave `#d9ebed` con letra `#0b3f46` |
+| Color de marca | Turquesa `#0e6670`; suave `#d9ebed` con letra `#0b3f46`. Desde el 27-dic-2026 es el de fábrica: el dueño pidió que cada persona pueda elegir otro (`ClienteColor.html`) |
 | Fondo | «Hoja»: cabecera `#eeefef`, hoja blanca con esquinas de 28 px, tarjetas `#f5f5f5` con radio de 24 px, sin sombra ni rayas; barra de abajo sin color |
 | Avisos | Ámbar `#fbe6bd` / `#754700`; rojo `#fadedb` / `#a3211b`; falta `#b3261e` |
 | Letra del título | Figtree 600 (11 KB, dentro de la app), 23 px y cabecera de 60 px |

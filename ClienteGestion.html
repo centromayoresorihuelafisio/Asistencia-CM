@@ -29,7 +29,7 @@
 
     // Entrada de Gestión o de Ajustes → icono de ClienteIconos.html
     const ICONOS_GESTION = { cambios: 'cambios', copias: 'copias', grupos: 'gestion', usuarios: 'usuario', dias: 'diasLibres', estados: 'presente', curso: 'curso',
-      listas: 'listas', monitoras: 'monitoras', cuenta: 'cuenta', salir: 'salir', guia: 'guia', gestos: 'gestos', importar: 'importar' };
+      listas: 'listas', monitoras: 'monitoras', cuenta: 'cuenta', salir: 'salir', guia: 'guia', gestos: 'gestos', color: 'color', importar: 'importar' };
     function iconoGestion(nombre) {
       return '<span class="icono-entrada" aria-hidden="true">' + icono(ICONOS_GESTION[nombre]) + '</span>';
     }
@@ -52,7 +52,8 @@
         entradaGestion('g-dias', 'dias', 'Días libres', textoProximos(proximos)) +
         entradaGestion('g-importar', 'importar', 'Importar asistencia y usuarios', 'Desde Excel') + '</div>' +
         '<div class="lista separado">' + entradaGestion('g-guia', 'guia', 'Guía rápida', 'Cómo se hace cada cosa') +
-          entradaGestion('g-gestos', 'gestos', 'Gestos', 'Atajos con el dedo') + '</div>' +
+          entradaGestion('g-gestos', 'gestos', 'Gestos', 'Atajos con el dedo') +
+          entradaGestion('g-color', 'color', 'Color de la app', nombreAcento()) + '</div>' +
         // Solo en la app instalable (9-nov-2026), y no mientras el admin ve la app como otra monitora
         (window.PWA && !app.init.monitora.real ? '<div class="lista separado">' +
           entradaGestion('g-cuenta', 'cuenta', 'Tu cuenta', app.init.monitora.email) + '</div>' : '')

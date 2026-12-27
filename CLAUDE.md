@@ -26,7 +26,7 @@ Este archivo es el resumen. Lo demás está en `docs/`, con los números de secc
 - **Sin modo sin conexión**: las listas ya pasadas se reenvían solas, pero la app necesita red para abrirse.
 - Terminología: **usuarios** (asisten) y **monitoras** (pasan lista). Sin barras de género ni códigos internos en pantalla. «Hecha», «No hubo clase» / «Sin clase», «Día libre».
 - El **ID de usuario es el del centro**; nunca se genera otro. Nombre en una columna, `APELLIDOS NOMBRE`, mayúsculas, sin tildes ni símbolos (con Ñ); en pantalla, `nombreVisible`.
-- **Solo tema claro**, un color de marca, turquesa `#0e6670`, y una tarjeta principal por pantalla en turquesa suave `#d9ebed`. Cabecera gris, hoja blanca con esquinas redondas y tarjetas gris muy claro, sin rayas ni sombras (`docs/REDISENO2_ANALISIS.md`). Rojo = error, falta o aviso, ámbar = por hacer, turquesa = hecho, gris = día libre. Cada taller conserva su color en su icono. Colores, esquinas y sombras, siempre desde las variables de `:root`.
+- **Solo tema claro**, un color de acento, turquesa `#0e6670` de fábrica, y una tarjeta principal por pantalla en su tono suave. Cada persona puede elegir otro en su móvil (Gestión › Color de la app): usar siempre `--acento…`, nunca el turquesa escrito. Cabecera gris, hoja blanca con esquinas redondas y tarjetas gris muy claro, sin rayas ni sombras (`docs/REDISENO2_ANALISIS.md`). Rojo = error, falta o aviso, ámbar = por hacer, acento = hecho, gris = día libre. Cada taller conserva su color en su icono. Colores, esquinas y sombras, siempre desde las variables de `:root`.
 - Móvil con una mano: botones ≥ 52 px, zonas táctiles ≥ 48 px, nombres ≥ 17 px, que quepa a 360 px.
 
 ## Arquitectura
@@ -67,6 +67,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `ClienteSeguimiento.html` | «Ya he hablado», alguien solo un día, grupo lleno, lista de espera y sustituciones |
 | `ClienteTalleres.html` | Icono y color de cada taller (`iconoTaller`) y el panel para cambiarlos |
 | `ClienteGuia.html` | Gestión › Guía rápida: tareas y pasos en `GUIA` |
+| `ClienteColor.html` | Gestión › Color de la app (`ACENTOS`; los valores, en `Estilos.html`) |
 | `ClienteCambios.html` | Ajustes › Registro de cambios |
 | `ClienteImportar.html` | Pantalla Importar y la lectura del `.xlsx` en el navegador |
 | `ClienteGestos.html` | Pulsación larga, deslizar (filas, pestañas, días y meses) y tirar para actualizar |

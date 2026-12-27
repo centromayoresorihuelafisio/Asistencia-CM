@@ -35,6 +35,8 @@
 
     // @incluir ClienteIconos
 
+    // @incluir ClienteColor
+
     // ---------- Utilidades ----------
 
     function esc(texto) {
@@ -188,8 +190,12 @@
     }
     // Los colores de fábrica de Asistido, Falta y Evento se ven con los de la app (27-dic-2026). Si en Ajustes › Estados
     // se elige otro, se ve ese. La hoja Estados no cambia.
-    const COLORES_DE_FABRICA = { '#2e7d32': '#0e6670', '#c62828': '#b3261e', '#1565c0': '#566063' };
-    function colorEstado(color) { return COLORES_DE_FABRICA[String(color).toLowerCase()] || color; }
+    const COLORES_DE_FABRICA = { '#c62828': '#b3261e', '#1565c0': '#566063' };
+    // El de Asistido es el color de la app que haya elegido cada persona (ClienteColor.html).
+    function colorEstado(color) {
+      const c = String(color).toLowerCase();
+      return c === '#2e7d32' ? colorAcento : COLORES_DE_FABRICA[c] || color;
+    }
     /** Clase que rellena de rojo la marca de la falta (las demás van en suave). */
     function claseFalta(codigo) {
       const par = estadosAlternar();
