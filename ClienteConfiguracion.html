@@ -37,7 +37,7 @@
      * flotante. Debajo, plegados y sin poder tocarlos, los de todos los grupos (Configuración › Periodos no lectivos).
      */
     function irDias() {
-      pantallaSecundaria('g-dias', 'Días libres', '', volverGestion);
+      pantallaSecundaria('g-dias', 'Días libres', '', volverGuiaOGestion());
       const generales = app.gest.diasEspeciales.filter(function (d) { return !d.grupo_id && d.fecha >= app.init.hoy; });
       let html = listaDiasLibres(diasDeGrupos(), true, 'No hay ninguno apuntado.');
       html += '<details class="plegable"><summary>De todos los grupos (' + textoProximos(generales.length) + ')</summary><div class="relleno">' +

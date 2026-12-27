@@ -5,81 +5,202 @@
     const ICONO_GUIA_NUBE = dibujoLinea('<path d="M3 3l18 18M8.6 7.2A6 6 0 0 1 17.7 11 4 4 0 0 1 20.4 17M16 19H7a4.5 4.5 0 0 1-1-8.9"/>');
     const ICONO_GUIA_CAMBIO = dibujoLinea('<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>');
 
-    // [título del apartado, [[icono, tarea, pasos, nota (opcional), práctica (opcional)]…]]
+    // [título del apartado, [[icono, tarea, pasos, nota, destino, palabras, práctica (opcional)]…]]
+    // destino: adónde lleva su botón «Ir a…» (GUIA_IR), o '' sin botón. palabras: otras formas de buscarla; no se ven.
     const GUIA = [
       ['Cada día', [
         [ICONO_ABRIR_PASE, 'Pasar lista', [
           'En Inicio, toca la clase.',
           'Todos empiezan como asistidos. Toca solo a quien falte.',
           'Toca «Guardar». Si pone «Guardar y seguir», después se abre la siguiente lista sin pasar.'
-        ], '¿Te has equivocado? Toca otra vez a esa persona.', true],
+        ], '¿Te has equivocado? Toca otra vez a esa persona.', 'hoy', 'asistencia clase marcar apuntar quien falta falto vino guardar', true],
         [ICONO_NOTA, 'Justificar una falta o apuntar algo', [
           'En la lista, toca los tres puntos «⋮» de la persona.',
           'Elige el estado, por ejemplo «Justificada».',
           'Si hace falta, escribe una observación, toca «Hecho» y guarda la lista.'
-        ], 'Sin detalles médicos en las observaciones.'],
+        ], 'Sin detalles médicos en las observaciones.', 'hoy', 'justificada justificante medico enfermo enferma ausencia aviso observacion nota comentario'],
         [ICONO_ALTAS, 'Alguien viene solo un día', [
           'En la lista, toca los tres puntos «⋮» de arriba.',
           'Toca «Añadir a alguien solo hoy…».',
           'Búscalo y toca «Añadir». Después, guarda la lista.'
-        ], 'Para quien viene a probar o de visita. No cuenta como alta.'],
+        ], 'Para quien viene a probar o de visita. No cuenta como alta.', 'hoy', 'probar prueba visita invitado invitada suelto hoy'],
         [ICONO_SIN_CLASE, 'No hubo clase', [
           'Abre la lista de esa clase.',
           'Toca los tres puntos «⋮» de arriba y «No hubo clase…».',
           'Escribe el motivo si quieres y toca «Sin clase».'
-        ]]
+        ], '', 'hoy', 'cancelar cancelada suspender suspendida anular sin monitora enferma']
       ]],
       ['Si algo queda por hacer', [
         [ICONO_ABRIR_PASE, 'Se me olvidó una lista', [
           'En Inicio, toca «Pendientes».',
           'Toca la clase, marca quién faltó y guarda.'
-        ], 'Si ese día no hubo clase, toca sus tres puntos «⋮» y «No hubo clase…».'],
+        ], 'Si ese día no hubo clase, toca sus tres puntos «⋮» y «No hubo clase…».', 'pendientes', 'olvido olvidada pendiente atrasada pasar otro dia ayer anterior'],
         [ICONO_NOTA, 'Corregir una lista ya guardada', [
           'Abre «Historial» y elige el grupo y el mes.',
           'Toca la casilla para cambiar entre asistido y falta.',
           'Para otro estado, mantén pulsada la casilla.'
-        ], 'Se guarda solo.'],
+        ], 'Se guarda solo.', 'historial', 'cambiar modificar editar arreglar error equivocado equivocada historial falta casilla'],
         [ICONO_GUIA_NUBE, 'Se ha ido internet al guardar', [
           'No cierres la app: la lista se envía sola cuando vuelve internet.',
           'Si la cerraste, ábrela con internet y toca «Reintentar ahora» en Inicio.'
-        ], 'Tus marcas no se pierden.']
+        ], 'Tus marcas no se pierden.', '', 'wifi conexion cobertura datos red sin error perder reintentar enviar']
       ]],
       ['Usuarios y grupos', [
         [ICONO_ALTAS, 'Dar de alta', [
           'En Inicio, abre «Mis grupos» y toca los tres puntos «⋮» del grupo.',
           'Toca «Altas y bajas» y después «Alta».',
           'Busca a la persona por su nombre o su ID y toca «Inscribir».'
-        ], 'Si no aparece, rellena sus datos en «¿No aparece?», con su ID del centro.'],
+        ], 'Si no aparece, rellena sus datos en «¿No aparece?», con su ID del centro.', 'alta', 'apuntar inscribir anadir meter nuevo nueva usuario persona lista de espera'],
         [ICONO_GUIA_CAMBIO, 'Dar de baja o cambiar de grupo', [
           'En Inicio, abre «Mis grupos» y toca los tres puntos «⋮» del grupo.',
           'Toca «Altas y bajas» y, en la lista, a la persona.',
           'Elige «Dar de baja» o «Cambiar de grupo» y rellena la fecha.'
-        ], 'En una baja, la fecha es el último día que está en el grupo.'],
+        ], 'En una baja, la fecha es el último día que está en el grupo.', 'lista', 'borrar quitar eliminar sacar se va deja mover pasar a otro grupo usuario persona'],
         [ICONO_TELEFONO, 'Alguien lleva varias faltas', [
           'En Inicio, toca «A vigilar».',
           'Toca el teléfono para llamar.',
           'Después, toca «Ya he hablado» y elige qué ha dicho.'
-        ], 'Si no hay nadie con varias faltas seguidas, «A vigilar» no sale.'],
+        ], 'Si no hay nadie con varias faltas seguidas, «A vigilar» no sale.', 'vigilar', 'vigilar telefono llamar hablar hablado no viene deja de venir seguidas falta'],
         [ICONO_SIN_CLASE, 'Apuntar un día libre del grupo', [
           'En Gestión, toca «Días libres» y «Añadir día».',
           'Elige el día, el tipo y el grupo, y guarda.'
-        ], 'Así esa clase no sale en «Pendientes».']
+        ], 'Así esa clase no sale en «Pendientes».', 'dias', 'festivo fiesta puente vacaciones no hay clase cerrado']
       ]]
     ];
 
-    function irGuia() {
-      app.guiaPrueba = {};
+    // Botón del final de cada tarea. Solo lleva a la pantalla: no guarda ni cambia nada.
+    const GUIA_IR = {
+      hoy: 'Ir a las clases de hoy', pendientes: 'Ver pendientes', historial: 'Ir al Historial', alta: 'Ir a Altas y bajas',
+      lista: 'Ir a Altas y bajas', vigilar: 'Ver «A vigilar»', dias: 'Ir a Días libres'
+    };
+
+    /** volviendo: desde donde llevó un botón «Ir a…»; se conservan lo buscado y las tareas abiertas. */
+    function irGuia(volviendo) {
+      if (!volviendo) { app.guiaPrueba = {}; app.guiaTexto = ''; app.guiaAbiertas = {}; }
+      app.desdeGuia = null;
       pantallaSecundaria('g-guia', 'Guía rápida', 'Cómo se hace cada cosa', volverGestion);
-      pintar(GUIA.map(function (s) {
-        return '<h2 class="seccion">' + esc(s[0]) + '</h2><div class="lista">' + s[1].map(htmlTareaGuia).join('') + '</div>';
-      }).join('') + '<div class="lista separado">' + entradaGestion('g-gestos', 'gestos', 'Gestos', 'Atajos con el dedo') + '</div>');
+      pintar('<div class="campo buscador"><label for="textoGuia">¿Qué quieres hacer?</label>' +
+        '<input type="search" id="textoGuia" autocomplete="off" enterkeyhint="search" value="' + esc(app.guiaTexto) + '"></div>' +
+        '<div id="resultadosGuia" aria-live="polite">' + htmlResultadosGuia() + '</div>');
+    }
+    function volverGuia() { irGuia(true); }
+    /** Para «Volver»: si la guía está debajo de la pantalla que se abre, se vuelve a ella y no a Gestión. */
+    function volverGuiaOGestion() { return app.pila.indexOf('g-guia|Guía rápida') >= 0 ? volverGuia : volverGestion; }
+
+    function buscarGuia() {
+      app.guiaTexto = $('textoGuia').value;
+      app.guiaAbiertas = {};
+      $('resultadosGuia').innerHTML = htmlResultadosGuia();
+    }
+    function limpiarGuia() {
+      $('textoGuia').value = '';
+      buscarGuia();
+      window.scrollTo(0, 0);
+    }
+
+    // Palabras que no ayudan a buscar («cómo dar de baja a una persona» busca «dar», «baja» y «persona»).
+    const VACIAS_GUIA = ' A AL ALGUIEN COMO CON DE DEL EL EN ES HACER HACE HA LA LAS LO LOS ME MI PARA POR PUEDO QUE QUIERO SE SI SU UN UNA Y ';
+    function palabrasGuia(texto) { return paraBuscar(texto).split(/[^A-Z0-9]+/).filter(Boolean); }
+
+    /**
+     * Tareas y gestos que tienen todas las palabras (por su principio, y en singular o plural). Primero se mira en
+     * los títulos y en las palabras ocultas; solo si ahí no hay nada, en los pasos: casi todos dicen «lista» o «toca».
+     */
+    function filtrarGuia(texto) {
+      const buscadas = palabrasGuia(texto).filter(function (p) { return VACIAS_GUIA.indexOf(' ' + p + ' ') < 0; })
+        .map(function (p) { return p.length > 3 ? p.replace(/S$/, '') : p; });
+      if (!buscadas.length) return null;
+      const tiene = function (t) {
+        const palabras = palabrasGuia(t);
+        return buscadas.every(function (b) { return palabras.some(function (p) { return p.indexOf(b) === 0; }); });
+      };
+      const tareas = [].concat.apply([], GUIA.map(function (s) { return s[1]; }));
+      const gestos = [].concat.apply([], GESTOS.map(function (s) { return s[1]; }));
+      const r = {
+        tareas: tareas.filter(function (t) { return tiene(t[1] + ' ' + t[5]); }),
+        gestos: gestos.filter(function (x) { return tiene(x[0]); })
+      };
+      if (r.tareas.length || r.gestos.length) return r;
+      return {
+        tareas: tareas.filter(function (t) { return tiene([t[1], t[2].join(' '), t[3], t[5]].join(' ')); }),
+        gestos: gestos.filter(function (x) { return tiene(x.join(' ')); })
+      };
+    }
+
+    function htmlResultadosGuia() {
+      const r = filtrarGuia(app.guiaTexto);
+      if (!r) {
+        return GUIA.map(function (s) {
+          return '<h2 class="seccion">' + esc(s[0]) + '</h2><div class="lista">' + s[1].map(htmlTareaGuia).join('') + '</div>';
+        }).join('') + '<div class="lista separado">' + entradaGestion('g-gestos', 'gestos', 'Gestos', 'Atajos con el dedo') + '</div>';
+      }
+      if (!r.tareas.length && !r.gestos.length) {
+        return '<p class="vacio">No hay nada con esas palabras.</p><button type="button" class="boton ancho" data-accion="guia-limpiar">Ver toda la guía</button>';
+      }
+      if (r.tareas.length === 1 && !r.gestos.length) app.guiaAbiertas[r.tareas[0][1]] = true;   // la única, ya abierta
+      return (r.tareas.length ? '<div class="lista">' + r.tareas.map(htmlTareaGuia).join('') + '</div>' : '') +
+        (r.gestos.length ? '<h2 class="seccion">Gestos</h2><div class="lista">' + r.gestos.map(htmlGesto).join('') + '</div>' : '');
     }
 
     // Abrir una tarea no cierra las demás: si se cerrara una de más arriba, la pantalla daría un salto.
     function htmlTareaGuia(t) {
-      return '<details class="tarea-guia"><summary><span class="icono-entrada" aria-hidden="true">' + t[0] + '</span><span>' + esc(t[1]) + '</span></summary>' +
+      return '<details class="tarea-guia" data-tarea="' + esc(t[1]) + '"' + (app.guiaAbiertas[t[1]] ? ' open' : '') + '>' +
+        '<summary><span class="icono-entrada" aria-hidden="true">' + t[0] + '</span><span>' + esc(t[1]) + '</span></summary>' +
         '<div class="cuerpo-guia"><ol>' + t[2].map(function (p) { return '<li><span>' + esc(p) + '</span></li>'; }).join('') + '</ol>' +
-        (t[3] ? '<p class="nota-guia">' + esc(t[3]) + '</p>' : '') + (t[4] ? htmlPruebaGuia() : '') + '</div></details>';
+        (t[3] ? '<p class="nota-guia">' + esc(t[3]) + '</p>' : '') + (t[6] ? htmlPruebaGuia() : '') +
+        (t[4] ? '<button type="button" class="boton primario ancho ir-guia" data-accion="guia-ir" data-destino="' + t[4] +
+          '" data-en-curso="Buscando…">' + esc(GUIA_IR[t[4]]) + '</button>' : '') + '</div></details>';
+    }
+    // «toggle» no sube por la página: se escucha al bajar.
+    document.addEventListener('toggle', function (ev) {
+      const tarea = app.vista === 'g-guia' && ev.target.getAttribute('data-tarea');
+      if (tarea) app.guiaAbiertas[tarea] = ev.target.open;
+    }, true);
+
+    // --- Botones «Ir a…» (27-dic-2026) ---
+    // Inicio y el Historial son pestañas: con app.desdeGuia se abren encima de la guía, con «Volver» (pantallaPrincipal).
+
+    function irDesdeGuia(destino) {
+      if (destino === 'dias') { irDias(); return; }
+      if (destino === 'historial') { app.desdeGuia = 'historial'; irHistorial(); return; }
+      if (destino === 'alta' || destino === 'lista') { elegirGrupoGuia(destino); return; }
+      if (destino === 'pendientes') {
+        siHayGuia('api_inicio', [app.init.hoy], function (d) { return pendientesDe(d).length; }, 'No tienes listas pendientes.', destino);
+      } else if (destino === 'vigilar') {
+        siHayGuia('api_vigilar', [], function (d) { return d.usuarios.length; }, 'Ahora no hay nadie con varias faltas seguidas.', destino);
+      } else abrirInicioGuia(destino);
+    }
+
+    /** Va a Inicio solo si allí hay algo que ver; si no, lo dice y se queda en la guía. */
+    function siHayGuia(funcion, args, cuantos, textoNada, destino) {
+      const n = app.nav;
+      if (!estaEnMemoria(funcion, args)) ocuparBoton();
+      pedirCon(false, funcion, args).then(function (d) {
+        soltarBotones();
+        if (n !== app.nav) return;
+        if (cuantos(d)) abrirInicioGuia(destino);
+        else aviso(textoNada);
+      }, function (e) { soltarBotones(); if (n === app.nav) avisoError(e); });
+    }
+
+    /** Inicio de hoy, con desplegado solo lo que se va a ver. */
+    function abrirInicioGuia(destino) {
+      app.fecha = app.init.hoy;
+      app.pendientesAbiertos = destino === 'pendientes';
+      app.vigilarAbierto = destino === 'vigilar';
+      app.desdeGuia = 'inicio';
+      irInicio();
+    }
+
+    /** Altas y bajas es de un grupo: se elige antes, salvo que solo haya uno. */
+    function elegirGrupoGuia(pestana) {
+      const grupos = app.init.grupos;
+      if (!grupos.length) { aviso('No tienes grupos todavía.'); return; }
+      if (grupos.length === 1) { abrirGrupo(grupos[0].grupo_id, pestana, volverGuia); return; }
+      abrirPanel('<div><h3>¿De qué grupo?</h3><div class="menu-opciones">' + grupos.map(function (g) {
+        return '<button type="button" class="opcion-menu" data-accion="guia-grupo" data-grupo="' + esc(g.grupo_id) + '" data-pestana="' + pestana + '">' +
+          iconoTaller(g.taller) + '<span class="opcion-texto">' + esc(tallerYGrupo(g.taller, g.nombre)) + (horario(g) ? '<small>' + esc(horario(g)) + '</small>' : '') + '</span></button>';
+      }).join('') + '</div></div>', true);
     }
 
     /** Dos filas como las de la lista, para probar a tocar. No guardan nada. */

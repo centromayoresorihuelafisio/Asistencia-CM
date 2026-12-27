@@ -1076,12 +1076,14 @@
 
     /** Prepara una pantalla principal (con barra inferior). */
     function pantallaPrincipal(seccion, titulo, sub) {
-      cambiarPantalla(true, seccion, seccion);
+      // Abierta con un botón de la guía (27-dic-2026): queda encima de la guía y lleva «Volver».
+      if (app.desdeGuia !== seccion) app.desdeGuia = null;
+      cambiarPantalla(!app.desdeGuia, seccion, seccion);
       app.vista = seccion;
       app.pase = null;
       cerrarPanel();
       pie('');
-      barra(titulo, sub, null);
+      barra(titulo, sub, app.desdeGuia ? volverGuia : null);
       // Barra grande (5-nov-2026): el título va a 28 px al principio de la pantalla y pasa a la barra al desplazar.
       app.tituloGrande = { titulo: titulo, sub: sub || '' };
       $('barra').classList.add('grande');
@@ -1205,6 +1207,7 @@
     }
 
     function irSeccion(destino) {
+      if (app.desdeGuia) { app.desdeGuia = null; app.pila = app.pila.slice(-1); }   // la barra de abajo deja atrás la guía
       if (destino === 'historial') irHistorial();
       else if (destino === 'informe') irInforme();
       else if (destino === 'gestion') irGestion();

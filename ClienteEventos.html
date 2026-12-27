@@ -244,6 +244,9 @@
         case 'g-importar': irImportar(); break;
         case 'g-gestos': irGestos(); break;
         case 'g-guia': irGuia(); break;
+        case 'guia-limpiar': limpiarGuia(); break;
+        case 'guia-ir': irDesdeGuia(dato('destino')); break;
+        case 'guia-grupo': { const id = dato('grupo'); const pestana = dato('pestana'); cerrarPanel(); abrirGrupo(id, pestana, volverGuia); break; }
         case 'guia-probar': probarGuia(Number(dato('indice'))); break;
         case 'imp-otro': pie(''); pintarElegirArchivo(); break;
         case 'imp-grupo': abrirPanelGrupoImportar(dato('bloque')); break;
@@ -263,6 +266,7 @@
       quitarError(ev.target);
       if (ev.target.id === 'textoBuscar') buscar();
       if (ev.target.id === 'textoPersona') buscarPersona();
+      if (ev.target.id === 'textoGuia') buscarGuia();
       if (ev.target.id === 'gBuscarUsuario') programar(buscarUsuariosGestion);
       if (ev.target.id === 'textoSoloDia') buscarSoloDia();
       if (ev.target.id === 'gBuscarCambio') programar(buscarCambios);

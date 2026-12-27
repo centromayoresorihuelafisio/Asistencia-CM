@@ -94,12 +94,13 @@
         ['Elegir varios a la vez', 'Mantén pulsada una fila en Gestión › Usuarios o en la lista de un grupo.']
       ]]
     ];
+    function htmlGesto(g) {
+      return '<div class="fila-gesto"><strong>' + esc(g[0]) + '</strong><span>' + esc(g[1]) + '</span></div>';
+    }
     function irGestos() {
-      pantallaSecundaria('g-gestos', 'Gestos', 'Atajos con el dedo', volverGestion);
+      pantallaSecundaria('g-gestos', 'Gestos', 'Atajos con el dedo', volverGuiaOGestion());
       pintar(GESTOS.map(function (s) {
-        return '<h2 class="seccion">' + esc(s[0]) + '</h2><div class="lista">' + s[1].map(function (g) {
-          return '<div class="fila-gesto"><strong>' + esc(g[0]) + '</strong><span>' + esc(g[1]) + '</span></div>';
-        }).join('') + '</div>';
+        return '<h2 class="seccion">' + esc(s[0]) + '</h2><div class="lista">' + s[1].map(htmlGesto).join('') + '</div>';
       }).join(''));
     }
 
