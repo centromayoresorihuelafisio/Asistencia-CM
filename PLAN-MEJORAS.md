@@ -15,7 +15,7 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
   2. `$OutputEncoding=[Text.ASCIIEncoding]::new(); @{tokens=@{default=(Get-Content -Raw "$HOME\.clasprc.json" | ConvertFrom-Json).tokens.default}} | ConvertTo-Json -Depth 5 -Compress | gh secret set CLASPRC_JSON --repo centromayoresorihuelafisio/Asistencia-CM`
   3. `gh auth switch --user fabio291090`
   4. Repetir la publicación (`gh workflow run pwa.yml`) y comprobar que acaba en verde.
-- [ ] **Ver el rediseño 2 en el móvil**: la franja de arriba ya está bien; falta probar la entrada con Google.
+- [x] **Ver el rediseño 2 en el móvil**: la franja de arriba y la entrada con Google, bien (27-dic-2026).
 
 ## 1. Resumen
 
