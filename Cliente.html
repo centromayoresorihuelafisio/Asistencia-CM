@@ -510,7 +510,10 @@
     // Las lecturas se recuerdan por función y argumentos: volver a una pantalla ya vista no espera al servidor.
     // Cada escritura olvida solo lo que deja anticuado (anticuar) y la precarga lo vuelve a pedir en segundo plano.
 
-    const memoria = {};          // clave → { funcion, args, promesa, listo, datos }
+    // Los grupos, las fichas y Gestión no se olvidan, envejecen (27-dic-2026): se abren al momento con lo que había («antes»)
+    // y se ponen al día al llegar lo nuevo.
+
+    const memoria = {};          // clave → { funcion, args, promesa, listo, datos, antes, enLote }
     let memoriaDesde = Date.now();
     const REFRESCO_MS = 10 * 60 * 1000;
 
@@ -524,14 +527,17 @@
     function pedirCon(conCarga, funcion, args) {
       const clave = claveMemoria(funcion, args);
       let e = memoria[clave];
-      if (!e) {
-        e = memoria[clave] = { funcion: funcion, args: args, listo: false, datos: null };
+      if (!e || !e.promesa) {
+        e = memoria[clave] = { funcion: funcion, args: args, listo: false, datos: null, antes: e ? e.antes : null };
         e.promesa = llamarSinCarga(false, funcion, args).then(function (d) {
-          if (memoria[clave] === e) { e.datos = d; e.listo = true; }
+          if (memoria[clave] === e) {
+            e.datos = d; e.listo = true; e.antes = null;
+            if (funcion === 'api_fichas') repartirFichas(e);
+          }
           if (funcion === 'api_inicio') actualizarInsignia();
           return d;
         }, function (err) {
-          if (memoria[clave] === e) delete memoria[clave];
+          if (memoria[clave] === e) dejarAntes(clave, e, e.antes);
           throw err;
         });
       }
@@ -541,7 +547,11 @@
       return e.promesa.then(function (d) { cargando(-1); return copia(d); },
         function (err) { cargando(-1); throw err; });
     }
-    function tieneMemoria(funcion, args) { return !!memoria[claveMemoria(funcion, args)]; }
+    /** Ya está, o ya se ha pedido. */
+    function tieneMemoria(funcion, args) {
+      const e = memoria[claveMemoria(funcion, args)];
+      return !!(e && e.promesa);
+    }
     /** Ya está la respuesta (no solo pedida): la pantalla se puede pintar sin esqueleto. */
     function estaEnMemoria(funcion, args) {
       const e = memoria[claveMemoria(funcion, args)];
@@ -552,6 +562,37 @@
     function deMemoria(funcion, args) {
       const e = memoria[claveMemoria(funcion, args)];
       return e && e.listo ? copia(e.datos) : null;
+    }
+
+    /** Copia de lo que había antes de un cambio, mientras no llega lo nuevo, o null. */
+    function loDeAntes(funcion, args) {
+      const e = memoria[claveMemoria(funcion, args)];
+      return e && !e.listo && e.antes ? copia(e.antes) : null;
+    }
+    function dejarAntes(clave, e, antes) {
+      if (antes) memoria[clave] = { funcion: e.funcion, args: e.args, listo: false, datos: null, promesa: null, antes: antes };
+      else delete memoria[clave];
+    }
+    const QUE_ENVEJECEN = ['api_grupo', 'api_usuario', 'api_gestion'];
+    /** Como olvidar(), pero conserva lo que había para enseñarlo mientras llega lo nuevo (cargarPantalla). */
+    function envejecer(funcion) {
+      if (funcion === 'api_usuario') olvidar('api_fichas');   // y si están llegando, ya no valen
+      Object.keys(memoria).forEach(function (k) {
+        const e = memoria[k];
+        if (e.funcion === funcion) dejarAntes(k, e, e.listo ? e.datos : e.antes);
+      });
+    }
+
+    /** Llegan todas las fichas juntas (api_fichas): cada una queda como si se hubiera pedido suelta (api_usuario). */
+    function repartirFichas(lote) {
+      lote.datos.forEach(function (f) {
+        const args = [f.usuario.usuario_id];
+        const clave = claveMemoria('api_usuario', args);
+        const e = memoria[clave];
+        if (e && e.promesa && !e.listo) return;   // se está pidiendo suelta, porque se ha abierto
+        memoria[clave] = { funcion: 'api_usuario', args: args, listo: true, datos: f, promesa: Promise.resolve(f), antes: null, enLote: true };
+      });
+      lote.datos = null;   // no se guardan dos veces
     }
 
     /** Olvida las respuestas de una función (todas, o las que cumplan el filtro sobre sus argumentos). */
@@ -567,7 +608,9 @@
 
     /** Qué deja anticuado cada tipo de cambio. */
     function anticuar(cambio, grupoId, fecha) {
-      const varias = function (lista) { lista.forEach(function (f) { olvidar(f); }); };
+      const varias = function (lista) {
+        lista.forEach(function (f) { if (QUE_ENVEJECEN.indexOf(f) >= 0) envejecer(f); else olvidar(f); });
+      };
       if (cambio === 'sesion') {
         // Pase de lista guardado o cancelado
         olvidar('api_sesion', function (g, f) { return g === grupoId && f === fecha; });
@@ -633,6 +676,7 @@
       llamarSinCarga(false, t.funcion, t.args).then(function (d) {
         if (memoria[clave] === e) {
           e.datos = d;
+          if (t.funcion === 'api_fichas') repartirFichas(e);
           if (t.funcion === 'api_inicio') actualizarInsignia();
         }
         fin();
@@ -641,7 +685,7 @@
     function renovarMemoria() {
       Object.keys(memoria).forEach(function (k) {
         const e = memoria[k];
-        if (e.listo) colaFondo.push({ funcion: e.funcion, args: e.args, renovar: true });
+        if (e.listo && !e.enLote) colaFondo.push({ funcion: e.funcion, args: e.args, renovar: true });
       });
       siguienteFondo();
     }
@@ -668,11 +712,17 @@
       precargarPestanas();
       pedirCon(false, 'api_inicio', [app.fecha]).then(function (d) {
         app.ultimoInicio = d;
+        precargarGruposYFichas();   // detrás de los pases de lista, que se ponen delante
         precargarSesiones(d);
         const mes = app.hist.mes || app.init.hoy.substring(0, 7);
         if (app.init.grupos.length) enCola('api_historial', [app.hist.grupo_id || grupoInicialHistorial(mes), mes], true);
         precargarResto();
       }, precargarResto);
+    }
+    /** Los grupos y, de una sola vez, las fichas de todos los usuarios (27-dic-2026). */
+    function precargarGruposYFichas() {
+      enCola('api_fichas', [], true);
+      app.init.grupos.slice().reverse().forEach(function (g) { enCola('api_grupo', [g.grupo_id], true); });
     }
     function precargarPestanas() {
       const p = periodoInforme();
@@ -699,6 +749,7 @@
       enCola('api_usuariosGestion', ['']);
       if (esAdmin()) enCola('api_configuracion', [], false, function (d) { app.conf = d; });
       grupos.forEach(function (g) { enCola('api_grupo', [g.grupo_id]); });
+      enCola('api_fichas', []);
       enCola('api_usuariosAlta', []);
     }
 
@@ -838,9 +889,18 @@
      * llama a alPreparar (abre la pantalla y pinta su esqueleto) y, cuando llegan, a alPintar(d, true); si falla,
      * pinta el error con «Reintentar» (reintentar). Si mientras tanto se ha ido a otra pantalla, se ignora.
      * refresco: vuelve a cargar la pantalla abierta tras guardar algo; sin esqueleto, y un fallo sale en un aviso.
+     * alActualizar (grupos, fichas y Gestión): si algo ha cambiado y lo nuevo no ha llegado, se pinta al momento lo que había y
+     * se llama a alActualizar(d) cuando llega, si sigue abierta.
      */
-    function cargarPantalla(funcion, args, alPreparar, alPintar, reintentar, refresco) {
+    function cargarPantalla(funcion, args, alPreparar, alPintar, reintentar, refresco, alActualizar) {
       const lista = estaEnMemoria(funcion, args);
+      const antes = alActualizar && !lista && !refresco ? loDeAntes(funcion, args) : null;
+      if (antes) {
+        alPintar(antes, false);
+        const abierta = siSiguePara();
+        return pedirCon(false, funcion, args).then(function (d) { abierta(alActualizar)(d); },
+          function () { /* sin conexión: se queda lo que había */ });
+      }
       if (!lista && !refresco) alPreparar();
       const n = app.nav;
       return pedirCon(true, funcion, args).then(function (d) {

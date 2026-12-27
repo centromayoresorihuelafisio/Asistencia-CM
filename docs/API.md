@@ -35,6 +35,7 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | `api_guardarGrupo(datos)` | Crea (sin `grupo_id`) o modifica un grupo; `taller_nuevo` crea el taller. Si cambia el horario, `desde` = primer día del nuevo o `siempre` (hoy, si no viene). Monitora: solo sus grupos; el nuevo, a su nombre; no cambia `monitoras` (regla 10) |
 | `api_usuariosGestion(texto)` | Busca usuarios (máx. 100). Cada uno con `propio`; a la monitora, el teléfono solo de los suyos (regla 10) |
 | `api_usuario(usuario_id)` | Ficha: datos, inscripciones (con `dias` y `hora` de hoy), asistencia del curso y `ultima: { fecha, grupo }` (última vez que vino, o `null`). Monitora: solo usuarios de sus grupos, y solo con sus grupos |
+| `api_fichas()` | 27-dic-2026. Las fichas de todos los usuarios activos que puede ver, iguales que las de `api_usuario`, en una sola llamada (`fichasDe_`). Para tenerlas ya cargadas |
 | `api_guardarUsuario(datos, nuevo)` | Crea o modifica un usuario. Al crear, igual que `api_altaUsuario` con los parecidos. Monitora: modifica solo los de sus grupos |
 | `api_borrarDatosUsuario(usuario_id)` | 26-dic-2026. Solo admin. Borra nombre, teléfono, observaciones y motivos de baja de quien ya no está en ningún grupo, y conserva su ID y sus cifras (`Cambios.gs`) |
 | `api_cambios(texto)` | 26-dic-2026. Solo admin. Últimos 200 cambios que coincidan: `{ total, cambios: [{ cuando, quien, accion, usuario_id, nombre, grupo, fecha, antes, despues }] }` |

@@ -21,7 +21,10 @@
       }, function (d) {
         app.gest = d;
         pintarGestion();
-      }, irGestion);
+      }, irGestion, false, function (d) {
+        app.gest = d;
+        pintarGestion();
+      });
     }
 
     // Entrada de Gestión o de Ajustes → icono de ClienteIconos.html

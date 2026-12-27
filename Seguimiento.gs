@@ -53,10 +53,9 @@ function habladosHasta_() {
   return mapa;
 }
 
-/** Conversaciones de un usuario en los grupos visibles, la última primero. */
-function seguimientoDe_(usuarioId, visible) {
-  return leerSiExiste_(HOJAS.SEGUIMIENTO).filter(function (s) { return normalizarId_(s.usuario_id) === usuarioId && visible(s.grupo_id); })
-    .map(function (s) { return { cuando: s.cuando, quien: nombreDeCorreo_(s.quien), motivo: s.motivo, nota: s.nota, hasta: s.hasta }; }).reverse();
+/** Un «Ya he hablado» para la ficha (fichasDe_). */
+function seguimientoParaCliente_(s) {
+  return { cuando: s.cuando, quien: nombreDeCorreo_(s.quien), motivo: s.motivo, nota: s.nota, hasta: s.hasta };
 }
 
 // ---------- Plazas y lista de espera ----------

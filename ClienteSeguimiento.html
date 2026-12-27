@@ -27,7 +27,7 @@
         cerrarPanel();
         aviso('Apuntado: ' + nombreVisible(u.nombre) + ' ya no sale en los avisos.');
         olvidar('api_vigilar');
-        olvidar('api_usuario');
+        envejecer('api_usuario');
         pedirCon(false, 'api_vigilar', []).then(function (v) { if (app.vista === 'inicio') ponerVigilar(v); }, function () { /* al volver a Inicio se pide otra vez */ });
       }).catch(avisoError);
     }

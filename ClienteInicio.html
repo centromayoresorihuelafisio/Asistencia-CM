@@ -71,10 +71,7 @@
           '<div class="pila">' + (botones || '') + '<button type="button" class="boton ancho" data-accion="cerrar-panel">Cerrar</button></div></div>');
       };
       const sigue = function () { return numero === app.personaAbierta && app.vista === 'buscar-persona' && panelAbierto() && $('cuerpoPersona'); };
-      if (!tieneMemoria('api_usuario', [usuarioId])) poner('<p class="vacio">Cargando…</p>');
-      else poner('');
-      pedirCon(false, 'api_usuario', [usuarioId]).then(function (d) {
-        if (!sigue()) return;
+      const mostrar = function (d) {
         const u = d.usuario;
         const hoy = app.init.hoy;
         const grupos = d.inscripciones.filter(function (i) { return !i.fecha_baja || i.fecha_baja >= hoy; });
@@ -89,7 +86,15 @@
             : 'Todavía no consta que haya venido') + '.</p>' + (u.telefono ? '' : '<p>Sin teléfono.</p>'),
           (u.telefono ? '<a class="boton primario ancho" href="tel:' + esc(u.telefono) + '">' + ICONO_TELEFONO + ' Llamar al ' + esc(formatoTelefono(u.telefono)) + '</a>' : '') +
           '<button type="button" class="boton ancho" data-accion="ficha" data-usuario="' + esc(usuarioId) + '" data-nombre="' + esc(nombre) + '">Abrir ficha</button>');
-      }).catch(function (e) { if (sigue()) $('cuerpoPersona').innerHTML = '<p class="vacio">' + esc(e.message) + '</p>'; });
+      };
+      // Al momento con lo que haya; si es de antes de un cambio, se pone al día al llegar lo nuevo.
+      const ya = deMemoria('api_usuario', [usuarioId]);
+      const visto = ya || loDeAntes('api_usuario', [usuarioId]);
+      if (visto) mostrar(visto); else poner('<p class="vacio">Cargando…</p>');
+      if (ya) return;
+      pedirCon(false, 'api_usuario', [usuarioId]).then(function (d) {
+        if (sigue() && JSON.stringify(d) !== JSON.stringify(visto)) mostrar(d);
+      }).catch(function (e) { if (sigue() && !visto) $('cuerpoPersona').innerHTML = '<p class="vacio">' + esc(e.message) + '</p>'; });
     }
 
     /** Flechas y deslizar de Inicio: un día antes o después, sin pasar de hoy. Devuelve si ha cambiado. */

@@ -15,7 +15,7 @@
         if (conEsqueleto) barra(d.grupo.nombre, subGrupo(d), vuelta);
         else pantallaSecundaria('grupo', titulo, subGrupo(d), vuelta);
         pintarGrupo();
-      }, function () { abrirGrupo(grupoId, pestana, vuelta); });
+      }, function () { abrirGrupo(grupoId, pestana, vuelta); }, false, function () { refrescarGrupo(grupoId); });
     }
 
     /** Subtítulo de Altas y bajas: el taller (si no está ya en el nombre) y cuántos inscritos hay. */

@@ -321,7 +321,15 @@
         if (conEsqueleto) barra(nombreVisible(u.nombre), 'ID ' + u.usuario_id, vuelta);
         else pantallaSecundaria('ficha', nombreVisible(u.nombre), 'ID ' + u.usuario_id, vuelta, usuarioId);
         pintarFicha();
-      }, function () { abrirFicha(usuarioId, volver, nombre); }, refresco);
+      }, function () { abrirFicha(usuarioId, volver, nombre); }, refresco, function (d) {
+        // Lo nuevo, si cambia algo y no se está usando la ficha (un panel o «Inscribir en un grupo» abiertos)
+        d.volver = vuelta;
+        const igual = JSON.stringify(app.ficha) === JSON.stringify(d);
+        app.ficha = d;
+        if (igual || panelAbierto() || document.querySelector('#vista details[open]')) return;
+        $('barraTitulo').textContent = nombreVisible(d.usuario.nombre);
+        pintarFicha();
+      });
     }
 
     function pintarFicha() {
@@ -366,7 +374,11 @@
 
     /** Panel «Editar» de la ficha: nombre, teléfono, activo y, solo el admin, borrar sus datos personales. */
     function abrirEditarFicha() {
-      const u = app.ficha.usuario;
+      const sigue = siSiguePara();
+      // Se editan siempre los datos al día, aunque la ficha se haya abierto con los de antes de un cambio.
+      pedir('api_usuario', app.ficha.usuario.usuario_id).then(sigue(function (d) { pintarEditarFicha(d.usuario); })).catch(avisoError);
+    }
+    function pintarEditarFicha(u) {
       abrirPanel('<div><h3>Editar datos</h3>' +
         '<div class="campo"><label for="uNombre">Apellidos y nombre</label><input type="text" id="uNombre" autocapitalize="characters" enterkeyhint="next" value="' + esc(u.nombre) + '"></div>' +
         '<div class="campo"><label for="uTelefono">Teléfono</label><input type="tel" id="uTelefono" inputmode="tel" enterkeyhint="done" value="' + esc(formatoTelefono(u.telefono)) + '"></div>' +

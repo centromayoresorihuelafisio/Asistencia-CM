@@ -319,7 +319,8 @@
           olvidar('api_sesion', function (g, f) { return g === grupoId && f === c.fecha; });
         });
         olvidar('api_historial', function (g, m) { return g === grupoId && meses[m]; });
-        ['api_inicio', 'api_informe', 'api_usuario'].forEach(function (f) { olvidar(f); });
+        ['api_inicio', 'api_informe'].forEach(function (f) { olvidar(f); });
+        envejecer('api_usuario');
         if (app.hist.guardandoCeldas || Object.keys(app.hist.cambios).length) return;   // vienen más: se refresca al final
         app.hist.cambiadas = {};
         if (app.vista === 'historial' && app.hist.grupo_id === grupoId) refrescarHistorialEnSitio();

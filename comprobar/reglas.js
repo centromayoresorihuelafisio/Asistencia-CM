@@ -582,6 +582,16 @@ const pruebas = {
     const suyos = c.bien(LUCIA, 'api_usuariosGestion', '').usuarios;
     const ajeno = suyos.find(u => !u.propio);
     assert.ok(ajeno && !c.como(LUCIA, 'api_usuario', ajeno.usuario_id).ok);
+    // Todas juntas: las mismas fichas que de una en una, y a la monitora solo las que puede abrir.
+    const suya = suyos.find(u => !u.propio && u.usuario_id !== ajeno.usuario_id).usuario_id;
+    c.bien(CARMEN, 'api_altaUsuario', 'COSTURA', { usuario_id: suya, fecha_alta: '2026-11-06' });
+    [CARMEN, LUCIA].forEach(quien => {
+      const todas = c.bien(quien, 'api_fichas');
+      assert.ok(todas.length);
+      todas.forEach(f => assert.deepStrictEqual(f, c.bien(quien, 'api_usuario', f.usuario.usuario_id)));
+    });
+    assert.ok(!c.bien(LUCIA, 'api_fichas').some(f => f.usuario.usuario_id === ajeno.usuario_id));
+    assert.ok(c.bien(CARMEN, 'api_fichas').some(f => f.usuario.usuario_id === ajeno.usuario_id));
     assert.ok(Math.abs(t.porcentaje - 100 * t.presentes / (t.presentes + t.ausentes)) < 0.1 || Math.abs(t.porcentaje - t.presentes / (t.presentes + t.ausentes)) < 0.001);
   }
 };

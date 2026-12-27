@@ -158,6 +158,10 @@ function api_usuario(usuario_id) {
   return responder_(function (m) { return fichaUsuario_(m, usuario_id); });
 }
 
+function api_fichas() {
+  return responder_(function (m) { return todasLasFichas_(m); });
+}
+
 function api_guardarUsuario(datos, nuevo) {
   return responder_(function (m) { return guardarUsuario_(m, datos, !!nuevo); });
 }
@@ -268,7 +272,7 @@ function accionesPWA_() {
     deshacerBaja: api_deshacerBaja, deshacerAlta: api_deshacerAlta, deshacerCancelar: api_deshacerCancelar,
     historial: api_historial, informe: api_informe, exportarInforme: api_exportarInforme,
     enviarInforme: api_enviarInforme, gestion: api_gestion, configuracion: api_configuracion, guardarGrupo: api_guardarGrupo,
-    usuariosGestion: api_usuariosGestion, usuario: api_usuario, guardarUsuario: api_guardarUsuario, usuariosEnBloque: api_usuariosEnBloque,
+    usuariosGestion: api_usuariosGestion, usuario: api_usuario, fichas: api_fichas, guardarUsuario: api_guardarUsuario, usuariosEnBloque: api_usuariosEnBloque,
     guardarDiaEspecial: api_guardarDiaEspecial, borrarDiaEspecial: api_borrarDiaEspecial,
     guardarEstado: api_guardarEstado, guardarConfig: api_guardarConfig, guardarLista: api_guardarLista,
     guardarMonitora: api_guardarMonitora, cerrarSesionesMonitora: api_cerrarSesionesMonitora, copiaAhora: api_copiaAhora,

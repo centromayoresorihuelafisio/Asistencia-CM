@@ -308,59 +308,89 @@ function usuariosGestion_(monitora, texto) {
 /** Ficha de un usuario. Una monitora, solo de los usuarios de sus grupos, y solo con sus grupos. */
 function fichaUsuario_(monitora, usuarioId) {
   const id = normalizarId_(usuarioId);
-  const u = usuariosPorId_()[id];
-  if (!u) throw errorApp_('No existe ningún usuario con el ID ' + id + '.');
+  if (!usuariosPorId_()[id]) throw errorApp_('No existe ningún usuario con el ID ' + id + '.');
   comprobarUsuarioDeMonitora_(monitora, id);
+  return fichasDe_(monitora, [id])[0];
+}
+
+/** Las fichas de todos los usuarios activos que puede ver, para que la app las tenga ya al abrirlas (27-dic-2026). */
+function todasLasFichas_(monitora) {
+  const suyos = usuariosDeMonitora_(monitora);
+  const usuarios = usuariosPorId_();
+  return fichasDe_(monitora, Object.keys(usuarios).filter(function (id) {
+    return id && usuarios[id].activo !== NO && (!suyos || suyos[id]);
+  }));
+}
+
+/** Fichas de esos usuarios (ya comprobado que los puede ver), recorriendo cada hoja una sola vez. */
+function fichasDe_(monitora, ids) {
+  const hoy = hoy_();
+  const usuarios = usuariosPorId_();
   const talleres = talleresPorId_();
   const grupos = {};
-  leerTabla_(HOJAS.GRUPOS).forEach(function (g) { grupos[g.grupo_id] = g; });
-  const visible = function (grupoId) { return esAdmin_(monitora) || puedeGrupo_(monitora, grupos[grupoId]); };
+  const visibles = {};
+  leerTabla_(HOJAS.GRUPOS).forEach(function (g) {
+    grupos[g.grupo_id] = g;
+    visibles[g.grupo_id] = puedeGrupo_(monitora, g);
+  });
+  const admin = esAdmin_(monitora);
+  const visible = function (grupoId) { return admin || !!visibles[grupoId]; };
   const tipos = tiposEstado_();
   const cfg = config_();
 
-  const inscripciones = leerTabla_(HOJAS.INSCRIPCIONES)
-    .filter(function (i) { return normalizarId_(i.usuario_id) === id && visible(i.grupo_id); })
-    .map(function (i) {
-      const g = grupos[i.grupo_id];
-      const h = g ? horarioEn_(g, hoy_()) : { dias: '', hora: '' };
-      return {
-        dias: h.dias, hora: h.hora,
-        inscripcion_id: i.inscripcion_id, grupo_id: i.grupo_id,
-        grupo: g ? (g.nombre || g.grupo_id) : i.grupo_id, taller: g ? nombreTaller_(g, talleres) : '',
-        fecha_alta: i.fecha_alta, fecha_baja: i.fecha_baja, motivo_baja: i.motivo_baja
-      };
-    })
-    .sort(function (a, b) { return a.fecha_alta < b.fecha_alta ? 1 : -1; });
+  const datos = {};
+  ids.forEach(function (id) { datos[id] = { inscripciones: [], porGrupo: {}, ultima: null, seguimiento: [] }; });
+
+  leerTabla_(HOJAS.INSCRIPCIONES).forEach(function (i) {
+    const f = datos[normalizarId_(i.usuario_id)];
+    if (!f || !visible(i.grupo_id)) return;
+    const g = grupos[i.grupo_id];
+    const h = g ? horarioEn_(g, hoy) : { dias: '', hora: '' };
+    f.inscripciones.push({
+      dias: h.dias, hora: h.hora,
+      inscripcion_id: i.inscripcion_id, grupo_id: i.grupo_id,
+      grupo: g ? (g.nombre || g.grupo_id) : i.grupo_id, taller: g ? nombreTaller_(g, talleres) : '',
+      fecha_alta: i.fecha_alta, fecha_baja: i.fecha_baja, motivo_baja: i.motivo_baja
+    });
+  });
 
   // Resumen de asistencia del curso actual, por grupo.
-  const porGrupo = {};
-  let ultima = null;   // última vez que vino, de cualquier curso
   asistenciaQueCuenta_().forEach(function (a) {   // sin las de sesiones canceladas (regla 5)
-    if (normalizarId_(a.usuario_id) !== id || !visible(a.grupo_id)) return;
-    if (tipos[a.estado] && tipos[a.estado].tipo === TIPO_ESTADO.PRESENTE && (!ultima || a.fecha > ultima.fecha)) {
+    const f = datos[normalizarId_(a.usuario_id)];
+    if (!f || !visible(a.grupo_id)) return;
+    // Última vez que vino, de cualquier curso
+    if (tipos[a.estado] && tipos[a.estado].tipo === TIPO_ESTADO.PRESENTE && (!f.ultima || a.fecha > f.ultima.fecha)) {
       const g = grupos[a.grupo_id];
-      ultima = { fecha: a.fecha, grupo: g ? (g.nombre || g.grupo_id) : a.grupo };
+      f.ultima = { fecha: a.fecha, grupo: g ? (g.nombre || g.grupo_id) : a.grupo };
     }
     if (cfg.inicio && a.fecha < cfg.inicio) return;
     if (cfg.fin && a.fecha > cfg.fin) return;
-    const r = porGrupo[a.grupo_id] = porGrupo[a.grupo_id] || { grupo: a.grupo, taller: a.taller, presentes: 0, ausentes: 0, justificadas: 0, neutros: 0 };
+    const r = f.porGrupo[a.grupo_id] = f.porGrupo[a.grupo_id] || { grupo: a.grupo, taller: a.taller, presentes: 0, ausentes: 0, justificadas: 0, neutros: 0 };
     sumarTipo_(r, tipos, a.estado);
   });
-  const asistencia = Object.keys(porGrupo).map(function (k) {
-    const r = porGrupo[k];
-    const g = grupos[k];
-    if (g) { r.grupo = g.nombre || k; r.taller = nombreTaller_(g, talleres); }
-    r.porcentaje = porcentaje_(r.presentes, r.ausentes);
-    return r;
+
+  leerSiExiste_(HOJAS.SEGUIMIENTO).forEach(function (s) {
+    const f = datos[normalizarId_(s.usuario_id)];
+    if (f && visible(s.grupo_id)) f.seguimiento.unshift(seguimientoParaCliente_(s));   // lo último, primero
   });
 
-  return {
-    usuario: { usuario_id: id, nombre: u.nombre, telefono: u.telefono, activo: u.activo !== NO },
-    inscripciones: inscripciones,
-    asistencia: asistencia,
-    ultima: ultima,
-    seguimiento: seguimientoDe_(id, visible)
-  };
+  return ids.map(function (id) {
+    const f = datos[id];
+    const u = usuarios[id];
+    return {
+      usuario: { usuario_id: id, nombre: u.nombre, telefono: u.telefono, activo: u.activo !== NO },
+      inscripciones: f.inscripciones.sort(function (a, b) { return a.fecha_alta < b.fecha_alta ? 1 : -1; }),
+      asistencia: Object.keys(f.porGrupo).map(function (k) {
+        const r = f.porGrupo[k];
+        const g = grupos[k];
+        if (g) { r.grupo = g.nombre || k; r.taller = nombreTaller_(g, talleres); }
+        r.porcentaje = porcentaje_(r.presentes, r.ausentes);
+        return r;
+      }),
+      ultima: f.ultima,
+      seguimiento: f.seguimiento
+    };
+  });
 }
 
 /**
