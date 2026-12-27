@@ -60,7 +60,7 @@
           'En Inicio, toca el aviso «personas con faltas».',
           'Toca el teléfono para llamar.',
           'Después, toca «Ya he hablado» y elige qué ha dicho.'
-        ], 'Cuenta las faltas de este trimestre. Si nadie llega al número de aviso, el aviso no sale.', 'vigilar', 'vigilar telefono llamar hablar hablado no viene deja de venir seguidas falta faltas trimestre'],
+        ], 'Cuenta las faltas de este trimestre en un mismo grupo; las de grupos distintos no se suman. Si nadie llega al número de aviso, el aviso no sale.', 'vigilar', 'vigilar telefono llamar hablar hablado no viene deja de venir seguidas falta faltas trimestre'],
         [ICONO_SIN_CLASE, 'Apuntar un día libre del grupo', [
           'En Gestión, toca «Días libres» y «Añadir día».',
           'Elige el día, el tipo y el grupo, y guarda.'
@@ -70,7 +70,7 @@
 
     // Botón del final de cada tarea. Solo lleva a la pantalla: no guarda ni cambia nada.
     const GUIA_IR = {
-      hoy: 'Ir a las clases de hoy', pendientes: 'Ver pendientes', historial: 'Ir al Historial', alta: 'Ir a Altas y bajas',
+      hoy: 'Ir a las clases de hoy', pendientes: 'Ver las listas sin pasar', historial: 'Ir al Historial', alta: 'Ir a Altas y bajas',
       lista: 'Ir a Altas y bajas', vigilar: 'Ver quién falta', dias: 'Ir a Días libres'
     };
 
@@ -165,7 +165,7 @@
       if (destino === 'historial') { app.desdeGuia = 'historial'; irHistorial(); return; }
       if (destino === 'alta' || destino === 'lista') { elegirGrupoGuia(destino); return; }
       if (destino === 'pendientes') {
-        siHayGuia('api_inicio', [app.init.hoy], function (d) { return pendientesDe(d).length; }, 'No tienes listas pendientes.', destino);
+        siHayGuia('api_inicio', [app.init.hoy], function (d) { return pendientesDe(d).length; }, 'No tienes listas sin pasar de otros días.', destino);
       } else if (destino === 'vigilar') {
         siHayGuia('api_vigilar', [], function (d) { return d.usuarios.length; }, 'Ahora nadie llega a las faltas del aviso en este trimestre.', destino);
       } else abrirInicioGuia(destino);

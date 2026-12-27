@@ -321,12 +321,13 @@
 
     function htmlVigilar(v) {
       if (!v || !v.usuarios.length) return '';
-      // Personas distintas: quien llega en dos grupos tiene dos filas, pero cuenta una vez.
+      // Las faltas se suman por grupo (usuariosAVigilar_), nunca entre grupos. Aquí, personas distintas: quien llega en dos
+      // grupos tiene dos filas, pero cuenta una vez.
       const vistas = {};
       v.usuarios.forEach(function (u) { vistas[u.usuario_id] = true; });
       const n = Object.keys(vistas).length;
       return '<details class="plegable" id="plegVigilar"' + (app.vigilarAbierto ? ' open' : '') + '><summary>' +
-        resumenPlegable('conFaltas', 'rojo', n + (n === 1 ? ' persona con faltas' : ' personas con faltas'), v.aviso + (Number(v.aviso) === 1 ? ' falta' : ' faltas') + ' o más este trimestre') +
+        resumenPlegable('conFaltas', 'rojo', n + (n === 1 ? ' persona con faltas' : ' personas con faltas'), v.aviso + ' o más en el mismo grupo') +
         '</summary><div class="lista">' + v.usuarios.map(function (u) {
           return filaPersona({ nombre: u.nombre, tocable: true,
             atributos: ' role="button" tabindex="0" data-accion="ficha" data-usuario="' + esc(u.usuario_id) + '" data-nombre="' + esc(u.nombre) + '"',

@@ -23,7 +23,7 @@
       abrirPanel('<div><h3>Taller del informe</h3><div class="menu-opciones">' + lista.map(function (t) {
         const elegido = t.taller_id === app.inf.taller_id;
         return '<button type="button" class="opcion-menu' + (elegido ? ' elegida' : '') + '" data-accion="taller-informe" data-taller="' + esc(t.taller_id) + '"' +
-          (elegido ? ' aria-current="true"' : '') + '>' + ICONO_TALLER + '<span class="opcion-texto">' + esc(t.taller) + '</span>' + (elegido ? ICONO_ELEGIDO : '') + '</button>';
+          (elegido ? ' aria-current="true"' : '') + '>' + (t.taller_id ? iconoTaller(t.taller) : ICONO_TALLER) + '<span class="opcion-texto">' + esc(t.taller) + '</span>' + (elegido ? ICONO_ELEGIDO : '') + '</button>';
       }).join('') + '</div></div>', true);
     }
 
@@ -110,7 +110,7 @@
         ICONO_PERIODO + '<span>' + esc(periodo) + '</span><span class="flecha-abajo" aria-hidden="true"></span></button>' +
         // El taller, como el periodo: un botón que abre un panel con las opciones (4-nov-2026; antes, un desplegable).
         '<button type="button" class="boton boton-periodo" data-accion="abrir-taller" aria-label="Taller: ' + esc(nombreTallerInforme()) + '. Cambiar el taller">' +
-        ICONO_TALLER + '<span class="texto-filtro">' + esc(nombreTallerInforme()) + '</span><span class="flecha-abajo" aria-hidden="true"></span></button></div>';
+        (app.inf.taller_id ? iconoTaller(nombreTallerInforme(), 'pequeno') : ICONO_TALLER) + '<span class="texto-filtro">' + esc(nombreTallerInforme()) + '</span><span class="flecha-abajo" aria-hidden="true"></span></button></div>';
 
       const d = inf.datos;
       if (d) {

@@ -537,6 +537,28 @@ const pruebas = {
     assert.strictEqual(c.inicioTrimestre_(c.config_(), '2027-05-01'), '2027-04-01');
     assert.strictEqual(c.inicioTrimestre_(c.config_(), '2026-08-01'), '');
   },
+  'Las faltas se suman por grupo: las de grupos distintos, no'() {
+    const c = app('2026-11-05');
+    const cfg = c.bien(CARMEN, 'api_configuracion').config;
+    c.bien(CARMEN, 'api_guardarConfig', Object.assign(cfg, { faltasAviso: 2 }));
+    // La misma persona, en los dos grupos que tienen clase
+    const id = c.bien(CARMEN, 'api_sesion', 'YOGA-SILLA', '2026-11-05').usuarios[0].usuario_id;
+    const falta = (grupo, fecha) => {
+      c.poner(fecha);
+      const d = c.bien(CARMEN, 'api_sesion', grupo, fecha);
+      assert.ok(d.usuarios.some(u => u.usuario_id === id), 'no está en ' + grupo);
+      c.bien(CARMEN, 'api_guardarSesion', payload(d, { registros: d.usuarios.map(u => ({ usuario_id: u.usuario_id, estado: u.usuario_id === id ? 'NOJ' : 'ASI', observaciones: '' })) }));
+    };
+    const enInicio = () => c.bien(CARMEN, 'api_vigilar').usuarios.filter(u => u.usuario_id === id).map(u => u.grupo_id + ':' + u.faltas);
+    if (!c.bien(CARMEN, 'api_sesion', 'YOGA-SUELO', '2026-11-05').usuarios.some(u => u.usuario_id === id)) {
+      c.bien(CARMEN, 'api_altaUsuario', 'YOGA-SUELO', { usuario_id: id, fecha_alta: '2026-11-01' });
+    }
+    falta('YOGA-SILLA', '2026-11-05');
+    falta('YOGA-SUELO', '2026-11-06');
+    assert.deepStrictEqual(enInicio(), []);   // una en cada grupo: no llega a 2
+    falta('YOGA-SILLA', '2026-11-10');
+    assert.deepStrictEqual(enInicio(), ['YOGA-SILLA:2']);
+  },
   'Faltas y porcentaje'() {
     const c = app('2026-11-06');
     const f = (fecha, tipo) => ({ fecha, tipo });

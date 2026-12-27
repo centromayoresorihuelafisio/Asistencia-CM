@@ -239,7 +239,7 @@
       cancelarPendiente = { grupo_id: grupoId, fecha: fecha, nombre: p ? p.nombre : grupoId };
       abrirPanel('<div><h3>¿No hubo clase?</h3>' +
         '<p><strong>' + esc(cancelarPendiente.nombre) + '</strong> · ' + esc(fechaLarga(fecha)) + '</p>' +
-        '<p>Dejará de salir en Pendientes. Las marcas que haya no se borran.</p>' +
+        '<p>Dejará de salir entre las listas sin pasar. Las marcas que haya no se borran.</p>' +
         '<div class="campo"><label for="motivoCancelar">Motivo (opcional)</label><textarea id="motivoCancelar" rows="2"></textarea></div>' +
         '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Volver</button>' +
         '<button type="button" class="boton peligro-lleno" data-accion="confirmar-no-hubo">Sin clase</button></div></div>');
@@ -287,7 +287,7 @@
         delete app.hechos[clave];
         if (borrador) { try { window.localStorage.setItem(clave, borrador); } catch (e) { /* se ignora */ } }
         anticuar('sesion', c.grupo_id, c.fecha);
-        aviso(textoConFecha((desdePase ? 'Clase recuperada · ' : 'Vuelve a Pendientes · ') + c.nombre, c.fecha));
+        aviso(textoConFecha((desdePase ? 'Clase recuperada · ' : 'Vuelve a estar sin pasar · ') + c.nombre, c.fecha));
         refrescarVista();
         actualizarInsignia();
         precargar();

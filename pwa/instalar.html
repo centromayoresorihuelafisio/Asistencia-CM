@@ -7,7 +7,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#1f2a44">
+  <meta name="theme-color" content="#ffffff">
   <title>Instalar la app Asistencia</title>
   <!-- Vista previa del enlace en WhatsApp -->
   <meta property="og:title" content="Instalar la app Asistencia">
@@ -21,9 +21,9 @@
     /* Los mismos valores que :root de Estilos.html */
     :root {
       color-scheme: light;
-      --tinta: #1f2a44; --texto: #202124; --medio: #5f6368; --raya: #e3e6eb; --suave: #f3f4f7; --boton: #e7ebf2;
-      --elegido: #ffffff; --carril: #e4e9f1; --aviso: #fef7e0; --aviso-texto: #6f4a12; --bien: #e6f4ea; --bien-texto: #137333;
-      --radio: 16px; --radio-boton: 14px; --sombra: 0 1px 2px rgb(16 24 40 / .12);
+      --tinta: #0e6670; --texto: #1f2526; --medio: #566063; --raya: #e6e7e7; --suave: #f1f2f2; --boton: #e9eaea;
+      --elegido: #ffffff; --carril: #e4e6e6; --aviso: #fdf3dc; --aviso-texto: #754700; --bien: #d9ebed; --bien-texto: #0b3f46;
+      --radio: 24px; --radio-boton: 999px; --sombra: 0 1px 2px rgb(16 24 40 / .12);
     }
     * { box-sizing: border-box; }
     html { -webkit-text-size-adjust: 100%; }
@@ -44,12 +44,12 @@
     .icono { display: inline-flex; width: 26px; height: 24px; align-items: center; justify-content: center; border-radius: 6px; background: var(--suave); vertical-align: -6px; }
     .icono svg { width: 20px; height: 20px; }
     .movil { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 24px; padding: 4px; border-radius: var(--radio); background: var(--carril); }
-    .movil button { min-height: 48px; border: 0; border-radius: 12px; background: none; color: var(--medio); font: inherit; font-weight: 600; cursor: pointer; }
+    .movil button { min-height: 48px; border: 0; border-radius: 20px; background: none; color: var(--medio); font: inherit; font-weight: 600; cursor: pointer; }
     .movil button[aria-pressed="true"] { background: var(--elegido); color: var(--tinta); box-shadow: var(--sombra); }
-    .boton { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; margin: 0 0 10px; padding: 10px 16px; border: 0; border-radius: var(--radio-boton); background: var(--boton); color: var(--tinta); font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+    .boton { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; margin: 0 0 10px; padding: 10px 16px; border: 0; border-radius: var(--radio-boton); background: var(--boton); color: var(--texto); font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
     .boton.lleno { background: var(--tinta); color: #fff; }
     .boton:active { opacity: .85; }
-    :focus-visible { outline: 3px solid #5c6f8c; outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
     .banda { margin-top: 20px; padding: 16px; border-radius: var(--radio); background: var(--aviso); color: var(--aviso-texto); }
     .banda.bien { background: var(--bien); color: var(--bien-texto); }
     .banda strong { display: block; margin-bottom: 4px; }

@@ -14,7 +14,7 @@
           { valor: 'fecha', texto: 'Si falta después de una fecha', sub: 'Por ejemplo, si vuelve en enero' }], 'falta') +
         '<div class="campo oculto" id="campoHablado"><label for="hFecha">No avisar hasta el</label><input type="date" id="hFecha" min="' + esc(app.init.hoy) + '"></div>' +
         '<div class="campo"><label for="hNota">Nota (opcional)</label><input type="text" id="hNota" maxlength="120" autocomplete="off" enterkeyhint="done"></div>' +
-        '<div class="pila"><button type="button" class="boton primario ancho" data-accion="hablado-guardar">Guardar</button>' +
+        '<div class="pila"><button type="button" class="boton lleno ancho" data-accion="hablado-guardar">Guardar</button>' +
         '<button type="button" class="boton peligro ancho" data-accion="hablado-baja">Se da de baja…</button></div></div>', true);
     }
 
@@ -62,7 +62,7 @@
         '<div class="campo"><label for="soloId">ID del centro</label><input type="text" id="soloId" autocomplete="off" inputmode="numeric" enterkeyhint="next"></div>' +
         '<div class="campo"><label for="soloNombre">Apellidos y nombre</label><input type="text" id="soloNombre" autocomplete="off" autocapitalize="characters" enterkeyhint="next"></div>' +
         '<div class="campo"><label for="soloTelefono">Teléfono (opcional)</label><input type="tel" id="soloTelefono" autocomplete="off" inputmode="tel" enterkeyhint="done"></div>' +
-        '<button type="button" class="boton primario ancho" data-accion="solo-dia-crear">Crear y añadir</button></details></div>', true);
+        '<button type="button" class="boton lleno ancho" data-accion="solo-dia-crear">Crear y añadir</button></details></div>', true);
     }
 
     function buscarSoloDia() {
@@ -203,7 +203,7 @@
         ? opcionesRadio('sMonitora', 'Quién sustituye', otras.map(function (m) { return { valor: m.email, texto: m.nombre || m.email }; }), '') +
           '<div class="campo"><label for="sDesde">Primer día</label><input type="date" id="sDesde" value="' + esc(app.init.hoy) + '"></div>' +
           '<div class="campo"><label for="sHasta">Último día</label><input type="date" id="sHasta"></div>' +
-          '<button type="button" class="boton primario ancho" data-accion="g-sustitucion-guardar">Guardar</button>'
+          '<button type="button" class="boton lleno ancho" data-accion="g-sustitucion-guardar">Guardar</button>'
         : '<p class="vacio">No hay más monitoras. Da de alta a la sustituta en Ajustes › Monitoras.</p>') + '</div>', true);
     }
 

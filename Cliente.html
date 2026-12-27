@@ -794,9 +794,9 @@
       } else if (tipo === 'historial') {
         let lineas = '';
         for (let k = 0; k < 8; k++) lineas += '<div class="esq-linea"><div class="esq esq-nombre"></div>' + varias(6, 'esq-celda') + '</div>';
-        h = '<div class="esq esq-prota"></div><div class="esq esq-texto"></div><div class="esq-cuadricula">' + lineas + '</div>';
+        h = '<div class="esq esq-prota baja"></div><div class="esq esq-texto"></div><div class="esq-cuadricula">' + lineas + '</div>';
       } else if (tipo === 'informe') {
-        h = '<div class="esq esq-prota"></div><div class="kpis">' + varias(4, 'esq-kpi') + '</div><div class="hueco-esq"></div>' + varias(2, 'esq-bloque');
+        h = '<div class="esq esq-prota baja"></div><div class="kpis">' + varias(4, 'esq-kpi') + '</div><div class="hueco-esq"></div>' + varias(2, 'esq-bloque');
       } else if (tipo === 'gestion') {
         h = filas(6);
       } else if (tipo === 'grupo') {

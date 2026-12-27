@@ -193,7 +193,7 @@
         // Las monitoras del grupo solo las cambia el admin; el grupo que crea una monitora queda a su nombre.
         (esAdmin() ? casillasMonitoras(g.monitoras) : (nuevo ? '<p class="ayuda">El grupo quedará a tu nombre. Para añadir otra monitora, pídeselo a la persona administradora.</p>' : '')) +
         (nuevo ? '' : '<label class="check"><input type="checkbox" id="gActivo"' + (g.activo ? ' checked' : '') + '> Grupo activo (si lo desactivas, deja de aparecer para pasar lista; su historial se conserva)</label>') +
-        '<button type="button" class="boton primario ancho" data-accion="g-guardar-grupo" data-grupo="' + esc(g.grupo_id) + '">' +
+        '<button type="button" class="boton lleno ancho" data-accion="g-guardar-grupo" data-grupo="' + esc(g.grupo_id) + '">' +
         (nuevo ? 'Crear grupo' : 'Guardar cambios') + '</button></div>';
       if (!nuevo && esAdmin()) html += htmlSustituciones(g);
       if (!nuevo) {
@@ -268,7 +268,7 @@
           { valor: 'fecha', texto: 'Desde una fecha', sub: 'Los días de antes conservan su horario' },
           { valor: 'siempre', texto: 'Siempre', sub: 'Para corregir un horario mal puesto' }], 'fecha') +
         '<div class="campo" id="campoDesdeHorario"><label for="gDesde">Primer día</label><input type="date" id="gDesde" value="' + esc(app.init.hoy) + '"></div>' +
-        '<button type="button" class="boton primario ancho" data-accion="g-guardar-horario">Guardar cambios</button></div>');
+        '<button type="button" class="boton lleno ancho" data-accion="g-guardar-horario">Guardar cambios</button></div>');
     }
     function guardarConHorario() {
       const datos = app.grupoPorGuardar;

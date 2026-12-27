@@ -122,7 +122,7 @@ function paginaUsarApp_() {
     'main{max-width:440px;margin:48px auto;padding:28px 24px;background:#fff;border-radius:28px;text-align:center;' +
     'box-shadow:0 1px 2px rgba(60,64,67,.3),0 1px 3px 1px rgba(60,64,67,.15)}h1{font-size:22px;margin:0 0 12px}' +
     'p{font-size:17px;line-height:1.45;color:#5f6368;margin:0 0 20px}a{display:inline-block;padding:14px 24px;border-radius:999px;' +
-    'background:#1f2a44;color:#fff;text-decoration:none;font-weight:600;font-size:17px}</style></head><body><main>' +
+    'background:#0e6670;color:#fff;text-decoration:none;font-weight:600;font-size:17px}</style></head><body><main>' +
     '<h1>Asistencia talleres</h1><p>Esta aplicación se usa desde la app instalada, entrando con tu cuenta de Google.</p><a href="' + URL_PWA + '" target="_top">Abrir la app</a></main></body></html>';
   return HtmlService.createHtmlOutput(html).setTitle('Asistencia talleres')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');

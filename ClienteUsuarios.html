@@ -254,7 +254,7 @@
         (suyos ? opcionesRadio('uGrupoNuevo', 'Inscribir en', suyos.map(function (g) {
           return { valor: g.grupo_id, texto: tallerYGrupo(g.taller, g.nombre), sub: horario(g) };
         }), suyos.length === 1 ? suyos[0].grupo_id : '') + campoFecha('uFechaAlta', 'Desde') : '') +
-        '<button type="button" class="boton primario ancho" data-accion="g-crear-usuario">' + (suyos ? 'Crear e inscribir' : 'Crear usuario') + '</button></div>');
+        '<button type="button" class="boton lleno ancho" data-accion="g-crear-usuario">' + (suyos ? 'Crear e inscribir' : 'Crear usuario') + '</button></div>');
     }
 
     function crearUsuario(aunqueParecido) {
@@ -336,7 +336,7 @@
         '<div class="campo"><label for="uNombre">Apellidos y nombre</label><input type="text" id="uNombre" autocapitalize="characters" enterkeyhint="next" value="' + esc(u.nombre) + '"></div>' +
         '<div class="campo"><label for="uTelefono">Teléfono</label><input type="tel" id="uTelefono" inputmode="tel" enterkeyhint="done" value="' + esc(formatoTelefono(u.telefono)) + '"></div>' +
         '<label class="check"><input type="checkbox" id="uActivo"' + (u.activo ? ' checked' : '') + '> Usuario activo</label>' +
-        '<button type="button" class="boton primario ancho" data-accion="g-guardar-usuario">Guardar cambios</button></div>';
+        '<button type="button" class="boton lleno ancho" data-accion="g-guardar-usuario">Guardar cambios</button></div>';
 
       html += '<div class="bloque"><h3>Grupos</h3>' + (d.inscripciones.length ? d.inscripciones.map(function (i) {
         return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(tallerYGrupo(i.taller, i.grupo)) + '</strong></div>' +

@@ -1,6 +1,6 @@
 # Rediseño 2: una app más tranquila
 
-_Inicio: 27-dic-2026. Estado: todo decidido en prototipo; fases 1 a 3 (sistema, Inicio y Pasar lista) aplicadas en la rama `rediseno-2`, sin publicar._
+_Inicio: 27-dic-2026. Estado: todo decidido en prototipo; aplicado en toda la app (fases 1 a 6). Falta verlo en el móvil._
 
 Prototipo: `docs/prototipos/rediseno2.html` (Inicio, Historial y Pasar lista). «Actual» sale del código real de la app con datos inventados.
 

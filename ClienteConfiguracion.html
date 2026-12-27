@@ -69,7 +69,7 @@
           : opcionesRadio('dGrupo', 'Grupo', grupos.map(function (g) { return { valor: g.grupo_id, texto: tallerYGrupo(g.taller, g.nombre), sub: horario(g) }; }),
             grupos.length === 1 ? grupos[0].grupo_id : '')) +
         '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Cancelar</button>' +
-        '<button type="button" class="boton primario" data-accion="g-guardar-dia" data-general="' + (general ? '1' : '') + '">Añadir</button></div></div>', true);
+        '<button type="button" class="boton lleno" data-accion="g-guardar-dia" data-general="' + (general ? '1' : '') + '">Añadir</button></div></div>', true);
     }
 
     function guardarDia(general) {
@@ -107,7 +107,7 @@
         esc(estadoInfo(app.init.estadoPorDefecto).etiqueta) + '». Toca un estado para cambiarlo.</p>' +
         '<div class="lista">' + app.conf.estados.map(function (e) {
           return '<button type="button" class="tarjeta' + (e.activo ? '' : ' inactiva') + '" data-accion="g-estado" data-codigo="' + esc(e.codigo) + '">' +
-            '<span class="celda grande" style="' + estiloColor(e.color) + '" aria-hidden="true">' + marcaEstado(e) + '</span>' +
+            '<span class="celda grande' + claseFalta(e.codigo) + '" style="' + estiloColor(e.color) + '" aria-hidden="true">' + marcaEstado(e) + '</span>' +
             '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(e.etiqueta) + '</div><div class="tarjeta-detalle">' + esc(tipoTexto(e.tipo)) + '</div></div>' +
             (e.activo ? '' : '<span class="etiqueta cancelada">Inactivo</span>') + FLECHA + '</button>';
         }).join('') + '</div>' + fab('g-estado-nuevo', 'Nuevo estado'));
@@ -122,12 +122,12 @@
       abrirPanel('<div><h3>' + (codigo ? esc(e.etiqueta) : 'Nuevo estado') + '</h3>' +
         '<div class="campo"><label for="eEtiqueta">Nombre</label><input type="text" id="eEtiqueta" enterkeyhint="next" value="' + esc(e.etiqueta) + '" placeholder="Ej.: Excursión"></div>' +
         '<div class="fila-campos"><div class="campo"><label for="eLetra">Letra del historial</label><input type="text" id="eLetra" maxlength="2" autocapitalize="characters" enterkeyhint="done" value="' + esc(e.letra) + '"></div>' +
-        '<div class="campo estrecho"><label for="eColor">Color</label><input type="color" id="eColor" value="' + esc(e.color || '#607d8b') + '"></div></div>' +
+        '<div class="campo estrecho"><label for="eColor">Color</label><input type="color" id="eColor" value="' + esc(colorEstado(e.color || '#607d8b')) + '"></div></div>' +
         opcionesRadio('eTipo', 'Cómo cuenta en las estadísticas', TIPOS_ESTADO.map(function (t) { return { valor: t[0], texto: t[1] }; }), e.tipo) +
         (!codigo ? '' : porDefecto ? '<p class="ayuda">Es el estado con el que empieza cada pase de lista: no se puede desactivar.</p>'
           : '<label class="check"><input type="checkbox" id="eActivo"' + (e.activo ? ' checked' : '') + '> Activo (si lo desactivas, no se puede marcar, pero el historial lo conserva)</label>') +
         '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Cancelar</button>' +
-        '<button type="button" class="boton primario" data-accion="g-guardar-estado" data-codigo="' + esc(codigo) + '">' + (codigo ? 'Guardar' : 'Crear estado') + '</button></div></div>');
+        '<button type="button" class="boton lleno" data-accion="g-guardar-estado" data-codigo="' + esc(codigo) + '">' + (codigo ? 'Guardar' : 'Crear estado') + '</button></div></div>');
     }
 
     /** Código interno de un estado nuevo: las 3 primeras letras del nombre («Excursión» → EXC), con un número si ya existe. */
@@ -141,11 +141,14 @@
 
     function guardarEstado(codigo) {
       const nuevo = !codigo;
+      const previo = app.conf.estados.find(function (x) { return x.codigo === codigo; });
+      const color = valor('eColor');
       const datos = {
         codigo: codigo,
         etiqueta: valor('eEtiqueta'),
         letra: valor('eLetra').toUpperCase(),
-        color: valor('eColor'),
+        // El panel enseña el color con el que se ve (colorEstado): si no se toca, en la hoja se queda el que había.
+        color: previo && previo.color && color === colorEstado(previo.color) ? previo.color : color,
         tipo: elegido('eTipo'),
         activo: $('eActivo') ? marcado('eActivo') : true
       };
@@ -252,7 +255,7 @@
         ], m.rol) +
         (nueva || pide || m.propietaria ? '' : '<label class="check"><input type="checkbox" id="mActiva"' + (m.activa ? ' checked' : '') + '> Activa (si la desactivas, se cierra su sesión en todos sus aparatos; si la activas, le llega un correo)</label>') +
         '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Cancelar</button>' +
-        '<button type="button" class="boton primario" data-accion="g-guardar-monitora" data-email="' + esc(m.email) + '"' +
+        '<button type="button" class="boton lleno" data-accion="g-guardar-monitora" data-email="' + esc(m.email) + '"' +
           (pide ? ' data-dar-acceso="1" data-en-curso="Dando acceso…">Dar acceso' : '>' + (nueva ? 'Crear' : 'Guardar')) + '</button></div>' +
         (nueva || !m.activa ? '' :
           (window.PWA && !yo && !m.propietaria ? '<button type="button" class="boton ancho separado" data-accion="g-ver-como" data-email="' + esc(m.email) + '" data-en-curso="Cambiando…">' +
@@ -360,9 +363,9 @@
         '<div class="campo"><label for="cTrimestre3">3.º trimestre</label><input type="date" id="cTrimestre3" value="' + esc(c.trimestre3) + '"></div></div>' +
         '<div class="campo"><label for="cPendientes">Avisar de listas sin pasar de los últimos… (días)</label>' +
         '<input type="number" id="cPendientes" inputmode="numeric" enterkeyhint="next" min="1" max="60" value="' + esc(c.diasPendientes) + '"></div>' +
-        '<div class="campo"><label for="cFaltas">Avisar a partir de… (faltas en el trimestre)</label>' +
+        '<div class="campo"><label for="cFaltas">Avisar a partir de… (faltas en un mismo grupo y trimestre)</label>' +
         '<input type="number" id="cFaltas" inputmode="numeric" enterkeyhint="done" min="2" max="20" value="' + esc(c.faltasAviso) + '"></div>' +
-        '<button type="button" class="boton primario ancho" data-accion="g-guardar-curso">Guardar</button></div>' + htmlCierreCurso(c));
+        '<button type="button" class="boton lleno ancho" data-accion="g-guardar-curso">Guardar</button></div>' + htmlCierreCurso(c));
     }
 
     function guardarCurso() {
