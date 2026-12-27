@@ -8,6 +8,15 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 
 **Esfuerzo:** pequeño = cambio suelto; medio = una conversación; grande = varias.
 
+## Pendiente del dueño, desde el ordenador
+
+- [ ] **Clave de Google en GitHub** (apuntado el 27-dic-2026). Sin ella, cada publicación sale en rojo y el servidor hay que subirlo a mano. No afecta a la app. En PowerShell, uno detrás de otro (la clave no se ve ni se pega en ningún sitio):
+  1. `gh auth switch --user centromayoresorihuelafisio`
+  2. `$OutputEncoding=[Text.ASCIIEncoding]::new(); @{tokens=@{default=(Get-Content -Raw "$HOME\.clasprc.json" | ConvertFrom-Json).tokens.default}} | ConvertTo-Json -Depth 5 -Compress | gh secret set CLASPRC_JSON --repo centromayoresorihuelafisio/Asistencia-CM`
+  3. `gh auth switch --user fabio291090`
+  4. Repetir la publicación (`gh workflow run pwa.yml`) y comprobar que acaba en verde.
+- [ ] **Ver el rediseño 2 en el móvil**: la franja de arriba, gris clara (si sigue azul marino, desinstalar y volver a instalar), y la entrada con Google.
+
 ## 1. Resumen
 
 | # | Propuesta | Idea sacada de | Impacto | Esfuerzo |
