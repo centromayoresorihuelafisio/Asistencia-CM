@@ -138,7 +138,7 @@
           (todos ? 'Quitar todos' : 'Seleccionar los ' + d.inscritos.length) + '</button>' +
           '<button type="button" class="boton compacto" data-accion="gsel-salir">Cancelar</button></div>';
       } else {
-        html += '<div class="cabecera-lista"><p class="ayuda">Toca a un usuario para darle de baja o cambiarle de grupo.</p>' +
+        html += '<div class="cabecera-lista">' +
           '<button type="button" class="boton compacto" data-accion="gsel-empezar">Seleccionar</button></div>';
       }
       return html + '<div class="lista">' + d.inscritos.map(function (u) {
@@ -300,7 +300,7 @@
       if (!inscripcionId) { aviso('Un momento: se está actualizando la lista.'); return; }
       const u = app.grupo.inscritos.find(function (x) { return x.inscripcion_id === inscripcionId; });
       if (!u) return;
-      let html = '<div><h3>' + esc(nombreVisible(u.nombre)) + '</h3><p>ID ' + esc(u.usuario_id) + ' · alta ' + esc(fechaNumerica(u.fecha_alta)) +
+      let html = '<div>' + tituloPersona(u.usuario_id, u.nombre) + '<p>ID ' + esc(u.usuario_id) + ' · alta ' + esc(fechaNumerica(u.fecha_alta)) +
         (u.fecha_baja ? '<br>Ya tiene la baja: su último día es el ' + esc(fechaNumerica(u.fecha_baja)) + '.' : '') + '</p><div class="pila">';
       if (!u.fecha_baja) {
         html += '<button type="button" class="boton peligro ancho" data-accion="panel-baja" data-inscripcion="' + esc(u.inscripcion_id) + '">Dar de baja</button>' +

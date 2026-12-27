@@ -359,6 +359,15 @@
         '<div class="cuerpo"><div class="nombre-persona">' + esc(nombreVisible(o.nombre)) + '</div>' +
         (o.detalle ? '<div class="detalle">' + o.detalle + '</div>' : '') + '</div>' + (o.derecha || '') + '</' + tag + '>';
     }
+    /**
+     * Título de un panel con el nombre de una persona, que abre su ficha (27-dic-2026). sinFicha: la monitora no puede
+     * verla (no está ni ha estado en sus grupos). Donde tocar la fila no sirve para otra cosa, la ficha se abre desde ella.
+     */
+    function tituloPersona(usuarioId, nombre, sinFicha) {
+      if (sinFicha) return '<h3>' + esc(nombreVisible(nombre)) + '</h3>';
+      return '<h3><button type="button" class="abre-persona" data-accion="ficha" data-usuario="' + esc(usuarioId) + '" data-nombre="' + esc(nombre) +
+        '" aria-label="' + esc(nombreVisible(nombre)) + ', abrir ficha">' + esc(nombreVisible(nombre)) + FLECHA + '</button></h3>';
+    }
     const FLECHA = '<span class="flecha" aria-hidden="true">' + icono('siguiente') + '</span>';
 
     /** Botón flotante de Material 3 para crear algo en una lista (deja el hueco para no tapar la última fila). */

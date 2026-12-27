@@ -295,7 +295,7 @@
       const n = d.pendientes.length;
       return '<section class="protagonista"><div class="prota-cuerpo"><strong>' +
         (d.grupos.length ? 'Sin listas que pasar' : esHoy ? 'Hoy no hay clases' : 'Ese día no hay clases') + '</strong><small>' +
-        (n ? 'Tienes ' + n + (n === 1 ? ' lista' : ' listas') + ' sin pasar de otros días' : 'No queda ninguna lista por pasar') + '</small></div>' +
+        (n ? n + (n === 1 ? ' lista' : ' listas') + ' sin pasar' : 'Todo al día') + '</small></div>' +
         (n ? '<button type="button" class="boton lleno ancho" id="btnPendientes" data-accion="ver-pendientes" aria-controls="pendientesSueltos" aria-expanded="' + !!app.pendientesAbiertos + '">' +
           textoVerPendientes() + '</button>' : '') + '</section>';
     }
@@ -327,7 +327,7 @@
       v.usuarios.forEach(function (u) { vistas[u.usuario_id] = true; });
       const n = Object.keys(vistas).length;
       return '<details class="plegable" id="plegVigilar"' + (app.vigilarAbierto ? ' open' : '') + '><summary>' +
-        resumenPlegable('conFaltas', 'rojo', n + (n === 1 ? ' persona con faltas' : ' personas con faltas'), v.aviso + ' o más en el mismo grupo') +
+        resumenPlegable('conFaltas', 'rojo', n + (n === 1 ? ' persona con faltas' : ' personas con faltas'), v.aviso + ' o más') +
         '</summary><div class="lista">' + v.usuarios.map(function (u) {
           return filaPersona({ nombre: u.nombre, tocable: true,
             atributos: ' role="button" tabindex="0" data-accion="ficha" data-usuario="' + esc(u.usuario_id) + '" data-nombre="' + esc(u.nombre) + '"',

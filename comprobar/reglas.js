@@ -476,6 +476,9 @@ const pruebas = {
     c.poner('2026-11-07');
     let d = c.bien(LUCIA, 'api_grupo', 'COSTURA');
     assert.deepStrictEqual([d.ocupadas, d.espera.map(e => e.usuario_id)], [1, ['1403', '1404']]);
+    // La flecha de la ficha solo sale si de verdad se puede abrir; el admin, siempre.
+    d.espera.forEach(e => assert.strictEqual(e.ficha, c.como(LUCIA, 'api_usuario', e.usuario_id).ok));
+    assert.ok(d.espera.some(e => !e.ficha) && c.bien(CARMEN, 'api_grupo', 'COSTURA').espera.every(e => e.ficha));
     const deshecha = c.bien(LUCIA, 'api_altaUsuario', 'COSTURA', { usuario_id: '1403', fecha_alta: '2026-11-07', avisar: true });
     c.bien(LUCIA, 'api_deshacerAlta', deshecha.inscripcion_id);   // recupera su puesto
     assert.deepStrictEqual(c.bien(LUCIA, 'api_grupo', 'COSTURA').espera.map(e => e.usuario_id), ['1403', '1404']);

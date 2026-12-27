@@ -2,7 +2,7 @@
 
     function irUsuarios() {
       app.usuarios.sel = null;
-      pantallaSecundaria('g-usuarios', 'Usuarios', app.gest.totalUsuarios + ' en la base de datos', volverGestion);
+      pantallaSecundaria('g-usuarios', 'Usuarios', app.gest.totalUsuarios + ' usuarios', volverGestion);
       pintar('<div class="campo buscador"><label for="gBuscarUsuario">Buscar por ID, nombre o teléfono</label>' +
         '<input type="search" id="gBuscarUsuario" autocomplete="off" enterkeyhint="search" value="' + esc(app.usuarios.texto) + '"></div>' +
         '<div id="gListaUsuarios"></div>' + fab('g-usuario-nuevo', 'Nuevo usuario'));
@@ -332,25 +332,18 @@
         return g.activo && !vigentes.some(function (i) { return i.grupo_id === g.grupo_id; });
       });
 
-      let html = '<div class="bloque"><h3>Datos</h3>' +
-        '<div class="campo"><label for="uNombre">Apellidos y nombre</label><input type="text" id="uNombre" autocapitalize="characters" enterkeyhint="next" value="' + esc(u.nombre) + '"></div>' +
-        '<div class="campo"><label for="uTelefono">Teléfono</label><input type="tel" id="uTelefono" inputmode="tel" enterkeyhint="done" value="' + esc(formatoTelefono(u.telefono)) + '"></div>' +
-        '<label class="check"><input type="checkbox" id="uActivo"' + (u.activo ? ' checked' : '') + '> Usuario activo</label>' +
-        '<button type="button" class="boton lleno ancho" data-accion="g-guardar-usuario">Guardar cambios</button></div>';
+      // Primero lo que se consulta (teléfono, grupos y asistencia); cambiar los datos, en su panel (27-dic-2026).
+      let html = '<div class="carta ficha-datos">' + (u.activo ? '' : '<p><span class="etiqueta cancelada">Inactivo</span></p>') +
+        '<p class="ficha-telefono">' + (u.telefono ? esc(formatoTelefono(u.telefono)) : 'Sin teléfono') + '</p><div class="botones">' +
+        (u.telefono ? '<a class="boton primario" href="tel:' + esc(u.telefono) + '">' + ICONO_TELEFONO + ' Llamar</a>' : '') +
+        '<button type="button" class="boton" data-accion="g-editar-usuario">' + ICONO_NOTA + ' Editar</button></div></div>';
 
-      html += '<div class="bloque"><h3>Grupos</h3>' + (d.inscripciones.length ? d.inscripciones.map(function (i) {
+      html += '<div class="bloque"><h3>Grupos</h3>' + (d.inscripciones.length ? '<div class="lista">' + d.inscripciones.map(function (i) {
         return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(tallerYGrupo(i.taller, i.grupo)) + '</strong></div>' +
           '<div class="sub">Alta ' + esc(fechaNumerica(i.fecha_alta)) +
           (i.fecha_baja ? ' · baja ' + esc(fechaNumerica(i.fecha_baja)) + (i.motivo_baja ? ' (' + esc(i.motivo_baja) + ')' : '') : ' · sigue') +
           '</div></div></div>';
-      }).join('') : '<p class="vacio">No está en ningún grupo.</p>');
-      if (gruposLibres.length) {
-        html += '<div class="campo separado"><label for="uGrupo">Inscribir en</label><select id="uGrupo">' +
-          opciones(gruposLibres, '', function (g) { return g.grupo_id; }, function (g) { return tallerYGrupo(g.taller, g.nombre); }) + '</select></div>' +
-          campoFecha('uFechaAlta', 'Desde') +
-          '<button type="button" class="boton ancho" data-accion="g-inscribir-usuario">Inscribir</button>';
-      }
-      html += '<p class="ayuda">Para dar de baja o cambiar de grupo, usa «Altas y bajas» del grupo.</p></div>';
+      }).join('') + '</div>' : '<p class="vacio">No está en ningún grupo.</p>') + '</div>';
 
       html += '<div class="bloque"><h3>Asistencia este curso</h3>' + (d.asistencia.length
         ? '<div class="tabla-scroll"><table class="datos"><thead><tr><th>Grupo</th><th>%</th><th>Asistencias</th><th>Faltas</th><th>Justif.</th><th>Otros</th></tr></thead><tbody>' +
@@ -360,8 +353,47 @@
         }).join('') + '</tbody></table></div>'
         : '<p class="vacio">Todavía no hay registros de asistencia.</p>') + '</div>';
       html += htmlSeguimiento(d.seguimiento);
-      if (esAdmin() && u.nombre !== NOMBRE_BORRADO) html += '<button type="button" class="boton peligro ancho" data-accion="g-borrar-datos">Borrar sus datos personales…</button>';
+      if (gruposLibres.length) {
+        html += '<details class="plegable"><summary>Inscribir en un grupo</summary><div class="relleno">' +
+          '<div class="campo"><label for="uGrupo">Grupo</label><select id="uGrupo">' +
+          opciones(gruposLibres, '', function (g) { return g.grupo_id; }, function (g) { return tallerYGrupo(g.taller, g.nombre); }) + '</select></div>' +
+          campoFecha('uFechaAlta', 'Desde') +
+          '<button type="button" class="boton lleno ancho" data-accion="g-inscribir-usuario">Inscribir</button></div></details>';
+      }
+      html += '<p class="ayuda">Para dar de baja o cambiar de grupo, usa «Altas y bajas» del grupo.</p>';
       pintar(html);
+    }
+
+    /** Panel «Editar» de la ficha: nombre, teléfono, activo y, solo el admin, borrar sus datos personales. */
+    function abrirEditarFicha() {
+      const u = app.ficha.usuario;
+      abrirPanel('<div><h3>Editar datos</h3>' +
+        '<div class="campo"><label for="uNombre">Apellidos y nombre</label><input type="text" id="uNombre" autocapitalize="characters" enterkeyhint="next" value="' + esc(u.nombre) + '"></div>' +
+        '<div class="campo"><label for="uTelefono">Teléfono</label><input type="tel" id="uTelefono" inputmode="tel" enterkeyhint="done" value="' + esc(formatoTelefono(u.telefono)) + '"></div>' +
+        '<label class="check"><input type="checkbox" id="uActivo"' + (u.activo ? ' checked' : '') + '> Usuario activo</label>' +
+        '<div class="botones"><button type="button" class="boton" data-accion="cerrar-panel">Cancelar</button>' +
+        '<button type="button" class="boton lleno" data-accion="g-guardar-usuario">Guardar</button></div>' +
+        (esAdmin() && u.nombre !== NOMBRE_BORRADO ? '<button type="button" class="boton peligro ancho separado" data-accion="g-borrar-datos">Borrar sus datos personales…</button>' : '') + '</div>');
+    }
+
+    /** Adónde vuelve la ficha: a la pantalla desde la que se abre. */
+    function volverDeFicha() {
+      const vista = app.vista;
+      if (vista === 'pase' && app.pase) {
+        const p = app.pase;
+        if ($('obsUsuario')) cerrarPanelUsuario(null);   // guarda en el borrador las marcas y la observación a medias
+        return function () { abrirPase(p.grupo.grupo_id, p.fecha, p.volver, true); };
+      }
+      if (vista === 'grupo' && app.grupo) {
+        const g = app.grupo;
+        const pestana = app.pestana;
+        return function () { abrirGrupo(g.grupo.grupo_id, pestana, g.volver); };
+      }
+      if (vista === 'g-cambios') {
+        const texto = valor('gBuscarCambio');
+        return function () { irCambios(texto); };
+      }
+      return { historial: volverAHistorial, inicio: irInicio, 'buscar-persona': irBuscarPersona }[vista] || irUsuarios;
     }
 
     /** Borrar los datos personales de alguien que lo pide y conservar sus cifras (26-dic-2026, Cambios.gs). Solo admin. */
@@ -392,6 +424,7 @@
       const volver = app.ficha.volver;
       llamar('api_guardarUsuario', datos, false).then(function () {
         anticuar('usuario');
+        cerrarPanel();
         aviso('Datos guardados.');
         sigue(function () { abrirFicha(u.usuario_id, volver, datos.nombre, true); })();
         precargar();

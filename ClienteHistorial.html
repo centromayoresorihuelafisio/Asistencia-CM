@@ -129,7 +129,7 @@
         '<div class="prota-cuerpo"><strong class="cifra">' + cifraQueSube(r.porcentaje, true) + '</strong><small>' + esc(['de asistencia',
           cuantas(r.realizadas, 'hecha', 'hechas'),
           r.canceladas ? r.canceladas + ' sin clase' : '',
-          r.pendientes ? r.pendientes + ' sin pasar lista' : '',
+          r.pendientes ? r.pendientes + ' sin pasar' : '',
           r.justificadas ? cuantas(r.justificadas, 'justificada', 'justificadas') : '',
           r.especiales ? cuantas(r.especiales, 'día libre', 'días libres') : '',
           sinMarcar ? cuantas(sinMarcar, 'casilla sin marcar', 'casillas sin marcar') : ''].filter(Boolean).join(' · ').replace(/(\d) /g, '$1\u00a0')) + '</small></div></div>';
@@ -154,7 +154,7 @@
       const claseColumna = function (c) {
         return c.estado === 'realizada' ? '' : ' col-' + c.estado;
       };
-      html += '<p class="ayuda ayuda-hist">Toca una casilla para marcar ' + esc(textoAlternarHist()) + ' · mantén pulsado para más · toca un día para abrir su pase.' +
+      html += '<p class="ayuda ayuda-hist">Toca para cambiar · Mantén pulsado para más' +
         '<span id="estadoCeldas" class="estado-celdas" role="status" aria-live="polite"></span></p>';
       html += '<div class="tabla-scroll marco-historial"><table class="historial"><thead><tr><th class="fija">Usuario</th>';
       d.columnas.forEach(function (c) {
@@ -199,11 +199,6 @@
     // no estaba en el grupo no se tocan desde aquí. Al guardar se vuelve a pedir la cuadrícula (porcentajes al día).
 
     const MS_GUARDAR_CELDAS = 1500;
-
-    function textoAlternarHist() {
-      const par = estadosAlternar();
-      return par ? par.presente.etiqueta.toLowerCase() + ' o ' + par.falta.etiqueta.toLowerCase() : 'el estado';
-    }
 
     /** ¿Se puede cambiar esta casilla? Quien estaba en el grupo, en un día con clase (hecho, sin pasar lista o libre). */
     function celdaEditable(d, codigo, c) {
@@ -284,7 +279,7 @@
       // «Sin marcar», un botón más de la cuadrícula de estados (con su mismo tamaño e icono).
       const sinMarcar = botonEstado('celda-estado', estadoInfo(SIN_MARCAR), '');
       const botones = botonesEstados('celda-estado').replace(/<\/div>$/, sinMarcar + '</div>');
-      abrirPanel('<div><h3>' + esc(nombreVisible(f.nombre)) + '</h3><p>' + esc(mayuscula(fechaLarga(c.fecha))) + '</p>' +
+      abrirPanel('<div>' + tituloPersona(f.usuario_id, f.nombre) + '<p>' + esc(mayuscula(fechaLarga(c.fecha))) + '</p>' +
         botones.replace('data-estado="' + esc(f.celdas[i]) + '"', 'data-estado="' + esc(f.celdas[i]) + '" data-elegido="1"') + '</div>');
       const elegido = $('panel').querySelector('[data-elegido]');
       if (elegido) elegido.classList.add('elegido');

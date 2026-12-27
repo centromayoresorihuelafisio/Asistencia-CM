@@ -1129,6 +1129,13 @@
     opacity: .5;
   }
   .panel h3:focus { outline: none; }
+  /* Nombre de una persona en su panel: abre su ficha (tituloPersona) */
+  .abre-persona { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 48px; margin: -10px 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+  .abre-persona:active { opacity: .6; }
+  /* Ficha: teléfono y sus botones */
+  .ficha-datos { padding: 16px; }
+  .ficha-datos p { margin: 0 0 12px; }
+  .ficha-telefono { font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
   .panel h3:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; border-radius: var(--md-shape-xs); }
   .panel > * { max-width: 720px; margin-left: auto; margin-right: auto; }
   .panel h3 { margin: 0 0 12px; font-family: var(--font-titulo); font-size: var(--fs-title); font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
@@ -1444,12 +1451,6 @@
   .ti-cifras .nivel-bajo strong { color: var(--md-error); }
 
   /* Exportar: el texto a la izquierda y un botón ajustado a la derecha */
-  .bloque.exportar { display: flex; align-items: center; gap: 12px; margin: 0; padding-top: 14px; border-top: 1px solid var(--md-raya); }
-  .exportar-texto { flex: 1; min-width: 0; }
-  .bloque.exportar h3 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
-  .exportar-texto p { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--md-on-surface-med); }
-  .bloque.exportar .boton { flex: none; padding-left: 18px; padding-right: 20px; }
-  .bloque.exportar .boton svg { width: 20px; height: 20px; }
 
   /* Periodo (botón que abre un panel) y taller */
   .filtros-informe { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
@@ -1724,6 +1725,7 @@
   /* Selección de varios usuarios (Gestión › Usuarios, 9-nov-2026): casilla a la derecha y fila tintada si está marcada */
   .cabecera-lista { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 4px 8px; min-height: 48px; }
   .cabecera-lista .ayuda { margin: 0; }
+  .cabecera-lista > .boton:only-child { margin-left: auto; }
   .fila-persona.seleccionable { cursor: pointer; }
   .lista > .fila-persona.elegida { background-color: var(--md-principal-suave); }
   .casilla-sel {

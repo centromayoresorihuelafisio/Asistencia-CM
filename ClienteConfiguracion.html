@@ -49,9 +49,8 @@
 
     /** Configuración › Periodos no lectivos: los días libres de todos los grupos (grupo vacío). */
     function irPeriodos() {
-      pantallaSecundaria('g-periodos', 'Periodos no lectivos', 'Todos los grupos', volverConfiguracion);
-      pintar('<p class="ayuda">Festivos y vacaciones del centro: ningún grupo tiene clase. Los días libres de un solo grupo se apuntan en Gestión › Días libres.</p>' +
-        listaDiasLibres(app.conf.periodos, true, 'No hay ninguno apuntado.') + fab('g-periodo-nuevo', 'Añadir periodo'));
+      pantallaSecundaria('g-periodos', 'Periodos no lectivos', 'Para todos los grupos', volverConfiguracion);
+      pintar(listaDiasLibres(app.conf.periodos, true, 'No hay ninguno apuntado.') + fab('g-periodo-nuevo', 'Añadir periodo'));
     }
 
     /** Panel para añadir un día o un intervalo. general: de todos los grupos (Configuración); si no, de un grupo. */
@@ -101,11 +100,9 @@
 
     /** Los estados como una lista (letra con su color, nombre y cómo cuenta); cada uno se edita en un panel. */
     function irEstados() {
-      pantallaSecundaria('g-estados', 'Estados de asistencia', 'Lo que se marca en el pase de lista', volverConfiguracion);
+      pantallaSecundaria('g-estados', 'Estados de asistencia', '', volverConfiguracion);
       const tipoTexto = function (t) { const x = TIPOS_ESTADO.find(function (y) { return y[0] === t; }); return x ? x[1] : t; };
-      pintar('<p class="ayuda">Cada estado se ve con su letra; el habitual, con ✓, y la falta, con ✕. Cada pase de lista empieza con todos en «' +
-        esc(estadoInfo(app.init.estadoPorDefecto).etiqueta) + '». Toca un estado para cambiarlo.</p>' +
-        '<div class="lista">' + app.conf.estados.map(function (e) {
+      pintar('<div class="lista">' + app.conf.estados.map(function (e) {
           return '<button type="button" class="tarjeta' + (e.activo ? '' : ' inactiva') + '" data-accion="g-estado" data-codigo="' + esc(e.codigo) + '">' +
             '<span class="celda grande' + claseFalta(e.codigo) + '" style="' + estiloColor(e.color) + '" aria-hidden="true">' + marcaEstado(e) + '</span>' +
             '<div class="tarjeta-cuerpo"><div class="tarjeta-titulo">' + esc(e.etiqueta) + '</div><div class="tarjeta-detalle">' + esc(tipoTexto(e.tipo)) + '</div></div>' +
@@ -194,9 +191,8 @@
       const lista = app.conf.monitoras;
       const piden = lista.filter(function (m) { return !m.activa && m.solicitada; });
       const resto = lista.filter(function (m) { return m.activa || !m.solicitada; });
-      pantallaSecundaria('g-monitoras', 'Monitoras', lista.filter(function (m) { return m.activa; }).length + ' activas', volverConfiguracion);
-      pintar('<p class="ayuda">Cada monitora entra en la app con su cuenta de Google y solo ve sus grupos. ' +
-        'Si alguien sin acceso intenta entrar, sale en «Piden acceso» y te llega un correo.</p>' +
+      pantallaSecundaria('g-monitoras', 'Monitoras', textoActivas(lista), volverConfiguracion);
+      pintar('<p class="ayuda">Cada una ve solo sus grupos.</p>' +
         '<button type="button" class="boton ancho separado" data-accion="g-enviar-app">' + ICONO_COMPARTIR + ' Enviar la app</button>' +
         (piden.length ? '<h2 class="seccion">Piden acceso</h2><div class="lista">' + piden.map(filaMonitora).join('') + '</div>' +
           '<h2 class="seccion">Monitoras</h2>' : '') +
@@ -361,9 +357,9 @@
         // Trimestres (6-nov-2026): el periodo «Este trimestre» del Informe y el aviso de faltas.
         '<div class="fila-campos"><div class="campo"><label for="cTrimestre2">2.º trimestre</label><input type="date" id="cTrimestre2" value="' + esc(c.trimestre2) + '"></div>' +
         '<div class="campo"><label for="cTrimestre3">3.º trimestre</label><input type="date" id="cTrimestre3" value="' + esc(c.trimestre3) + '"></div></div>' +
-        '<div class="campo"><label for="cPendientes">Avisar de listas sin pasar de los últimos… (días)</label>' +
+        '<div class="campo"><label for="cPendientes">Avisar de listas sin pasar (días)</label>' +
         '<input type="number" id="cPendientes" inputmode="numeric" enterkeyhint="next" min="1" max="60" value="' + esc(c.diasPendientes) + '"></div>' +
-        '<div class="campo"><label for="cFaltas">Avisar a partir de… (faltas en un mismo grupo y trimestre)</label>' +
+        '<div class="campo"><label for="cFaltas">Faltas para avisar</label>' +
         '<input type="number" id="cFaltas" inputmode="numeric" enterkeyhint="done" min="2" max="20" value="' + esc(c.faltasAviso) + '"></div>' +
         '<button type="button" class="boton lleno ancho" data-accion="g-guardar-curso">Guardar</button></div>' + htmlCierreCurso(c));
     }

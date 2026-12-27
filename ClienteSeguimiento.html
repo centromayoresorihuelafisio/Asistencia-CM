@@ -7,7 +7,7 @@
       const u = v && v.usuarios.find(function (x) { return x.usuario_id === usuarioId && x.grupo_id === grupoId; });
       if (!u) { aviso('Vuelve a abrir Inicio: la lista ha cambiado.', true); return; }
       app.hablado = u;
-      abrirPanel('<div><h3>' + esc(nombreVisible(u.nombre)) + '</h3><p>' + esc(u.grupo) + ' · ' + u.faltas + ' faltas este trimestre</p>' +
+      abrirPanel('<div>' + tituloPersona(u.usuario_id, u.nombre) + '<p>' + esc(u.grupo) + ' · ' + u.faltas + ' faltas este trimestre</p>' +
         opcionesRadio('hMotivo', '¿Qué ha dicho?', v.motivos.map(function (m) { return { valor: m, texto: m }; }), '') +
         opcionesRadio('hHasta', 'Volver a avisar', [
           { valor: 'falta', texto: 'Si vuelve a faltar' },
@@ -25,7 +25,7 @@
       if (elegido('hHasta') === 'fecha' && !datos.hasta) return errorCampo('hFecha', 'Elige la fecha.');
       llamar('api_hablado', u.usuario_id, u.grupo_id, datos).then(function () {
         cerrarPanel();
-        aviso('Apuntado: ' + nombreVisible(u.nombre) + ' ya no sale en «Faltas».');
+        aviso('Apuntado: ' + nombreVisible(u.nombre) + ' ya no sale en los avisos.');
         olvidar('api_vigilar');
         olvidar('api_usuario');
         pedirCon(false, 'api_vigilar', []).then(function (v) { if (app.vista === 'inicio') ponerVigilar(v); }, function () { /* al volver a Inicio se pide otra vez */ });
@@ -165,7 +165,7 @@
       const e = app.grupo.espera.find(function (x) { return x.espera_id === esperaId; });
       if (!e) return;
       app.espera = e;
-      abrirPanel('<div><h3>' + esc(nombreVisible(e.nombre)) + '</h3><p>ID ' + esc(e.usuario_id) + ' · espera desde el ' + esc(fechaNumerica(e.fecha)) + '</p><div class="pila">' +
+      abrirPanel('<div>' + tituloPersona(e.usuario_id, e.nombre, !esAdmin() && !e.ficha) + '<p>ID ' + esc(e.usuario_id) + ' · espera desde el ' + esc(fechaNumerica(e.fecha)) + '</p><div class="pila">' +
         '<button type="button" class="boton primario ancho" data-accion="espera-inscribir">Inscribir desde hoy</button>' +
         (e.telefono ? '<a class="boton ancho" href="tel:' + esc(e.telefono) + '">' + ICONO_TELEFONO + ' Llamar al ' + esc(formatoTelefono(e.telefono)) + '</a>' : '') +
         '<button type="button" class="boton peligro ancho" data-accion="espera-quitar">Quitar de la lista de espera</button>' +

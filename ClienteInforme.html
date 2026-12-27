@@ -35,7 +35,7 @@
     }
 
     function irInforme() {
-      pantallaPrincipal('informe', 'Informe', 'Datos para la memoria');
+      pantallaPrincipal('informe', 'Informe', '');
       const inf = app.inf;
       const p = periodoInforme();
       if (!inf.desde) inf.desde = p.desde;
@@ -124,14 +124,12 @@
           (hayPct ? '<small class="comparacion" data-comp="total" data-pct="' + t.porcentaje + '"></small>' : '') + '</div>' +
           '<button type="button" class="info-kpi" data-accion="info-porcentaje" aria-label="Cómo se calcula el % de asistencia">' + ICONO_INFO + '</button></div>';
         html += '<div class="kpis">' +
-          kpi(cifraQueSube(t.usuarios), 'usuarios distintos atendidos') + kpi(cifraQueSube(t.realizadas), 'clases hechas') +
+          kpi(cifraQueSube(t.usuarios), 'usuarios atendidos') + kpi(cifraQueSube(t.realizadas), 'clases hechas') +
           kpi(cifraQueSube(t.canceladas), 'sin clase') + kpi(cifraQueSube(altas) + ' / ' + cifraQueSube(bajas), 'altas / bajas') +
-          kpi(cifraQueSube(t.ausentes), 'faltas') + kpi(cifraQueSube(t.justificadas), 'justificadas (no bajan el %)') + '</div>';
+          kpi(cifraQueSube(t.ausentes), 'faltas') + kpi(cifraQueSube(t.justificadas), 'justificadas') + '</div>';
 
         {   // también las monitoras, con sus grupos (6-nov-2026)
-          html += '<div class="bloque exportar"><div class="exportar-texto"><h3>Exportar datos</h3>' +
-            '<p>Descargar en PDF y hoja de cálculo</p></div>' +
-            '<button type="button" class="boton primario" data-accion="abrir-exportar">' + ICONO_DESCARGAR + 'Exportar</button></div>';
+          html += '<button type="button" class="boton primario ancho" data-accion="abrir-exportar">' + ICONO_DESCARGAR + 'Exportar</button>';
         }
 
         html += tarjetasInforme('Por taller', d.porTaller, function (r) { return [r.taller, '']; }, 'taller');

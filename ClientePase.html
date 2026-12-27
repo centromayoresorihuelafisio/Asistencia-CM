@@ -131,7 +131,7 @@
             ? 'Lista pendiente de enviar · se enviará sola. Tus marcas se conservan.'
             : 'Esta lista se quedó sin enviar. Tus marcas se conservan: revísalas y pulsa Guardar otra vez.') + '</div>';
       }
-      else if (p.borradorRecuperado) html += '<div class="banda info">Se han recuperado cambios sin guardar de la última vez.</div>';
+      else if (p.borradorRecuperado) html += '<div class="banda info">Cambios sin guardar recuperados</div>';
       if (cursoCerrado(p.fecha)) {
         html += '<div class="banda info">Curso cerrado: ' + (esAdmin() ? 'si cambias esta lista, cambian las cifras de la memoria.' : 'esta lista solo se puede ver.') + '</div>';
       }
@@ -164,7 +164,7 @@
         // Primero los nombres: «Aplicar a todos» y la nota están en el menú «⋮»; la ayuda, solo las primeras veces.
         const par = estadosAlternar();
         if (par && p.mostrarAyuda) {
-          html += '<p class="ayuda una-linea">Toca para marcar ' + esc(par.falta.etiqueta.toLowerCase()) + ' · Mantén pulsado para más</p>';
+          html += '<p class="ayuda una-linea">Toca a quien falte</p>';
         }
         html += '<div id="listaUsuarios" class="lista">' + p.usuarios.map(function (u, i) { return filaUsuario(u, i); }).join('') + '</div>';
       }
@@ -377,7 +377,7 @@
       const u = app.pase.usuarios[i];
       app.pase.indice = i;
       if (soloVer(app.pase.fecha)) { aviso(AVISO_CERRADO); return; }
-      abrirPanel('<div><h3>' + esc(nombreVisible(u.nombre)) + '</h3>' +
+      abrirPanel('<div>' + tituloPersona(u.usuario_id, u.nombre) +
         botonesEstados('elegir-estado').replace('data-estado="' + esc(u.estado) + '"', 'data-estado="' + esc(u.estado) + '" data-elegido="1"') +
         '<div class="campo"><label for="obsUsuario">Observaciones</label><textarea id="obsUsuario" rows="2">' + esc(u.observaciones) + '</textarea>' +
         // Textos rápidos: lista obs_rapida de la hoja Listas (Gestión › Listas).

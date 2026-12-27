@@ -1,11 +1,11 @@
     // --- Ajustes › Registro de cambios (26-dic-2026, Cambios.gs) ---
 
-    function irCambios() {
+    /** texto: lo que se estaba buscando, al volver de una ficha. */
+    function irCambios(texto) {
       pantallaSecundaria('g-cambios', 'Registro de cambios', 'Desde el 26 de diciembre de 2026', volverConfiguracion);
-      app.textoCambios = '';
       olvidar('api_cambios');   // siempre lo último
       pintar('<div class="campo buscador"><label for="gBuscarCambio">Buscar por persona, grupo, monitora o acción</label>' +
-        '<input type="search" id="gBuscarCambio" autocomplete="off" enterkeyhint="search"></div>' +
+        '<input type="search" id="gBuscarCambio" autocomplete="off" enterkeyhint="search" value="' + esc(texto || '') + '"></div>' +
         '<div id="gListaCambios">' + esqueleto('gestion') + '</div>');
       buscarCambios();
     }
@@ -32,7 +32,9 @@
       const quienEs = c.nombre ? nombreVisible(c.nombre) : c.usuario_id ? 'ID ' + c.usuario_id : '';
       const donde = [c.grupo, c.fecha ? fechaNumerica(c.fecha) : ''].filter(Boolean).join(' · ');
       const paso = c.antes && c.despues ? c.antes + ' → ' + c.despues : c.despues || c.antes;
-      return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(c.accion) + '</strong>' + (quienEs ? ' · ' + esc(quienEs) : '') + '</div>' +
+      const abre = c.usuario_id && c.nombre;
+      return '<div class="resultado' + (abre ? ' tocable" role="button" tabindex="0" data-accion="ficha" data-usuario="' + esc(c.usuario_id) + '" data-nombre="' + esc(c.nombre) : '') +
+        '"><div class="cuerpo"><div><strong>' + esc(c.accion) + '</strong>' + (quienEs ? ' · ' + esc(quienEs) : '') + '</div>' +
         (donde ? '<div class="sub">' + esc(donde) + '</div>' : '') + (paso ? '<div class="sub">' + esc(paso) + '</div>' : '') +
-        '<div class="sub">' + esc(c.quien) + ' · ' + esc(c.cuando.substring(11, 16)) + '</div></div></div>';
+        '<div class="sub">' + esc(c.quien) + ' · ' + esc(c.cuando.substring(11, 16)) + '</div></div>' + (abre ? FLECHA : '') + '</div>';
     }

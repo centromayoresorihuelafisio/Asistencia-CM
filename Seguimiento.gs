@@ -87,11 +87,13 @@ function esperaDe_(grupoId) {
   return leerSiExiste_(HOJAS.ESPERA).filter(function (e) { return e.grupo_id === grupoId && !e.fecha_fin; });
 }
 
-function esperaParaCliente_(grupoId, usuarios) {
+/** ficha: si la monitora puede abrir la ficha de esa persona (comprobarUsuarioDeMonitora_). */
+function esperaParaCliente_(monitora, grupoId, usuarios) {
+  const suyos = usuariosDeMonitora_(monitora);
   return esperaDe_(grupoId).map(function (e) {
     const id = normalizarId_(e.usuario_id);
     const u = usuarios[id] || {};
-    return { espera_id: e.espera_id, usuario_id: id, nombre: u.nombre || '(ID ' + id + ')', telefono: u.telefono || '', fecha: e.fecha };
+    return { espera_id: e.espera_id, usuario_id: id, nombre: u.nombre || '(ID ' + id + ')', telefono: u.telefono || '', fecha: e.fecha, ficha: !suyos || !!suyos[id] };
   });
 }
 

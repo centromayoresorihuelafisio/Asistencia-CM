@@ -78,7 +78,7 @@
     function irGuia(volviendo) {
       if (!volviendo) { app.guiaPrueba = {}; app.guiaTexto = ''; app.guiaAbiertas = {}; }
       app.desdeGuia = null;
-      pantallaSecundaria('g-guia', 'Guía rápida', 'Cómo se hace cada cosa', volverGestion);
+      pantallaSecundaria('g-guia', 'Guía rápida', '', volverGestion);
       pintar('<div class="campo buscador"><label for="textoGuia">¿Qué quieres hacer?</label>' +
         '<input type="search" id="textoGuia" autocomplete="off" enterkeyhint="search" value="' + esc(app.guiaTexto) + '"></div>' +
         '<div id="resultadosGuia" aria-live="polite">' + htmlResultadosGuia() + '</div>');

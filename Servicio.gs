@@ -871,7 +871,7 @@ function datosGrupo_(monitora, grupoId) {
     .sort(function (a, b) { return (a.taller + a.nombre).localeCompare(b.taller + b.nombre, 'es'); });
 
   return { grupo: grupoParaCliente_(grupo, talleres), inscritos: inscritos, destinos: destinos,
-    ocupadas: ocupadas_(grupoId, hoy), espera: esperaParaCliente_(grupoId, usuarios) };
+    ocupadas: ocupadas_(grupoId, hoy), espera: esperaParaCliente_(monitora, grupoId, usuarios) };
 }
 
 /**

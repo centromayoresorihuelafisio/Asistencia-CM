@@ -53,7 +53,7 @@
         case 'cerrar-usuario': cerrarPanelUsuario(null); break;
         case 'obs-rapida': anadirObsRapida(dato('texto')); break;
         case 'aplicar-todos':
-          abrirPanel('<div><h3>Aplicar a todos</h3><p>Se pondrá el mismo estado a todo el grupo. Después puedes cambiar casos sueltos.</p>' +
+          abrirPanel('<div><h3>Aplicar a todos</h3>' +
             botonesEstados('aplicar-estado') + '<button type="button" class="boton ancho" data-accion="cerrar-panel">Cancelar</button></div>');
           break;
         case 'aplicar-estado': aplicarATodos(dato('estado')); break;
@@ -129,7 +129,7 @@
           if (celda) ponerCelda(celda.nf, celda.i, dato('estado') || SIN_MARCAR);
           break;
         }
-        case 'ficha': abrirFicha(dato('usuario'), app.vista === 'historial' ? volverAHistorial : app.vista === 'inicio' ? irInicio : app.vista === 'buscar-persona' ? irBuscarPersona : irUsuarios, dato('nombre')); break;
+        case 'ficha': abrirFicha(dato('usuario'), volverDeFicha(), dato('nombre')); break;
         // Informe
         case 'ver-informe': verInforme(); break;
         case 'abrir-periodo': abrirPanelPeriodo(); break;
@@ -189,6 +189,7 @@
         case 'menu-grupo': abrirMenuGrupo(dato('grupo')); break;
         case 'grupo-desde-menu': { const id = dato('grupo'); cerrarPanel(); abrirGrupo(id, 'lista', irInicio); break; }
         case 'g-crear-usuario': crearUsuario(); break;
+        case 'g-editar-usuario': abrirEditarFicha(); break;
         case 'g-guardar-usuario': guardarFicha(); break;
         case 'g-borrar-datos': pedirBorrarDatos(); break;
         case 'hablado': abrirHablado(dato('usuario'), dato('grupo')); break;

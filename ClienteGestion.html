@@ -15,7 +15,7 @@
     }
 
     function irGestion() {
-      pantallaPrincipal('gestion', 'Gestión', esAdmin() ? 'Grupos, usuarios y días libres' : 'Tus grupos, usuarios y días libres');
+      pantallaPrincipal('gestion', 'Gestión', '');
       cargarPantalla('api_gestion', [], function () {
         pintar(esqueleto('gestion'), true);
       }, function (d) {
@@ -45,7 +45,7 @@
       const activos = g.grupos.filter(function (x) { return x.activo; }).length;
       pintar('<div class="lista">' +
         entradaGestion('g-grupos', 'grupos', 'Grupos y talleres', (esAdmin() ? '' : 'Tuyos · ') + activos + (activos === 1 ? ' grupo activo' : ' grupos activos')) +
-        entradaGestion('g-usuarios', 'usuarios', 'Usuarios', g.totalUsuarios + ' en la base de datos') +
+        entradaGestion('g-usuarios', 'usuarios', 'Usuarios', g.totalUsuarios + ' usuarios') +
         entradaGestion('g-dias', 'dias', 'Días libres', textoProximos(proximos)) +
         entradaGestion('g-importar', 'importar', 'Importar asistencia y usuarios', 'Desde Excel') + '</div>' +
         '<div class="lista separado">' + entradaGestion('g-guia', 'guia', 'Guía rápida', 'Cómo se hace cada cosa') +
@@ -74,9 +74,11 @@
         ['Otros estados y observaciones', 'Mantén pulsado al usuario.']
       ]],
       ['Historial', [
-        ['Cambiar una casilla', 'Tócala para cambiar entre Asistido y Falta, o mantenla pulsada para ver todos los estados.']
+        ['Cambiar una casilla', 'Tócala para cambiar entre Asistido y Falta, o mantenla pulsada para ver todos los estados.'],
+        ['Abrir la lista de un día', 'Toca el día, arriba de la cuadrícula.']
       ]],
       ['Usuarios', [
+        ['Abrir su ficha', 'Toca su nombre. En Pasar lista y en un grupo, abre antes su panel y toca el nombre de arriba.'],
         ['Elegir varios a la vez', 'Mantén pulsada una fila en Gestión › Usuarios o en la lista de un grupo.']
       ]]
     ];
@@ -90,16 +92,21 @@
       }).join(''));
     }
 
-    /** Pestaña Ajustes (solo admin): la pantalla se titula «Configuración». */
+    /** Pestaña Ajustes (solo admin). */
     function irConfiguracion() {
       if (!esAdmin()) { irInicio(); return; }
-      pantallaPrincipal('ajustes', 'Configuración', 'Curso, estados, listas y monitoras');
+      pantallaPrincipal('ajustes', 'Ajustes', '');
       cargarPantalla('api_configuracion', [], function () {
         pintar(esqueleto('gestion'), true);
       }, function (d) {
         app.conf = d;
         pintarConfiguracion();
       }, irConfiguracion);
+    }
+
+    function textoActivas(monitoras) {
+      const n = monitoras.filter(function (m) { return m.activa; }).length;
+      return n + (n === 1 ? ' activa' : ' activas');
     }
 
     function pintarConfiguracion() {
@@ -110,7 +117,7 @@
         entradaGestion('g-periodos', 'dias', 'Periodos no lectivos', textoProximos(proximos)) +
         entradaGestion('g-estados', 'estados', 'Estados de asistencia', c.estados.map(function (e) { return e.etiqueta; }).join(', ')) +
         entradaGestion('g-listas', 'listas', 'Listas', 'Motivos de baja, días libres y observaciones') +
-        entradaGestion('g-monitoras', 'monitoras', 'Monitoras', c.monitoras.filter(function (m) { return m.activa; }).length + ' activas') +
+        entradaGestion('g-monitoras', 'monitoras', 'Monitoras', textoActivas(c.monitoras)) +
         entradaGestion('g-copias', 'copias', 'Copias de seguridad', textoUltimaCopia(c.copia)) +
         entradaGestion('g-cambios', 'cambios', 'Registro de cambios', 'Quién ha cambiado qué') + '</div>'
       );
@@ -186,13 +193,13 @@
         '<div class="campo"><label for="gNombre">Nombre del grupo</label><input type="text" id="gNombre" value="' + esc(g.nombre) + '" enterkeyhint="next" placeholder="Ej.: Yoga silla martes y jueves"></div>' +
         casillasDias(dias) +
         '<div class="campo"><label for="gHora">Hora</label><input type="time" id="gHora" value="' + esc(horaCampo) + '"></div>' +
-        '<div class="campo"><label for="gPlazas">Plazas (vacío = sin límite)</label><input type="number" id="gPlazas" inputmode="numeric" enterkeyhint="done" min="1" max="500" value="' + esc(g.plazas || '') + '"></div>' +
+        '<div class="campo"><label for="gPlazas">Plazas (opcional)</label><input type="number" id="gPlazas" inputmode="numeric" enterkeyhint="done" min="1" max="500" value="' + esc(g.plazas || '') + '"></div>' +
         (antes.length ? antes.map(function (h) {
           return '<p class="ayuda">Hasta el ' + esc(fechaCorta(h.hasta)) + ': ' + esc(horario(h)) + '</p>';
         }).join('') : '') +
         // Las monitoras del grupo solo las cambia el admin; el grupo que crea una monitora queda a su nombre.
         (esAdmin() ? casillasMonitoras(g.monitoras) : (nuevo ? '<p class="ayuda">El grupo quedará a tu nombre. Para añadir otra monitora, pídeselo a la persona administradora.</p>' : '')) +
-        (nuevo ? '' : '<label class="check"><input type="checkbox" id="gActivo"' + (g.activo ? ' checked' : '') + '> Grupo activo (si lo desactivas, deja de aparecer para pasar lista; su historial se conserva)</label>') +
+        (nuevo ? '' : '<label class="check"><input type="checkbox" id="gActivo"' + (g.activo ? ' checked' : '') + '> Grupo activo</label>') +
         '<button type="button" class="boton lleno ancho" data-accion="g-guardar-grupo" data-grupo="' + esc(g.grupo_id) + '">' +
         (nuevo ? 'Crear grupo' : 'Guardar cambios') + '</button></div>';
       if (!nuevo && esAdmin()) html += htmlSustituciones(g);
