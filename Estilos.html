@@ -124,15 +124,15 @@
     --md-elev-2: 0 1px 2px rgba(60,64,67,.30), 0 2px 6px 2px rgba(60,64,67,.15);
     --md-elev-3: 0 4px 8px 3px rgba(60,64,67,.15), 0 1px 3px rgba(60,64,67,.30);
     --md-elev-arriba:  0 -1px 3px rgba(60,64,67,.15);       /* barras fijas abajo (pie, navegación) */
-    /* Bloque protagonista: fondo tinta, letra blanca y texto secundario al 72 % */
-    --md-prota-bg:      #1f2a44;
+    /* Bloque protagonista: fondo turquesa (27-dic-2026; antes, tinta), letra blanca y texto secundario al 86 % */
+    --md-prota-bg:      #0f7480;
     --md-prota-texto:   #ffffff;
-    --md-prota-suave:   rgb(255 255 255 / .72);
-    --md-prota-brillo:  rgb(255 255 255 / .10);
-    --md-prota-carril:  rgb(255 255 255 / .18);
-    --md-prota-ok:      #8fd5a6;   /* «Todo al día» y nivel alto sobre la tinta (8,9:1) */
-    --md-prota-medio:   #f6c46a;   /* nivel medio sobre la tinta */
-    --md-prota-bajo:    #ff9f97;   /* nivel bajo sobre la tinta */
+    --md-prota-suave:   rgb(255 255 255 / .86);
+    --md-prota-brillo:  rgb(255 255 255 / .12);
+    --md-prota-carril:  rgb(255 255 255 / .28);
+    --md-prota-ok:      #b5f2c8;   /* «Todo al día» y nivel alto sobre el turquesa (4,3:1) */
+    --md-prota-medio:   #ffd98a;   /* nivel medio sobre el turquesa (4,1:1) */
+    --md-prota-bajo:    #ffc9c4;   /* nivel bajo sobre el turquesa (3,8:1) */
 
     /* --- Movimiento (30-nov-2026, nivel de Contabilidapp: pulsación que encoge, barras que crecen, panel con rebote
        suave y vibración al confirmar; antes, sobrio y sin rebote) --- */
@@ -2037,7 +2037,7 @@
   .titulo-fecha:has(input:focus-visible) { outline: 2px solid var(--md-foco); outline-offset: 2px; }
   .fila-titulo .flecha-redonda:disabled { background: transparent; }
 
-  /* Bloque protagonista: uno solo por pantalla, sólido y tinta. Bajo, con un aro y dos líneas (26-dic-2026) */
+  /* Bloque protagonista: uno solo por pantalla, sólido y turquesa. Bajo, con un aro y dos líneas (26-dic-2026) */
   .protagonista {
     position: relative;
     display: flex;
