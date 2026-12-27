@@ -124,15 +124,22 @@
     --md-elev-2: 0 1px 2px rgba(60,64,67,.30), 0 2px 6px 2px rgba(60,64,67,.15);
     --md-elev-3: 0 4px 8px 3px rgba(60,64,67,.15), 0 1px 3px rgba(60,64,67,.30);
     --md-elev-arriba:  0 -1px 3px rgba(60,64,67,.15);       /* barras fijas abajo (pie, navegación) */
-    /* Bloque protagonista: fondo turquesa (27-dic-2026; antes, tinta), letra blanca y texto secundario al 86 % */
-    --md-prota-bg:      #0f7480;
-    --md-prota-texto:   #ffffff;
-    --md-prota-suave:   rgb(255 255 255 / .86);
-    --md-prota-brillo:  rgb(255 255 255 / .12);
-    --md-prota-carril:  rgb(255 255 255 / .28);
-    --md-prota-ok:      #b5f2c8;   /* «Todo al día» y nivel alto sobre el turquesa (4,3:1) */
-    --md-prota-medio:   #ffd98a;   /* nivel medio sobre el turquesa (4,1:1) */
-    --md-prota-bajo:    #ffc9c4;   /* nivel bajo sobre el turquesa (3,8:1) */
+    /* Colores suaves (27-dic-2026): números de Inicio, y barras y columnas de % del Informe y el Historial */
+    --md-turquesa:       #0f7480;   /* líneas de carga */
+    --md-num-ambar:      #fbd694;  --md-num-ambar-texto: #4a2e00;
+    --md-num-rojo:       #f4b3ad;  --md-num-rojo-texto:  #5c0f0c;
+    --md-nivel-alto:     #a3d3b4;
+    --md-nivel-medio:    #fbdba3;
+    --md-nivel-bajo:     #f3b8b2;
+    /* Bloque protagonista: turquesa pastel y letra oscura (27-dic-2026; antes, tinta) */
+    --md-prota-bg:      #d3eaec;
+    --md-prota-texto:   #0b3f46;
+    --md-prota-suave:   #35595e;
+    --md-prota-brillo:  rgb(255 255 255 / .35);
+    --md-prota-carril:  rgb(11 63 70 / .16);
+    --md-prota-ok:      #137333;   /* «Todo al día» y nivel alto (4,7:1) */
+    --md-prota-medio:   #a85b00;   /* nivel medio */
+    --md-prota-bajo:    #c5221f;   /* nivel bajo */
 
     /* --- Movimiento (30-nov-2026, nivel de Contabilidapp: pulsación que encoge, barras que crecen, panel con rebote
        suave y vibración al confirmar; antes, sobrio y sin rebote) --- */
@@ -797,8 +804,8 @@
     height: 32px;
     padding: 0 8px;
     border-radius: 16px;
-    background: var(--md-warning);
-    color: var(--md-on-warning);
+    background: var(--md-num-ambar);
+    color: var(--md-num-ambar-texto);
     font-size: var(--fs-md);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -900,7 +907,11 @@
     line-height: 1;
   }
   .marca-pase svg { width: 16px; height: 16px; }
-  .fila-usuario[style*="--tinte"] .marca-pase { background: var(--estado); color: var(--estado-texto); }
+  .fila-usuario[style*="--tinte"] .marca-pase {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--estado) 22%, var(--md-surface));
+    color: color-mix(in oklab, var(--estado) 85%, black);
+  }
   .fila-usuario .marca-pase.sin-marcar { border-style: dashed; background: var(--md-surface); color: var(--md-on-surface-med); }
   .marca-pase.recien { animation: md-rebota var(--dur-3) var(--ease); }
   .fila-usuario .nombre-estado {
@@ -1291,8 +1302,8 @@
     padding: 0 5px;
     border: 2px solid var(--md-surface);
     border-radius: var(--md-shape-full);
-    background: var(--md-warning);
-    color: var(--md-on-warning);
+    background: var(--md-num-ambar);
+    color: var(--md-num-ambar-texto);
     font-size: var(--fs-insignia);
     font-weight: 700;
     line-height: 16px;
@@ -1368,9 +1379,9 @@
   table.historial .pct { font-weight: 600; width: 56px; min-width: 56px; padding-right: 8px; font-variant-numeric: tabular-nums; }
   /* Barrita del % de asistencia del usuario en el mes */
   .pct-barra { display: block; width: 36px; height: 4px; margin: 4px auto 0; border-radius: var(--md-shape-full); background: var(--md-surface-container-high); overflow: hidden; }
-  .pct-barra > span { display: block; height: 100%; border-radius: inherit; background: var(--md-success); }
-  .pct-barra.medio > span { background: var(--md-warning); }
-  .pct-barra.bajo > span { background: var(--md-error); }
+  .pct-barra > span { display: block; height: 100%; border-radius: inherit; background: var(--md-nivel-alto); }
+  .pct-barra.medio > span { background: var(--md-nivel-medio); }
+  .pct-barra.bajo > span { background: var(--md-nivel-bajo); }
   table.historial tfoot td, table.historial tfoot th { font-size: var(--fs-xs); color: var(--md-on-surface-med); border-bottom: 0; }
   /* Cabecera de columnas de sesión cancelada, sin pasar lista y día sin clase (las celdas usan las clases generales de abajo) */
   table.historial thead .col-cancelada { background: var(--md-surface-variant); }
@@ -1564,7 +1575,7 @@
     height: 3px;
     z-index: var(--z-carga);
     pointer-events: none;
-    background: linear-gradient(90deg, transparent, var(--md-primary), transparent);
+    background: linear-gradient(90deg, transparent, var(--md-turquesa), transparent);
     background-size: 40% 100%;
     background-repeat: no-repeat;
     animation: md-barrido var(--dur-barrido) linear infinite;
@@ -1969,31 +1980,25 @@
 
 
   /* ---------- Tirar hacia abajo para actualizar Inicio (5-nov-2026) ----------
-     El círculo baja con el dedo (--tirar-y), gira con él (--tirar-giro) y se ve más cuanto más se tira
-     (--tirar-trazo); al soltar pasado el umbral, gira solo hasta que llegan los datos. */
+     Una línea pegada arriba (27-dic-2026; antes, un círculo) crece desde el centro con el dedo (--tirar-trazo, de 0
+     a 1): entera, ya se puede soltar. Mientras llegan los datos, se mueve de lado a lado como .barra-carga. */
   .tirar {
     position: fixed;
-    top: 64px;
-    left: 50%;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
     z-index: var(--z-carga);
-    width: 40px;
-    height: 40px;
-    margin-left: -20px;
-    border-radius: 50%;
-    background: var(--md-surface);
-    color: var(--md-on-surface-med);
-    box-shadow: var(--md-elev-2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transform: translateY(calc(var(--tirar-y, 0px) - 48px));
-    opacity: var(--tirar-trazo, 0);
+    background: var(--md-turquesa);
+    transform: scaleX(var(--tirar-trazo, 0));
     pointer-events: none;
   }
-  .tirar svg { transform: rotate(var(--tirar-giro, 0deg)); }
-  .tirar.listo { color: var(--md-relleno); }
-  .tirar.girando { opacity: 1; color: var(--md-relleno); }
-  .tirar.girando svg { animation: md-spin var(--dur-giro) linear infinite; }
+  .tirar.girando {
+    transform: none;
+    background: linear-gradient(90deg, transparent, var(--md-turquesa), transparent) no-repeat;
+    background-size: 40% 100%;
+    animation: md-barrido var(--dur-barrido) linear infinite;
+  }
 
   /* ---------- Cifras que suben (5-nov-2026) ---------- */
   .cifra-sube { font-variant-numeric: tabular-nums; }
@@ -2037,7 +2042,7 @@
   .titulo-fecha:has(input:focus-visible) { outline: 2px solid var(--md-foco); outline-offset: 2px; }
   .fila-titulo .flecha-redonda:disabled { background: transparent; }
 
-  /* Bloque protagonista: uno solo por pantalla, sólido y turquesa. Bajo, con un aro y dos líneas (26-dic-2026) */
+  /* Bloque protagonista: uno solo por pantalla, turquesa pastel. Bajo, con un aro y dos líneas (26-dic-2026) */
   .protagonista {
     position: relative;
     display: flex;
@@ -2074,7 +2079,7 @@
 
   /* «A vigilar» en Inicio (30-nov-2026): como los pendientes, con el número en rojo (es un aviso) */
   details.plegable.vigilar { margin-top: -1px; }
-  .numero-pendientes.numero-vigilar { background: var(--md-error); color: var(--md-on-primary); }
+  .numero-pendientes.numero-vigilar { background: var(--md-num-rojo); color: var(--md-num-rojo-texto); }
   .faltas-vigilar { color: var(--md-error); font-weight: 600; }
 
   /* Resumen de la semana o el mes pasado en Inicio (30-nov-2026); tocarlo abre el Informe de ese periodo */
@@ -2148,9 +2153,9 @@
     background: var(--md-surface-container-high);
     overflow: hidden;
   }
-  .col-barra { display: block; width: 100%; border-radius: inherit; background: var(--md-success); }
-  .col-barra.medio { background: var(--md-warning); }
-  .col-barra.bajo { background: var(--md-error); }
+  .col-barra { display: block; width: 100%; border-radius: inherit; background: var(--md-nivel-alto); }
+  .col-barra.medio { background: var(--md-nivel-medio); }
+  .col-barra.bajo { background: var(--md-nivel-bajo); }
   .col-barra.llenando { transition: height var(--dur-barra) var(--ease); }
   .col-mes { font-size: var(--fs-xs); color: var(--md-on-surface-med); }
   details.plegable.tabla-plegada { margin-bottom: 16px; }

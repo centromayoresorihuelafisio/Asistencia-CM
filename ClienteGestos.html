@@ -198,8 +198,8 @@
 
     // ---------- Tirar hacia abajo para actualizar Inicio (5-nov-2026) ----------
     // Con eventos táctiles (los de puntero se cortan en cuanto empieza el scroll): si Inicio está arriba del todo y
-    // el dedo baja, se para el scroll del navegador y baja un círculo que gira con el dedo. Pasados UMBRAL_TIRAR px,
-    // al soltar se olvida la memoria de Inicio y se vuelve a pedir; el círculo gira hasta que llegan los datos.
+    // el dedo baja, se para el scroll del navegador y crece una línea arriba. Pasados UMBRAL_TIRAR px,
+    // al soltar se olvida la memoria de Inicio y se vuelve a pedir; la línea se mueve hasta que llegan los datos.
 
     const UMBRAL_TIRAR = 72;
     const MAX_TIRAR = 120;
@@ -243,7 +243,7 @@
         t.dx = dx;
         seguirDedo(t.pagina, dx);
       } else {
-        // Resistencia: el círculo baja la mitad que el dedo, hasta MAX_TIRAR px.
+        // Resistencia: cuenta la mitad de lo que baja el dedo, hasta MAX_TIRAR px.
         t.dy = Math.max(0, Math.min(MAX_TIRAR, (dy - MIN_DECIDIR) * 0.5));
         pintarTirar(t.dy, false);
       }
@@ -267,18 +267,15 @@
       if (t.modo === 'pagina') soltarPagina(0, true, t.pagina);
     }, { passive: true });
 
-    /** Coloca el círculo: dy px por debajo de la barra (0 = escondido). girando: gira solo, esperando al servidor. */
+    /** Pinta la línea según lo que se ha tirado (dy; 0 = escondida). girando: se mueve sola, esperando al servidor. */
     function pintarTirar(dy, girando) {
       const el = $('tirar');
       el.classList.toggle('oculto', dy <= 0 && !girando);
       el.classList.toggle('girando', !!girando);
-      el.classList.toggle('listo', dy >= UMBRAL_TIRAR * 0.5);
-      el.style.setProperty('--tirar-y', dy + 'px');
-      el.style.setProperty('--tirar-giro', (dy * 4) + 'deg');
       el.style.setProperty('--tirar-trazo', String(Math.min(1, dy / (UMBRAL_TIRAR * 0.5))));
     }
 
-    /** Olvida la memoria de Inicio y la vuelve a pedir; el círculo gira mientras tanto. */
+    /** Olvida la memoria de Inicio y la vuelve a pedir; la línea se mueve mientras tanto. */
     function refrescarInicio() {
       refrescando = true;
       pintarTirar(UMBRAL_TIRAR * 0.5, true);

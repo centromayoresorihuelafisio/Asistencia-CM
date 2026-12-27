@@ -26,7 +26,7 @@ Cerradas el 26-dic-2026.
 | Marca al pasar lista | A la izquierda, círculo de 28 px con borde de 2 px. Asiste: borde verde y fondo al 12 %. Falta: rojo lleno, fila teñida al 6 % y «Falta» debajo del nombre. Rebote de 280 ms al tocar |
 | Icono del taller | 24 px dentro de un círculo de 44 px, con el color al 13 % de fondo. La hora pasa debajo del nombre |
 | Origen del icono | Automático por el nombre y cambiable en Gestión › Grupos y talleres. Dos columnas nuevas al final de la hoja Talleres |
-| Bloque oscuro | Bajo, con aro: 14 × 16 px de relleno y radio de 16 px. Desde el 27-dic-2026, turquesa `#0f7480` (el tinta resultaba demasiado sobrio); se descartaron azul vivo, violeta, ciruela, azul a violeta, turquesa a azul, azul claro y lavanda clara |
+| Bloque oscuro | Bajo, con aro: 14 × 16 px de relleno y radio de 16 px. Desde el 27-dic-2026, turquesa pastel `#d3eaec` con letra oscura (el tinta resultaba demasiado sobrio y el turquesa lleno `#0f7480`, demasiado fuerte); se descartaron azul vivo, violeta, ciruela, azul a violeta, turquesa a azul, azul claro y lavanda clara |
 | Estado de la clase | «Hecha» o «Pendiente» debajo del nombre, con icono |
 | Títulos de sección | 17 px, peso 700, contador al lado y raya debajo |
 | Barra de abajo y pie | Blancos, con una raya de 1 px arriba |
