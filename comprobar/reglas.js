@@ -55,6 +55,10 @@ const pruebas = {
     const de = n => vm.runInThisContext('(' + cliente.match(new RegExp('const ' + n + ' = ([\\[{][\\s\\S]*?[\\]}]);'))[1] + ')');
     assert.deepStrictEqual(Object.keys(de('DIBUJOS_TALLER')).filter(k => k !== 'general'), lista('ICONOS_TALLER'));
     assert.deepStrictEqual(de('COLORES_TALLER'), lista('COLORES_TALLER'));
+    // Los talleres del centro se reconocen por el nombre, con un dibujo y un color distintos
+    const auto = ['GIMNASIA', 'BAILE', 'PILATES', 'YOGA', 'MEMORIA', 'MOVIL', 'TEATRO', 'COSTURA'].map(t => de('TALLERES_AUTOMATICOS').find(a => a[0].test(t)));
+    assert.ok(auto.every(Boolean));
+    assert.deepStrictEqual([new Set(auto.map(a => a[1])).size, new Set(auto.map(a => a[2])).size], [8, 8]);
   },
   'Todas las api_* se pueden pedir desde la PWA'() {
     const c = app('2026-11-06');

@@ -330,5 +330,6 @@ const CAMBIO = {
 const NOMBRE_BORRADO = 'DATOS BORRADOS';
 
 // Dibujos y colores que se pueden elegir para un taller (26-dic-2026). Los dibujos están en ClienteTalleres.html.
-const ICONOS_TALLER = ['yoga', 'pilates', 'memoria', 'costura', 'pintura', 'musica', 'libro', 'ordenador', 'baile', 'planta'];
-const COLORES_TALLER = ['#7650c4', '#1a78b4', '#0e7c86', '#b03a8c', '#4a5568'];
+const ICONOS_TALLER = ['yoga', 'pilates', 'gimnasia', 'estirar', 'pelota', 'baile', 'musica', 'teatro', 'memoria', 'cerebro',
+  'puzle', 'movil', 'ordenador', 'costura', 'hilo', 'pintura', 'libro', 'charla', 'planta', 'corazon'];
+const COLORES_TALLER = ['#7650c4', '#1a78b4', '#0e7c86', '#b03a8c', '#4a5568', '#3d4db7', '#6d2f5f', '#b4511f', '#66701a', '#7a5338'];
