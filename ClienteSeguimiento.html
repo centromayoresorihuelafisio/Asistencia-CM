@@ -13,8 +13,7 @@
           { valor: 'falta', texto: 'Si vuelve a faltar' },
           { valor: 'fecha', texto: 'Si falta después de una fecha', sub: 'Por ejemplo, si vuelve en enero' }], 'falta') +
         '<div class="campo oculto" id="campoHablado"><label for="hFecha">No avisar hasta el</label><input type="date" id="hFecha" min="' + esc(app.init.hoy) + '"></div>' +
-        '<div class="campo"><label for="hNota">Nota (opcional)</label><input type="text" id="hNota" maxlength="120" autocomplete="off" enterkeyhint="done">' +
-        '<p class="ayuda">La verán las monitoras del grupo. Sin detalles médicos.</p></div>' +
+        '<div class="campo"><label for="hNota">Nota (opcional)</label><input type="text" id="hNota" maxlength="120" autocomplete="off" enterkeyhint="done"></div>' +
         '<div class="pila"><button type="button" class="boton primario ancho" data-accion="hablado-guardar">Guardar</button>' +
         '<button type="button" class="boton peligro ancho" data-accion="hablado-baja">Se da de baja…</button></div></div>', true);
     }
