@@ -64,7 +64,7 @@
 
     /** Qué mueve un deslizamiento que empieza en ev: 'pestana', 'dia' (el día o el mes del título) o '' (nada). */
     function modoDeslizar(ev) {
-      if (!app.init || panelAbierto()) return '';
+      if (!app.init || panelAbierto() || saliendoPestana) return '';
       if ($('barra').contains(ev.target)) return (app.vista === 'inicio' || app.vista === 'historial') && !ev.target.closest('button') ? 'dia' : '';
       if (!$('vista').contains(ev.target) || seccionesVisibles().indexOf(app.vista) < 0) return '';
       if (ev.target.closest('.marco-historial, .tabla-scroll, .columnas, input, textarea, select')) return '';
@@ -75,8 +75,61 @@
     /** Pinta lo que sigue al dedo: toda la pestaña, o solo el contenido al cambiar de día o de mes. */
     function seguirDedo(modo, dx) {
       const v = $('vista');
-      v.classList.toggle('desliz-pestana', modo === 'pestana');
+      if (modo === 'pestana') {
+        v.classList.remove('desliz-vuelve');
+        ponerPestana(dx * SIGUE_PESTANA, 1 - Math.min(Math.abs(dx) / v.clientWidth, 1) * .6);
+        return;
+      }
       v.style.setProperty('--desliz', String(Math.max(-1, Math.min(1, dx / 240))));
+    }
+
+    // Transición entre pestañas (27-dic-2026, la de la app Tareas): sigue al dedo, al soltar sale por su lado y la nueva
+    // entra por el otro (anim-pestana-… de Estilos.html). Si no llega, vuelve despacio a su sitio.
+    const SIGUE_PESTANA = .6;       // cuánto sigue al dedo
+    const SALE_PESTANA = 48;        // px de más que recorre al salir
+    const MS_SALE_PESTANA = 90;     // como --dur-sale-pestana
+    const MS_VUELVE_PESTANA = 220;  // como --dur-vuelve-pestana
+    const BORDE_PANTALLA = 24;      // px: ahí empieza el gesto «atrás» del móvil
+    let saliendoPestana = false;
+    let temporizadorVuelta = null;
+    function ponerPestana(x, opacidad) {
+      const v = $('vista');
+      clearTimeout(temporizadorVuelta);
+      v.classList.add('desliz-pestana');
+      v.style.setProperty('--pestana-x', x + 'px');
+      v.style.setProperty('--pestana-o', String(opacidad));
+    }
+    function quitarPestana() {
+      const v = $('vista');
+      clearTimeout(temporizadorVuelta);
+      v.classList.remove('desliz-pestana', 'desliz-sale', 'desliz-vuelve');
+      v.style.removeProperty('--pestana-x');
+      v.style.removeProperty('--pestana-o');
+    }
+    function volverPestana() {
+      $('vista').classList.add('desliz-vuelve');
+      ponerPestana(0, 1);
+      temporizadorVuelta = setTimeout(quitarPestana, MS_VUELVE_PESTANA);
+    }
+    /** La pestaña termina de salir y después se cambia a la de ese lado (n: 1 o -1), sin fin. */
+    function salirPestana(dx, n) {
+      const lista = seccionesVisibles();
+      const i = lista.indexOf(app.vista);
+      if (i < 0) { quitarPestana(); return; }
+      const nav = app.nav;
+      const cambiar = function () {
+        saliendoPestana = false;
+        quitarPestana();
+        if (nav !== app.nav) return;   // mientras salía se ha tocado otra cosa
+        app.animDeslizar = n > 0 ? 'pestana-siguiente' : 'pestana-anterior';
+        irSeccion(lista[(i + n + lista.length) % lista.length]);
+      };
+      vibrar();
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { cambiar(); return; }
+      saliendoPestana = true;
+      $('vista').classList.add('desliz-sale');
+      ponerPestana(-n * (Math.abs(dx) * SIGUE_PESTANA + SALE_PESTANA), 0);
+      setTimeout(cambiar, MS_SALE_PESTANA);
     }
 
     document.addEventListener('pointerdown', function (ev) {
@@ -176,19 +229,14 @@
      * desde el título, el día o mes siguiente o el anterior.
      */
     function soltarPagina(dx, cancelado, modo) {
-      $('vista').style.removeProperty('--desliz');
-      $('vista').classList.remove('desliz-pestana');
-      if (cancelado || Math.abs(dx) < UMBRAL_PAGINA) return;
+      const llega = !cancelado && Math.abs(dx) >= UMBRAL_PAGINA;
       const n = dx < 0 ? 1 : -1;
       if (modo === 'pestana') {
-        const lista = seccionesVisibles();
-        const i = lista.indexOf(app.vista);
-        if (i < 0) return;
-        vibrar();
-        app.animDeslizar = n > 0 ? 'pestana-siguiente' : 'pestana-anterior';
-        irSeccion(lista[(i + n + lista.length) % lista.length]);
+        if (llega) salirPestana(dx, n); else volverPestana();
         return;
       }
+      $('vista').style.removeProperty('--desliz');
+      if (!llega) return;
       const cambia = app.vista === 'inicio' ? saltarDia(n) : app.vista === 'historial' ? saltarMes(n) : true;
       if (!cambia) aviso(app.vista === 'inicio' ? 'No se puede pasar de hoy.' : 'No se puede pasar del mes actual.');
     }
@@ -213,7 +261,8 @@
       const t = ev.touches[0];
       const puedeTirar = app.vista === 'inicio' && !refrescando && window.scrollY <= 0 &&
         ($('vista').contains(ev.target) || $('barra').contains(ev.target));
-      const puedePagina = modoDeslizar(ev);
+      const enBorde = t.clientX < BORDE_PANTALLA || t.clientX > window.innerWidth - BORDE_PANTALLA;
+      const puedePagina = enBorde ? '' : modoDeslizar(ev);
       if (!puedeTirar && !puedePagina) return;
       toque = { y: t.clientY, x: t.clientX, dy: 0, dx: 0, tirar: puedeTirar, pagina: puedePagina, modo: '' };
     }, { passive: true });

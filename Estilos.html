@@ -177,6 +177,9 @@
     --dur-2: 180ms;
     --dur-3: 280ms;
     --dur-pantalla: 200ms;   /* entrar en una pantalla o volver de ella */
+    --dur-pestana:  280ms;   /* entrar en una pestaña al deslizar */
+    --dur-sale-pestana:   90ms;   /* salir la de antes (ClienteGestos.html, MS_SALE_PESTANA) */
+    --dur-vuelve-pestana: 220ms;  /* no llega y vuelve (MS_VUELVE_PESTANA) */
     --dur-seccion:  150ms;   /* cambiar de pestaña en la barra inferior */
     --dur-panel:    200ms;   /* el panel inferior al bajar (Cliente.html, MS_PANEL) */
     --dur-giro:    .8s;
@@ -214,6 +217,8 @@
   /* Cambiar de día o de mes (flechas o deslizar): la pantalla entra desde el lado hacia el que se va */
   @keyframes md-desde-derecha-corto   { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
   @keyframes md-desde-izquierda-corto { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+  @keyframes md-pestana-derecha   { from { opacity: 0; transform: translateX(72px); } }
+  @keyframes md-pestana-izquierda { from { opacity: 0; transform: translateX(-72px); } }
   /* «Todo al día» y el número de pendientes: aparecen creciendo un poco */
   @keyframes md-aparece { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
 
@@ -1087,14 +1092,14 @@
   .vista.anim-anterior > :not(.filtros-informe) {
     animation: md-desde-izquierda-corto var(--dur-pantalla) var(--ease);
   }
-  /* Pestaña siguiente o anterior al deslizar (30-nov-2026): entra entera desde el lado, también el título */
-  .vista.anim-pestana-siguiente > * { animation: md-desde-derecha-corto var(--dur-pantalla) var(--ease); }
-  .vista.anim-pestana-anterior > *  { animation: md-desde-izquierda-corto var(--dur-pantalla) var(--ease); }
-  /* Mientras se desliza entre pestañas, toda la pestaña sigue al dedo, más que entre días */
-  .vista.desliz-pestana[style*="--desliz"] > * {
-    transform: translateX(calc(var(--desliz) * 96px));
-    opacity: calc(1 - var(--desliz) * var(--desliz) * .6);
-  }
+  /* Deslizar entre pestañas (27-dic-2026, ClienteGestos.html): la de antes sigue al dedo y sale por su lado; la nueva
+     entra entera por el otro. Lo que sobresale no ensancha la página */
+  .vista.desliz-pestana, .vista[class*="anim-pestana-"] { overflow-x: clip; }
+  .vista.desliz-pestana > * { transform: translateX(var(--pestana-x, 0)); opacity: var(--pestana-o, 1); }
+  .vista.desliz-sale > * { transition: transform var(--dur-sale-pestana) linear, opacity var(--dur-sale-pestana) linear; }
+  .vista.desliz-vuelve > * { transition: transform var(--dur-vuelve-pestana) var(--ease), opacity var(--dur-vuelve-pestana) var(--ease); }
+  .vista.anim-pestana-siguiente > * { animation: md-pestana-derecha var(--dur-pestana) var(--ease); }
+  .vista.anim-pestana-anterior > *  { animation: md-pestana-izquierda var(--dur-pestana) var(--ease); }
   /* Mientras se desliza entre días o meses, el contenido sigue un poco al dedo (--desliz, de -1 a 1) */
   .vista[style*="--desliz"] > :not(.filtros-informe) {
     transform: translateX(calc(var(--desliz) * 48px));
@@ -2214,6 +2219,6 @@
     .pestana:active, details.plegable > summary:active, .resultado.tocable:active, .tarjeta.con-accion:has(.tarjeta-abrir:active), .resumen-pasado:active, .columnas .col:active { transform: none; }
     .panel, .fondo-panel, .aviso, .fab, .vista[class*="anim-"] > *, .esq, .sale, .entra, .error-campo, .marca-pase.recien,
     .insignia { animation: none; }
-    .vista[style*="--desliz"] > *, .vista.desliz-pestana[style*="--desliz"] > * { transform: none; opacity: 1; }
+    .vista[style*="--desliz"] > *, .vista.desliz-pestana > * { transform: none; opacity: 1; transition: none; }
   }
 </style>

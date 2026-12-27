@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cambio de pestaña: siete opciones</title>
+<style>
+  :root { --acento: #0e6670; --suave: #d9ebed; --oscuro: #0b3f46; --cab: #eeefef; --carta: #f5f5f5; --texto: #1f2526; --gris: #566063; --boton: #e9eaea; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #fff; color: var(--texto); font: 16px/1.4 'Segoe UI', Roboto, system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 20px; }
+  h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+  .opciones { display: grid; gap: 4px; align-content: start; }
+  .opciones button { display: grid; grid-template-columns: 32px 1fr; gap: 0 12px; align-items: center; text-align: left; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 18px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .opciones b { grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--boton); font-size: 15px; }
+  .opciones strong { font-weight: 600; }
+  .opciones small { color: var(--gris); font-size: 14px; }
+  .opciones button[aria-pressed="true"] { background: var(--suave); color: var(--oscuro); }
+  .opciones button[aria-pressed="true"] b { background: var(--acento); color: #fff; }
+  .opciones button[aria-pressed="true"] small { color: var(--oscuro); }
+  .prueba { display: grid; gap: 12px; justify-items: center; align-content: start; }
+  .movil { position: relative; width: min(300px, 100%); height: 480px; display: grid; grid-template-rows: 1fr 60px; border-radius: 32px; overflow: hidden; background: var(--cab); outline: 6px solid #252c2e; margin: 6px; }
+  .zona { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .pag { position: absolute; inset: 0; background: var(--cab); display: grid; grid-template-rows: 56px 1fr; will-change: transform, opacity; }
+  .pag h2 { margin: 0; padding: 14px 18px; font-size: 21px; line-height: 28px; }
+  .hoja { background: #fff; border-radius: 26px 26px 0 0; padding: 14px; display: grid; gap: 10px; align-content: start; }
+  .prota { border-radius: 22px; padding: 16px; background: var(--suave); color: var(--oscuro); }
+  .prota strong { display: block; font-size: 22px; }
+  .fila { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 18px; background: var(--carta); font-size: 15px; }
+  .fila i { flex: none; width: 32px; height: 32px; border-radius: 50%; }
+  .barra { display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; }
+  .barra span { display: grid; place-content: center; font-size: 12.5px; color: var(--gris); }
+  .barra .si { color: var(--texto); font-weight: 700; }
+  .dedo { position: absolute; z-index: 9; left: 0; top: 270px; width: 36px; height: 36px; margin: -18px; border-radius: 50%; background: rgb(31 37 38 / .35); opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .mandos { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .mandos button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--boton); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+  .mandos button[aria-pressed="true"] { background: var(--acento); color: #fff; }
+  button:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  @media (min-width: 720px) { main { grid-template-columns: 1fr 340px; } h1 { grid-column: 1 / -1; } }
+  .nombre { display: none; }
+  @media (max-width: 719px) {
+    main { gap: 12px; }
+    .opciones { grid-template-columns: repeat(7, 1fr); gap: 0; }
+    .opciones button { display: grid; grid-template-columns: 1fr; place-items: center; min-height: 48px; padding: 0; }
+    .opciones button[aria-pressed="true"] { background: none; }
+    .opciones b { grid-row: auto; width: 40px; height: 40px; }
+    .opciones strong, .opciones small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .nombre { display: block; min-height: 46px; margin: 0; text-align: center; line-height: 1.35; font-size: 15px; color: var(--gris); }
+    .nombre strong { display: block; font-size: 17px; color: var(--texto); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Desliza el móvil con el dedo y elige una</h1>
+  <div class="opciones" id="opciones" role="group" aria-label="Transición"></div>
+  <div class="prueba">
+    <p class="nombre" id="nombre" aria-live="polite"></p>
+    <div class="movil"><div class="zona" id="zona"><div class="dedo" id="dedo"></div></div><div class="barra" id="barra"></div></div>
+    <div class="mandos">
+      <button type="button" id="auto" aria-pressed="true">Se mueve sola</button>
+      <button type="button" id="lento" aria-pressed="false">A cámara lenta</button>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  const PAGS = [
+    ['Inicio', 'Hoy, 3 clases', '1 lista hecha', ['Yoga', 'Pilates', 'Memoria', 'Costura']],
+    ['Historial', '82 %', 'de asistencia en diciembre', ['Lunes 7', 'Miércoles 9', 'Lunes 14', 'Miércoles 16']],
+    ['Informe', '86 %', 'de asistencia este curso', ['Yoga', 'Teatro', 'Baile', 'Pilates']],
+    ['Gestión', '5 grupos', 'activos', ['Grupos y talleres', 'Usuarios', 'Días libres', 'Guía rápida']]
+  ];
+  const TINTES = ['#e1daf3', '#d6e4ee', '#d5e9e6', '#f6dfe6'];
+  const CURVA = 'cubic-bezier(.2,0,0,1)';
+  const UMBRAL = 70;
+  const zona = document.getElementById('zona'), dedo = document.getElementById('dedo'), barra = document.getElementById('barra');
+  const ancho = () => zona.clientWidth;
+  let i = 0, modo = 0, ritmo = 1, ocupado = false, act, sig = null, lado = 0, auto = true;
+
+  function crear(n) {
+    const p = PAGS[n], d = document.createElement('div');
+    d.className = 'pag';
+    d.innerHTML = '<h2>' + p[0] + '</h2><div class="hoja"><div class="prota"><strong>' + p[1] + '</strong>' + p[2] + '</div>' +
+      p[3].map((t, k) => '<div class="fila"><i style="background:' + TINTES[(k + n) % 4] + '"></i>' + t + '</div>').join('') + '</div>';
+    zona.insertBefore(d, dedo);
+    return d;
+  }
+  const vecina = (l) => (i + l + PAGS.length) % PAGS.length;
+  function pon(el, x, o, s) { el._e = { x: x, o: o, s: s || 1 }; el.style.transform = 'translateX(' + x + 'px) scale(' + (s || 1) + ')'; el.style.opacity = o; }
+  /** Lleva un elemento de donde está a otro sitio. */
+  function lleva(el, x, o, s, ms, curva) {
+    const css = (e) => ({ transform: 'translateX(' + e.x + 'px) scale(' + e.s + ')', opacity: e.o });
+    const de = css(el._e);
+    pon(el, x, o, s);
+    const an = el.animate([de, css(el._e)], { duration: ms * ritmo, easing: curva || CURVA });
+    // Con la página oculta la animación se para: el temporizador evita que se quede a medias
+    return Promise.race([an.finished.catch(() => {}), new Promise((r) => setTimeout(r, ms * ritmo + 60))]);
+  }
+  /** Para las que enseñan las dos pantallas a la vez: prepara la de ese lado. */
+  function asoma(l, encima) {
+    if (sig && lado === l) return;
+    if (sig) sig.remove();
+    lado = l;
+    sig = crear(vecina(l));
+    if (!encima) zona.insertBefore(sig, act);
+  }
+  const l = (dx) => dx < 0 ? 1 : -1;   // 1 = la siguiente
+  const nada = () => Promise.resolve();
+  /** Las que van con el dedo de principio a fin: pinta(p, l) con p de 0 a 1. */
+  function continua(pinta, encima, ms) {
+    const llevar = (p, d) => { const e = pinta(p, d); return Promise.all([lleva(act, e[0], e[1], e[2], ms), lleva(sig, e[3], e[4], e[5], ms)]); };
+    return {
+      mueve(dx) { const d = l(dx), nueva = !sig || lado !== d; asoma(d, encima); const e = pinta(Math.min(1, Math.abs(dx) / ancho()), d); pon(act, e[0], e[1], e[2]); pon(sig, e[3], e[4], e[5]); return nueva; },
+      cambia(dx) { return llevar(1, l(dx)); },
+      vuelve(dx) { return sig ? llevar(0, lado) : nada(); }
+    };
+  }
+  const entra = (d, x, o, ms) => { asoma(d, true); pon(sig, d * x, o); return lleva(sig, 0, 1, 1, ms); };
+
+  const MODOS = [
+    ['Tareas', 'Sigue al dedo, sale y entra la nueva', {
+      mueve(dx) { pon(act, dx * .6, 1 - Math.min(Math.abs(dx) / ancho(), 1) * .6); },
+      async cambia(dx) { const d = l(dx); await lleva(act, -d * (Math.abs(dx) * .6 + 48), 0, 1, 90, 'linear'); await entra(d, 72, 0, 280); },
+      vuelve() { return lleva(act, 0, 1, 1, 220); } }],
+    ['Entrenamiento', 'No sigue al dedo; cambio corto y suave', {
+      mueve() {},
+      cambia(dx) { const d = l(dx); const e = entra(d, 24, 0, 240); return Promise.all([lleva(act, -d * 24, 0, 1, 160, 'ease-in'), e]); },
+      vuelve: nada }],
+    ['Asistencia, la de ahora', 'Sigue al dedo, pero al soltar da un salto', {
+      mueve(dx) { const k = Math.max(-1, Math.min(1, dx / 240)); pon(act, k * 96, 1 - k * k * .6); },
+      cambia(dx) { pon(act, 0, 0); return entra(l(dx), 32, 0, 200); },
+      vuelve() { pon(act, 0, 1); return nada(); } }],
+    ['Menú semanal y Contabilidad', 'No sigue al dedo; solo entra la nueva', {
+      mueve() {},
+      cambia(dx) { pon(act, 0, 0); return entra(l(dx), 32, .4, 280); },
+      vuelve: nada }],
+    ['Carrusel', 'Nueva. Las dos pantallas van pegadas, como fotos', continua((p, d) => [-d * p * ancho(), 1, 1, d * (1 - p) * ancho(), 1, 1], true, 280)],
+    ['Baraja', 'Nueva. La de encima se aparta y debajo aparece la otra', continua((p, d) => [-d * p * ancho(), 1, 1, 0, .4 + .6 * p, .92 + .08 * p], false, 280)],
+    ['Fundido', 'Nueva. Una se disuelve en la otra al ritmo del dedo', continua((p, d) => [-d * p * 40, 1 - p, 1, d * (1 - p) * 40, p, 1], true, 240)]
+  ];
+
+  function pintarBarra() { barra.innerHTML = PAGS.map((p, n) => '<span' + (n === i ? ' class="si"' : '') + '>' + p[0] + '</span>').join(''); }
+  function limpiar() {
+    zona.querySelectorAll('.pag').forEach((e) => e.remove());
+    sig = null; lado = 0; act = crear(i); pon(act, 0, 1); pintarBarra();
+  }
+  async function soltar(dx) {
+    ocupado = true;
+    const m = MODOS[modo][2], elegido = modo;
+    if (Math.abs(dx) >= UMBRAL) {
+      const nuevo = vecina(l(dx));
+      i = nuevo; pintarBarra(); i = (nuevo - l(dx) + PAGS.length) % PAGS.length;   // la barra cambia ya; la pantalla, al acabar
+      await m.cambia(dx);
+      if (elegido === modo) i = nuevo;
+    } else await m.vuelve(dx);
+    limpiar();
+    ocupado = false;
+  }
+
+  // Con el dedo o el ratón
+  let g = null;
+  zona.addEventListener('pointerdown', (e) => {
+    ponerAuto(false);
+    if (ocupado || !e.isPrimary) return;
+    g = { x: e.clientX, y: e.clientY, dx: 0, va: false };
+  });
+  zona.addEventListener('pointermove', (e) => {
+    if (!g) return;
+    const dx = e.clientX - g.x;
+    if (!g.va) { if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - g.y)) return; g.va = true; zona.setPointerCapture(e.pointerId); }
+    g.dx = dx; MODOS[modo][2].mueve(dx);
+  });
+  const fin = (vale) => () => { const h = g; g = null; if (h && h.va) soltar(vale ? h.dx : Math.sign(h.dx)); };
+  zona.addEventListener('pointerup', fin(true));
+  zona.addEventListener('pointercancel', fin(false));
+
+  // Sola: dos cambios hacia delante, uno hacia atrás y uno que no llega
+  const GESTOS = [-150, -150, 150, -55];
+  let paso = 0, turno = 0;
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function demo() {
+    const mio = ++turno;
+    const sigo = () => auto && mio === turno;
+    await espera(500);
+    while (sigo()) {
+      if (ocupado) { await espera(60); continue; }
+      const total = GESTOS[paso++ % GESTOS.length], x0 = total < 0 ? 225 : 75, ms = 380 * ritmo, t0 = performance.now();
+      dedo.style.transform = 'translateX(' + x0 + 'px)'; dedo.style.opacity = 1;
+      await espera(180);
+      const ini = performance.now();
+      let p = 0;
+      while (p < 1 && sigo()) {
+        await new Promise((r) => requestAnimationFrame(r));
+        p = Math.min(1, (performance.now() - ini) / ms);
+        const dx = total * (1 - (1 - p) * (1 - p));
+        dedo.style.transform = 'translateX(' + (x0 + dx) + 'px)';
+        if (sigo() && Math.abs(dx) > 1) MODOS[modo][2].mueve(dx);
+      }
+      dedo.style.opacity = 0;
+      if (!sigo()) return;
+      await soltar(total);
+      await espera(850);
+    }
+  }
+  function ponerAuto(v) {
+    if (auto === v) return;
+    auto = v; dedo.style.opacity = 0;
+    document.getElementById('auto').setAttribute('aria-pressed', v);
+    if (v) demo(); else if (!ocupado) limpiar();
+  }
+  document.getElementById('auto').onclick = () => ponerAuto(!auto);
+  document.getElementById('lento').onclick = function () { ritmo = ritmo === 1 ? 4 : 1; this.setAttribute('aria-pressed', ritmo !== 1); };
+
+  const lista = document.getElementById('opciones');
+  lista.innerHTML = MODOS.map((m, n) => '<button type="button" data-n="' + n + '" aria-pressed="' + (n === 0) + '"><b>' + (n + 1) + '</b><strong>' + m[0] + '</strong><small>' + m[1] + '</small></button>').join('');
+  const nombrar = () => { document.getElementById('nombre').innerHTML = '<strong>' + MODOS[modo][0] + '</strong>' + MODOS[modo][1]; };
+  nombrar();
+  lista.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    modo = Number(b.dataset.n); nombrar(); paso = 0; g = null; turno++;
+    lista.querySelectorAll('button').forEach((o) => o.setAttribute('aria-pressed', o === b));
+    dedo.style.opacity = 0; limpiar(); if (auto) demo();
+  };
+  limpiar();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) ponerAuto(false); else demo();
+  window.PRUEBA = { soltar: soltar, mueve: (dx) => MODOS[modo][2].mueve(dx), estado: () => ({ i: i, modo: modo, pags: zona.querySelectorAll('.pag').length, ocupado: ocupado }), auto: ponerAuto };
+})();
+</script>
+</body>
+</html>

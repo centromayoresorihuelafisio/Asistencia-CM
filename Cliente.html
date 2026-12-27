@@ -1195,6 +1195,7 @@
     // pintar() aplica el scroll y la transición la primera vez que se pinta la pantalla.
 
     const MS_TRANSICION = 250;   // algo más que --dur-pantalla, para quitar la clase al terminar
+    const MS_TRANSICION_PESTANA = 330;   // lo mismo con --dur-pestana (deslizar entre pestañas)
     let temporizadorTransicion = null;
 
     function cambiarPantalla(principal, vista, clave) {
@@ -1227,10 +1228,11 @@
     function animarVista(anim) {
       const v = $('vista');
       clearTimeout(temporizadorTransicion);
-      v.classList.remove('anim-adelante', 'anim-atras', 'anim-fundido');
+      Array.from(v.classList).forEach(function (c) { if (c.indexOf('anim-') === 0) v.classList.remove(c); });
       void v.offsetWidth;   // para que la animación vuelva a empezar
       v.classList.add('anim-' + anim);
-      temporizadorTransicion = setTimeout(function () { v.classList.remove('anim-' + anim); }, MS_TRANSICION);
+      temporizadorTransicion = setTimeout(function () { v.classList.remove('anim-' + anim); },
+        anim.indexOf('pestana-') === 0 ? MS_TRANSICION_PESTANA : MS_TRANSICION);
     }
 
     // ---------- Atrás del móvil (4-nov-2026) ----------

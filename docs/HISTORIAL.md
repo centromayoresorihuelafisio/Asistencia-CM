@@ -190,6 +190,7 @@ Se considera completa cuando:
 - **Día sin nada por hacer y nombres del Historial** (27-dic-2026): sin listas pendientes ni de hoy ni de otros días, la tarjeta de Inicio lleva un dibujo y la próxima clase (`proximaClase_` en `Servicio.gs`: hasta 31 días, sin días libres ni grupos vacíos; `cuandoEs`). En el Historial, los nombres ocupan dos líneas como mucho (`nombresCortos`) y todas las filas miden lo mismo. Probado en la simulación; falta verlo en el móvil.
 - **Color de la app a elegir** (27-dic-2026, `ClienteColor.html` nuevo, `Estilos.html`, `Cliente.html`, `ClienteGestion.html`, `ClienteEventos.html`, `ClienteIconos.html`): a petición del dueño, siete colores en Gestión, guardados en cada móvil (sección 7.6 de `PANTALLAS.md`). Prueba nueva en `reglas.js` con el contraste de todos. Probado en la simulación a 360 px; falta verlo en el móvil.
 - **Franja de abajo del móvil, blanca** (27-dic-2026, `pwa/manifest.json`): Android la toma del `theme_color` del manifiesto; la de arriba sigue gris, con el `theme-color` de la página. Falta verlo en el móvil: cambia al reinstalar o cuando Android renueva la app.
+- **Transición al deslizar entre pestañas** (27-dic-2026, `ClienteGestos.html`, `Estilos.html`, `Cliente.html`): la de la app Tareas, elegida por el dueño entre siete (`docs/prototipos/transiciones.html`). Cambiar de día o de mes sigue igual. Probado en la simulación a 375 px con gestos simulados; falta verlo en el móvil.
 
 ## 15. Convenciones de trabajo
 
