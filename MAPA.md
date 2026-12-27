@@ -44,7 +44,7 @@ Qué ve la persona, qué archivos lo controlan y qué vigilar al tocarlo. Máxim
 | Leer y escribir en la hoja | `Repo.gs` | Afecta a todo. Mejor no tocarlo |
 | Nombres de hojas y columnas, administradoras fijas | `Config.gs` | Tienen que coincidir con la hoja |
 | **Página para instalar la app** (`…/Asistencia-CM/instalar.html`): pasos para Android o iPhone, código QR y cartel. Se manda con «Enviar la app» (Ajustes › Monitoras) y en el correo de acceso | `pwa/instalar.html`, `ClienteConfiguracion.html`, `Auth.gs` | Los pasos de «Pasar lista» salen de la guía. El código QR lleva esa dirección: si cambia, hay que rehacerlo |
-| Nombre, icono e instalación en el móvil | `pwa/`, `Main.gs` | El icono está en los dos sitios y tiene que ser igual |
+| Nombre, icono, instalación y franjas del móvil (gris la de arriba, blanca la de abajo) | `pwa/`, `Main.gs` | El icono está en los dos sitios y tiene que ser igual. El color de la de abajo (`pwa/manifest.json`) tarda en cambiar en las apps ya instaladas |
 | Permisos de Google | `appsscript.json` | Un permiso nuevo hay que aceptarlo a mano en el editor de Apps Script o la app se para |
 | Pruebas y publicación | `comprobar/reglas.js`, `.github/workflows/pwa.yml` | Si una prueba falla, no se publica |
 
