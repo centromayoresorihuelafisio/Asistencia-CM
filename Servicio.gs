@@ -398,7 +398,18 @@ function datosInicio_(monitora, fecha) {
   // Pendientes por día (del más antiguo al más reciente, como antes) y, dentro de cada día, por hora.
   pendientes.sort(function (a, b) { return a.fecha !== b.fecha ? (a.fecha < b.fecha ? -1 : 1) : compararPorHora_(a, b); });
 
-  return { fecha: fecha, hoy: hoy, pendientes: pendientes, grupos: delDia };
+  return { fecha: fecha, hoy: hoy, pendientes: pendientes, grupos: delDia, proxima: fecha === hoy ? proximaClase_(grupos, hoy, cfg, talleres) : null };
+}
+
+/** La primera clase después de hoy (con alguien inscrito, sin días libres y dentro del curso), hasta un mes, o null. */
+function proximaClase_(grupos, hoy, cfg, talleres) {
+  const hasta = sumarDias_(hoy, 31);
+  for (let f = sumarDias_(hoy, 1); f <= hasta && !(cfg.fin && f > cfg.fin); f = sumarDias_(f, 1)) {
+    const g = grupos.filter(function (x) { return sesionEsperada_(x, f, cfg) && inscritosEn_(x.grupo_id, f).length; })
+      .map(function (x) { return grupoParaCliente_(x, talleres, f); }).sort(compararPorHora_)[0];
+    if (g) return { fecha: f, nombre: g.nombre, hora: g.hora };
+  }
+  return null;
 }
 
 function datosSesion_(monitora, grupoId, fecha) {

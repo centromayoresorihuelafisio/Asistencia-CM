@@ -9,7 +9,7 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | Función | Descripción |
 |---|---|
 | `api_init()` | Monitora (email, nombre, rol), fecha de hoy, curso (con `trimestre2` y `trimestre3`, 6-nov-2026), estados, motivos de baja, observaciones rápidas (`obsRapidas`) y grupos accesibles |
-| `api_inicio(fecha)` | Pendientes y grupos de la fecha con el estado de su sesión |
+| `api_inicio(fecha)` | Pendientes y grupos de la fecha con el estado de su sesión; en el de hoy, también `proxima` (la próxima clase: fecha, nombre y hora) |
 | `api_vigilar()` | «Faltas» de Inicio (30-nov-2026, `usuariosAVigilar_`): `{ aviso, usuarios }`, los inscritos hoy en los grupos activos de la monitora con `aviso` faltas o más en este trimestre (las mismas reglas que el pase), con grupo, teléfono y nº de faltas, de más a menos |
 | `api_sesion(grupo_id, fecha)` | Usuarios inscritos en esa fecha y estados guardados (o por defecto). Cada usuario lleva también `inscripcion_id`, `fecha_baja` y `faltas` (las del trimestre antes de esa fecha; 0 si no llega al aviso) |
 | `api_guardarSesion(payload)` | Guarda la sesión (regla 4). Con `visto` (la `version` de `api_sesion`) puede devolver `{ conflicto }`; `forzar` guarda igualmente. Después, la copia semanal si toca |

@@ -293,6 +293,12 @@
           esc([s.hora, s.inscritos + (s.inscritos === 1 ? ' usuario' : ' usuarios')].filter(Boolean).join(' · ')) + '</small></div></div>' +
           '<button type="button" class="boton lleno ancho" data-accion="siguiente-lista">Pasar lista</button></section>';
       }
+      // Nada por hacer, ni hoy ni de otros días: un dibujo y cuándo es la próxima clase.
+      if (esHoy && !d.pendientes.length) {
+        return '<section class="protagonista al-dia">' + DIBUJO_AL_DIA + '<div class="prota-cuerpo"><strong>' +
+          (prog.total ? 'Listas de hoy, hechas' : d.grupos.length ? 'Sin listas que pasar' : 'Hoy no hay clases') + '</strong><small>' +
+          (d.proxima ? 'Próxima: ' + esc(d.proxima.nombre) + ', ' + esc(cuandoEs(d.proxima, d.hoy)) : 'Todo al día') + '</small></div></section>';
+      }
       if (prog.total) {
         return '<section class="protagonista"><div class="prota-clase"><span class="prota-hecho" aria-hidden="true">' + icono('hecho') + '</span><div class="prota-cuerpo"><strong>' +
           (esHoy ? 'Listas de hoy, hechas' : 'Listas del día, hechas') + '</strong><small>' + prog.hechas + ' de ' + prog.total + '</small></div></div></section>';
@@ -303,6 +309,18 @@
         (n ? n + (n === 1 ? ' lista' : ' listas') + ' sin pasar' : 'Todo al día') + '</small></div>' +
         (n ? '<button type="button" class="boton lleno ancho" id="btnPendientes" data-accion="ver-pendientes" aria-controls="pendientesSueltos" aria-expanded="' + !!app.pendientesAbiertos + '">' +
           textoVerPendientes() + '</button>' : '') + '</section>';
+    }
+
+    /** Sol entre dos lomas, con los colores de la app. */
+    const DIBUJO_AL_DIA = '<svg class="dibujo-al-dia" viewBox="0 0 200 92" aria-hidden="true"><circle class="sol" cx="104" cy="40" r="28"/>' +
+      '<path class="loma-atras" d="M96 92c14-34 34-46 52-46s36 14 48 46z"/><path class="loma" d="M4 92c16-40 40-54 62-54s46 16 62 54z"/></svg>';
+
+    /** «mañana a las 10:00», «el lunes a las 10:00» o, a más de seis días, «el lunes 11 de enero». */
+    function cuandoEs(p, hoy) {
+      const f = aFecha(p.fecha);
+      const lejos = p.fecha > sumarDias(hoy, 6);
+      return (p.fecha === sumarDias(hoy, 1) ? 'mañana' : 'el ' + DIAS[f.getDay()] + (lejos ? ' ' + f.getDate() + ' de ' + MESES[f.getMonth()] : '')) +
+        (p.hora && !lejos ? ' a las ' + p.hora : '');
     }
     function textoVerPendientes() { return app.pendientesAbiertos ? 'Ocultar las listas' : 'Ponerme al día'; }
 

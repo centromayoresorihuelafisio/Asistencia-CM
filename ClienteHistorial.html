@@ -166,10 +166,11 @@
           LETRAS_DIAS[dia.getDay()] + '<br>' + dia.getDate() + '</th>';
       });
       html += '<th class="pct">%</th></tr></thead><tbody>';
+      const cortos = nombresCortos(d.filas.map(function (f) { return nombreVisible(f.nombre); }));
       d.filas.forEach(function (f, nf) {
         // La ficha, para todas desde el 6-nov-2026: son usuarios de un grupo suyo.
-        html += '<tr><th class="fija nombre-hist" data-accion="ficha" data-usuario="' + esc(f.usuario_id) + '" data-nombre="' + esc(f.nombre) + '">' +
-          esc(nombreVisible(f.nombre)) + '<span class="abre-ficha" aria-hidden="true">›</span></th>';
+        html += '<tr><th class="fija nombre-hist" data-accion="ficha" data-usuario="' + esc(f.usuario_id) + '" data-nombre="' + esc(f.nombre) +
+          '" aria-label="' + esc(nombreVisible(f.nombre)) + '"><span class="nombre-corto"><span>' + esc(cortos[nf]) + '</span><span class="abre-ficha" aria-hidden="true">›</span></span></th>';
         f.celdas.forEach(function (codigo, i) { html += htmlCeldaHist(d, f, nf, i); });
         html += '<td class="pct">' + barraPorcentaje(f.porcentaje) + '</td></tr>';
       });
@@ -199,6 +200,22 @@
     // no estaba en el grupo no se tocan desde aquí. Al guardar se vuelve a pedir la cuadrícula (porcentajes al día).
 
     const MS_GUARDAR_CELDAS = 1500;
+
+    /**
+     * Nombres para la columna estrecha de la cuadrícula, que caben en dos líneas: los largos pierden «de», «la», «y»… y, si
+     * aún no caben, el segundo apellido queda en su inicial y se quitan palabras del final. Si dos quedarían iguales, van enteros. El nombre completo, en la ficha.
+     */
+    function nombresCortos(nombres) {
+      const MAX = 28;
+      const cortos = nombres.map(function (n) {
+        if (n.length <= MAX || n.charAt(0) === '(') return n;
+        const p = n.split(' ').filter(function (x, i) { return !i || !PARTICULAS[x.toUpperCase()]; });
+        if (p.join(' ').length > MAX && p.length > 2) p[1] = p[1].charAt(0) + '.';
+        while (p.join(' ').length > MAX && p.length > 3) p.pop();
+        return p.join(' ');
+      });
+      return cortos.map(function (c, i) { return cortos.indexOf(c) === cortos.lastIndexOf(c) ? c : nombres[i]; });
+    }
 
     /** ¿Se puede cambiar esta casilla? Quien estaba en el grupo, en un día con clase (hecho, sin pasar lista o libre). */
     function celdaEditable(d, codigo, c) {

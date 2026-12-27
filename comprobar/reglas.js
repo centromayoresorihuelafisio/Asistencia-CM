@@ -97,6 +97,26 @@ const pruebas = {
     c.bien(CARMEN, 'api_guardarGrupo', Object.assign({}, g, { dias: ['L', 'X'], hora: '12:00', desde: '2026-11-03' }));
     assert.deepStrictEqual(pend(), ['2026-10-28', '2026-11-02', '2026-11-04']);
   },
+  'Inicio: la próxima clase salta días libres, grupos vacíos y el fin de curso'() {
+    const c = app('2026-11-06');   // viernes
+    const prox = () => c.bien(CARMEN, 'api_inicio', '2026-11-06').proxima;
+    const p = prox();
+    assert.ok(p && p.fecha > '2026-11-06' && p.nombre);
+    // Es la primera: ningún grupo suyo con gente tiene clase entre hoy y ese día, y ese día es la de hora más temprana
+    const LETRAS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+    const gente = c.bien(CARMEN, 'api_gestion').grupos.filter(g => g.inscritos).map(g => g.grupo_id);
+    const suyos = c.bien(CARMEN, 'api_init').grupos.filter(g => gente.includes(g.grupo_id));
+    for (let f = '2026-11-07'; f <= p.fecha; f = c.sumarDias_(f, 1)) {
+      const tocan = suyos.filter(g => g.dias.split(',').includes(LETRAS[new Date(f + 'T12:00').getDay()]));
+      assert.strictEqual(tocan.length > 0, f === p.fecha);
+      if (tocan.length) assert.ok(tocan.every(g => !g.hora || g.hora.padStart(5, '0') >= p.hora.padStart(5, '0')));
+    }
+    suyos.forEach(g => c.bien(CARMEN, 'api_guardarDiaEspecial', { desde: p.fecha, grupo_id: g.grupo_id, tipo: 'Festivo', descripcion: '' }));
+    assert.ok(prox().fecha > p.fecha);
+    assert.strictEqual(c.bien(CARMEN, 'api_inicio', '2026-11-05').proxima, null);   // solo en el Inicio de hoy
+    c.poner('2027-06-30');
+    assert.strictEqual(c.bien(CARMEN, 'api_inicio', '2027-06-30').proxima, null);
+  },
   'Horario: cambio futuro, sustituirlo, varios tramos y «siempre»'() {
     const c = app('2026-11-06');
     const g = { grupo_id: 'YOGA-SILLA', taller_id: 'YOGA', nombre: 'Yoga silla', monitoras: CARMEN };

@@ -1348,8 +1348,11 @@
   table.historial thead .fija { background: var(--md-carta); z-index: calc(var(--z-base) + 2); }
   table.historial .fija { width: auto; }
   /* Nombres en el color del texto; el admin ve «›» porque al tocarlo se abre la ficha */
-  table.historial .nombre-hist { font-size: var(--fs-sm); white-space: normal; line-height: 1.25; color: var(--md-on-surface); }
+  table.historial .nombre-hist { font-size: var(--fs-detalle); white-space: normal; line-height: 1.25; color: var(--md-on-surface); }
   table.historial .nombre-hist[data-accion] { cursor: pointer; }
+  /* Dos líneas como mucho (nombresCortos): así todas las filas miden lo mismo */
+  .nombre-corto { display: flex; align-items: center; gap: 2px; min-height: 40px; }
+  .nombre-corto > span:first-child { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
   .abre-ficha { margin-left: 4px; color: var(--md-on-surface-med); font-weight: 400; }
   table.historial .pct { font-weight: 600; width: 56px; min-width: 56px; padding-right: 8px; font-variant-numeric: tabular-nums; }
   /* Barrita del % de asistencia del usuario en el mes */
@@ -1995,6 +1998,12 @@
     color: var(--md-prota-texto);
   }
   section.protagonista { flex-direction: column; align-items: stretch; gap: 12px; }
+  /* Nada por hacer: dibujo y próxima clase, centrados */
+  section.protagonista.al-dia { align-items: center; gap: 14px; padding: 24px 16px; text-align: center; }
+  .dibujo-al-dia { width: 184px; height: auto; }
+  .dibujo-al-dia .sol { fill: var(--md-num-ambar); fill-opacity: .75; }
+  .dibujo-al-dia .loma { fill: var(--md-primary); }
+  .dibujo-al-dia .loma-atras { fill: var(--md-nivel-alto); }
   .prota-linea { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-detalle); font-weight: 600; }
   .tramos { display: flex; gap: 4px; }
   .tramos i { flex: 1; height: 5px; border-radius: var(--md-shape-full); background: var(--md-prota-carril); }
