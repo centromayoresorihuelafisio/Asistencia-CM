@@ -11,7 +11,7 @@ Qué ve la persona, qué archivos lo controlan y qué vigilar al tocarlo. Máxim
 | Lo que ve la persona | Archivos | Cuidado con |
 |---|---|---|
 | **Entrar** con Google | `pwa/api.js`, `Auth.gs` | Un fallo aquí deja a todas fuera. Solo entran los correos activos de Ajustes › Monitoras |
-| **Inicio**: listas del día con el icono de su taller, pendientes, «A vigilar», resumen de la semana, mis grupos, lupa | `ClienteInicio.html`, `Servicio.gs` | «Pendiente» tiene una regla exacta (`CLAUDE.md`) |
+| **Inicio**: listas del día con el icono de su taller, pendientes, «Faltas» (quien llega a las faltas de aviso en el trimestre), resumen de la semana, mis grupos, lupa | `ClienteInicio.html`, `Servicio.gs` | «Pendiente» tiene una regla exacta (`CLAUDE.md`) |
 | **Pasar lista**: tocar = Asistido o Falta, «⋮», nota, Guardar | `ClientePase.html`, `Servicio.gs` | Es lo más usado: 2 o 3 toques y Guardar. Guardar dos veces no puede duplicar |
 | **«Ya he hablado»**, alguien solo un día, lista de espera y sustituciones | `ClienteSeguimiento.html`, `Seguimiento.gs` | Sin detalles médicos en las notas. Una sustituta deja de ver el grupo sola al acabar sus fechas |
 | **Envío de listas**: «Guardando…», «Por enviar», «No hubo clase» | `ClientePorGuardar.html`, `Servicio.gs` | Si se rompe, se pierden listas. Probar también sin conexión |

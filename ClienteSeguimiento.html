@@ -1,13 +1,13 @@
     // ---------- «Ya he hablado», alguien solo hoy, lista de espera y sustituciones (26-dic-2026, Seguimiento.gs) ----------
 
-    // --- «Ya he hablado» (en «A vigilar» de Inicio) ---
+    // --- «Ya he hablado» (en «Faltas» de Inicio) ---
 
     function abrirHablado(usuarioId, grupoId) {
       const v = deMemoria('api_vigilar', []);
       const u = v && v.usuarios.find(function (x) { return x.usuario_id === usuarioId && x.grupo_id === grupoId; });
       if (!u) { aviso('Vuelve a abrir Inicio: la lista ha cambiado.', true); return; }
       app.hablado = u;
-      abrirPanel('<div><h3>' + esc(nombreVisible(u.nombre)) + '</h3><p>' + esc(u.grupo) + ' · ' + u.faltas + ' faltas seguidas</p>' +
+      abrirPanel('<div><h3>' + esc(nombreVisible(u.nombre)) + '</h3><p>' + esc(u.grupo) + ' · ' + u.faltas + ' faltas este trimestre</p>' +
         opcionesRadio('hMotivo', '¿Qué ha dicho?', v.motivos.map(function (m) { return { valor: m, texto: m }; }), '') +
         opcionesRadio('hHasta', 'Volver a avisar', [
           { valor: 'falta', texto: 'Si vuelve a faltar' },
@@ -25,7 +25,7 @@
       if (elegido('hHasta') === 'fecha' && !datos.hasta) return errorCampo('hFecha', 'Elige la fecha.');
       llamar('api_hablado', u.usuario_id, u.grupo_id, datos).then(function () {
         cerrarPanel();
-        aviso('Apuntado: ' + nombreVisible(u.nombre) + ' ya no sale en «A vigilar».');
+        aviso('Apuntado: ' + nombreVisible(u.nombre) + ' ya no sale en «Faltas».');
         olvidar('api_vigilar');
         olvidar('api_usuario');
         pedirCon(false, 'api_vigilar', []).then(function (v) { if (app.vista === 'inicio') ponerVigilar(v); }, function () { /* al volver a Inicio se pide otra vez */ });

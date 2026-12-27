@@ -10,8 +10,8 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 |---|---|
 | `api_init()` | Monitora (email, nombre, rol), fecha de hoy, curso (con `trimestre2` y `trimestre3`, 6-nov-2026), estados, motivos de baja, observaciones rápidas (`obsRapidas`) y grupos accesibles |
 | `api_inicio(fecha)` | Pendientes y grupos de la fecha con el estado de su sesión |
-| `api_vigilar()` | «A vigilar» de Inicio (30-nov-2026, `usuariosAVigilar_`): `{ aviso, usuarios }`, los inscritos hoy en los grupos activos de la monitora con `aviso` faltas seguidas o más (las mismas reglas que el pase), con grupo, teléfono y nº de faltas, de más a menos |
-| `api_sesion(grupo_id, fecha)` | Usuarios inscritos en esa fecha y estados guardados (o por defecto). Cada usuario lleva también `inscripcion_id`, `fecha_baja` y `faltasSeguidas` (0 si no llega al aviso) |
+| `api_vigilar()` | «Faltas» de Inicio (30-nov-2026, `usuariosAVigilar_`): `{ aviso, usuarios }`, los inscritos hoy en los grupos activos de la monitora con `aviso` faltas o más en este trimestre (las mismas reglas que el pase), con grupo, teléfono y nº de faltas, de más a menos |
+| `api_sesion(grupo_id, fecha)` | Usuarios inscritos en esa fecha y estados guardados (o por defecto). Cada usuario lleva también `inscripcion_id`, `fecha_baja` y `faltas` (las del trimestre antes de esa fecha; 0 si no llega al aviso) |
 | `api_guardarSesion(payload)` | Guarda la sesión (regla 4). Con `visto` (la `version` de `api_sesion`) puede devolver `{ conflicto }`; `forzar` guarda igualmente. Después, la copia semanal si toca |
 | `api_copiaAhora()` | Admin. Copia de seguridad a mano; devuelve `{ ultima, carpetaUrl, guardar }`, que también va en `api_configuracion` como `copia` |
 | `api_cancelarSesion(grupo_id, fecha, nota, opciones)` | Cancela la sesión (regla 5). `nota` (motivo) es opcional. 26-dic-2026: con `opciones.visto` (y sin `forzar`), si otra persona ha pasado la lista después devuelve `{ conflicto }` sin cancelar; `notaAntes`, la nota que tenía. No admite fechas futuras |
@@ -38,7 +38,7 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | `api_guardarUsuario(datos, nuevo)` | Crea o modifica un usuario. Al crear, igual que `api_altaUsuario` con los parecidos. Monitora: modifica solo los de sus grupos |
 | `api_borrarDatosUsuario(usuario_id)` | 26-dic-2026. Solo admin. Borra nombre, teléfono, observaciones y motivos de baja de quien ya no está en ningún grupo, y conserva su ID y sus cifras (`Cambios.gs`) |
 | `api_cambios(texto)` | 26-dic-2026. Solo admin. Últimos 200 cambios que coincidan: `{ total, cambios: [{ cuando, quien, accion, usuario_id, nombre, grupo, fecha, antes, despues }] }` |
-| `api_hablado(usuario_id, grupo_id, { motivo, hasta, nota })` | 26-dic-2026. «Ya he hablado» de «A vigilar». `motivo`, uno de `SEGUIMIENTO_MOTIVOS`; `hasta`, opcional |
+| `api_hablado(usuario_id, grupo_id, { motivo, hasta, nota })` | 26-dic-2026. «Ya he hablado» de «Faltas». `motivo`, uno de `SEGUIMIENTO_MOTIVOS`; `hasta`, opcional |
 | `api_apuntarEspera(grupo_id, datos)` · `api_quitarEspera(espera_id)` | 26-dic-2026. Lista de espera. `datos`, como en `api_altaUsuario` (crea al usuario si no existe, o `{ parecidos }`). Devuelve `{ creado, nombre, puesto }` |
 | `api_guardarIconoTaller(tallerId, icono, color)` | 26-dic-2026. Admin, o monitora de un grupo de ese taller (no como sustituta). `api_init` devuelve en `talleres` los elegidos |
 | `api_guardarSustitucion({ grupo_id, email, desde, hasta })` · `api_quitarSustitucion(id)` | 26-dic-2026. Solo admin |
@@ -48,7 +48,7 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | `api_usuariosEnBloque(ids, accion, datos)` | 9-nov-2026. Selección múltiple de Gestión › Usuarios (máx. 500). `accion`: `inscribir` (`{ grupo_id, fecha_alta }`; si estaba inactivo, vuelve a activo), `baja` (`{ fecha_baja, motivo, grupo_id }`, `grupo_id` vacío = todos sus grupos visibles; solo inscripciones sin baja que empiecen ese día o antes), `cambiar` (`{ grupo_id, grupo_destino, fecha }`: cambio de grupo, regla 8, de quien sigue en `grupo_id`), `inactivo` o `activo`. Monitora: inscribe solo en sus grupos, da de baja solo de ellos y cambia activo solo a usuarios de sus grupos. Devuelve `{ hechos, saltados: [{ usuario_id, nombre, motivo }] }` |
 | `api_guardarDiaEspecial(datos)` / `api_borrarDiaEspecial(fecha, grupo_id)` | Días libres. Monitora: solo los de sus grupos; los de todos los grupos (`grupo_id` vacío), solo admin |
 | `api_guardarEstado(datos, nuevo)` | Admin. Crea o modifica un estado |
-| `api_guardarConfig(datos)` | Admin. Curso, fechas, inicio del 2.º y 3.º trimestre (`trimestre2`, `trimestre3`), días de pendientes y faltas seguidas (`faltasSeguidas`) |
+| `api_guardarConfig(datos)` | Admin. Curso, fechas, inicio del 2.º y 3.º trimestre (`trimestre2`, `trimestre3`), días de pendientes y faltas para avisar (`faltasAviso`) |
 | `api_guardarLista(lista, valores)` | Admin. Sustituye los valores de `motivo_baja`, `tipo_dia` u `obs_rapida` |
 | `api_guardarMonitora(datos, nuevo)` | Admin. Crea o modifica una monitora: `{ email, nombre, rol, activa }`. Desactivarla cierra sus sesiones (devuelve `sesionesCerradas`); darle acceso (crearla activa o activarla) le envía un correo (devuelve `avisada`). `api_gestion` lleva `monitoras` |
 | `api_cerrarSesionesMonitora(email)` | Admin (9-nov-2026). Cierra sus sesiones en todos los aparatos (salvo la de quien lo hace); devuelve `{ cerradas }` |

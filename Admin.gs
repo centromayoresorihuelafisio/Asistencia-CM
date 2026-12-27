@@ -707,7 +707,7 @@ function guardarEstado_(monitora, datos, nuevo) {
 
 // ---------- Curso ----------
 
-/** datos: { curso, inicio, fin, trimestre2, trimestre3, diasPendientes, faltasSeguidas } */
+/** datos: { curso, inicio, fin, trimestre2, trimestre3, diasPendientes, faltasAviso } */
 function guardarConfig_(monitora, datos) {
   comprobarAdmin_(monitora);
   datos = datos || {};
@@ -724,8 +724,8 @@ function guardarConfig_(monitora, datos) {
   }
   const dias = parseInt(datos.diasPendientes, 10);
   if (!(dias >= 1 && dias <= 60)) throw errorApp_('Los días de pendientes deben estar entre 1 y 60.');
-  const faltas = parseInt(datos.faltasSeguidas, 10);
-  if (!(faltas >= 2 && faltas <= 20)) throw errorApp_('Las faltas seguidas para avisar deben estar entre 2 y 20.');
+  const faltas = parseInt(datos.faltasAviso, 10);
+  if (!(faltas >= 2 && faltas <= 20)) throw errorApp_('Las faltas para avisar deben estar entre 2 y 20.');
 
   const valores = {};
   valores[CLAVES_CONFIG.CURSO] = curso;
@@ -734,7 +734,7 @@ function guardarConfig_(monitora, datos) {
   valores[CLAVES_CONFIG.TRIMESTRE2] = textoAFecha_(datos.trimestre2);
   valores[CLAVES_CONFIG.TRIMESTRE3] = textoAFecha_(datos.trimestre3);
   valores[CLAVES_CONFIG.DIAS_PENDIENTES] = String(dias);
-  valores[CLAVES_CONFIG.FALTAS_SEGUIDAS] = String(faltas);
+  valores[CLAVES_CONFIG.FALTAS_AVISO] = String(faltas);
 
   return conBloqueo_(function () {
     const filas = leerTabla_(HOJAS.CONFIG);
@@ -744,8 +744,8 @@ function guardarConfig_(monitora, datos) {
       throw errorApp_('Para empezar otro curso usa «Preparar el curso siguiente», más abajo: así se renuevan también los grupos.');
     }
     const cambios = cambiosDeCampos_({ accion: CAMBIO.CURSO }, { curso: 'Curso', inicio: 'Inicio', fin: 'Fin', trimestre2: '2.º trimestre',
-      trimestre3: '3.º trimestre', diasPendientes: 'Días de pendientes', faltasSeguidas: 'Faltas seguidas' }, cfg,
-      Object.assign({}, datos, { curso: curso, diasPendientes: dias, faltasSeguidas: faltas }));
+      trimestre3: '3.º trimestre', diasPendientes: 'Días de pendientes', faltasAviso: 'Faltas para avisar' }, cfg,
+      Object.assign({}, datos, { curso: curso, diasPendientes: dias, faltasAviso: faltas }));
     const actualizar = [];
     const nuevas = [];
     Object.keys(valores).forEach(function (clave) {

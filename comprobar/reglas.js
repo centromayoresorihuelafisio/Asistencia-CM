@@ -177,10 +177,10 @@ const pruebas = {
     assert.ok(!c.como(CARMEN, 'api_guardarSesion', payload(d, { fecha: '2026-11-10' })).ok);
     assert.ok(!c.como(CARMEN, 'api_guardarSesion', payload(d, { registros: [] })).ok);
   },
-  'Justificada: aparte, sin bajar el % ni contar como falta seguida'() {
+  'Justificada: aparte, sin bajar el % ni contar como falta'() {
     const c = app('2026-11-06');
     const f = (fecha, tipo) => ({ fecha, tipo });
-    assert.strictEqual(c.faltasSeguidas_([f('1', 'ausente'), f('2', 'justificado'), f('3', 'ausente')]), 2);
+    assert.strictEqual(c.contarFaltas_([f('1', 'ausente'), f('2', 'justificado'), f('3', 'ausente')]), 2);
     // Una hoja antigua, con JUS escrito como «ausente»
     const hoja = c.SIM.libro.getSheetByName('Estados');
     const fila = hoja.datos.find(x => x[0] === 'JUS');
@@ -416,9 +416,9 @@ const pruebas = {
     c.poner('2027-09-06');
     const ini = c.bien(CARMEN, 'api_inicio', '2027-09-03');
     assert.ok(ini.grupos.some(g => g.grupo_id === 'YOGA-SUELO' && g.inscritos === yoga.usuarios.length));
-    assert.ok(c.bien(CARMEN, 'api_sesion', 'YOGA-SUELO', '2027-09-03').usuarios.every(u => !u.faltasSeguidas));
+    assert.ok(c.bien(CARMEN, 'api_sesion', 'YOGA-SUELO', '2027-09-03').usuarios.every(u => !u.faltas));
   },
-  '«Ya he hablado»: sale de A vigilar hasta que vuelve a faltar'() {
+  '«Ya he hablado»: sale de Faltas hasta que vuelve a faltar'() {
     const c = app('2026-11-02');
     const v = () => c.bien(CARMEN, 'api_vigilar').usuarios.filter(u => u.usuario_id === quien.usuario_id && u.grupo_id === quien.grupo_id).length;
     const quien = c.bien(CARMEN, 'api_vigilar').usuarios.find(u => u.grupo_id === 'YOGA-SUELO');
@@ -507,11 +507,40 @@ const pruebas = {
     c.bien(CARMEN, 'api_quitarSustitucion', c.bien(CARMEN, 'api_gestion').grupos.find(x => x.grupo_id === 'YOGA-SUELO').sustituciones[0].sustitucion_id);
     assert.ok(!ve());
   },
-  'Faltas seguidas y porcentaje'() {
+  'Faltas del trimestre: sin ser seguidas, desde cero en cada uno y con el número y las fechas de Ajustes'() {
+    const c = app('2026-11-06');
+    const cfg = c.bien(CARMEN, 'api_configuracion').config;
+    const poner = x => c.bien(CARMEN, 'api_guardarConfig', Object.assign(cfg, x));
+    const id = c.bien(CARMEN, 'api_sesion', 'YOGA-SILLA', '2026-11-05').usuarios[0].usuario_id;
+    const marcar = (fecha, estado) => {
+      c.poner(fecha);
+      const d = c.bien(CARMEN, 'api_sesion', 'YOGA-SILLA', fecha);
+      c.bien(CARMEN, 'api_guardarSesion', payload(d, { registros: d.usuarios.map(u => ({ usuario_id: u.usuario_id, estado: u.usuario_id === id ? estado : 'ASI', observaciones: '' })) }));
+    };
+    const enInicio = () => (c.bien(CARMEN, 'api_vigilar').usuarios.find(u => u.usuario_id === id && u.grupo_id === 'YOGA-SILLA') || {}).faltas || 0;
+    const enPase = fecha => c.bien(CARMEN, 'api_sesion', 'YOGA-SILLA', fecha).usuarios.find(u => u.usuario_id === id).faltas;
+    poner({ trimestre2: '2026-11-09', trimestre3: '2027-04-01', faltasAviso: 3 });
+    ['2026-11-10', '2026-11-12', '2026-11-17', '2026-11-19', '2026-11-24'].forEach((f, k) => marcar(f, k % 2 ? 'ASI' : 'NOJ'));   // alternas
+    assert.strictEqual(enInicio(), 3);
+    marcar('2026-11-26', 'JUS');
+    c.poner('2026-12-01');
+    assert.strictEqual(enInicio(), 3);
+    assert.strictEqual(enPase('2026-12-01'), 3);
+    assert.strictEqual(enPase('2026-11-24'), 0);   // ese día llevaba 2
+    poner({ faltasAviso: 4 });
+    assert.strictEqual(enInicio(), 0);
+    assert.strictEqual(enPase('2026-12-01'), 0);
+    poner({ faltasAviso: 2, trimestre2: '2026-11-16' });   // la del día 10 pasa al trimestre anterior
+    assert.strictEqual(enInicio(), 2);
+    poner({ trimestre2: '2026-11-30' });
+    assert.strictEqual(enInicio(), 0);
+    assert.strictEqual(c.inicioTrimestre_(c.config_(), '2027-05-01'), '2027-04-01');
+    assert.strictEqual(c.inicioTrimestre_(c.config_(), '2026-08-01'), '');
+  },
+  'Faltas y porcentaje'() {
     const c = app('2026-11-06');
     const f = (fecha, tipo) => ({ fecha, tipo });
-    assert.strictEqual(c.faltasSeguidas_([f('1', 'presente'), f('2', 'ausente'), f('3', 'neutro'), f('4', 'ausente')]), 2);
-    assert.strictEqual(c.faltasSeguidas_([f('1', 'ausente'), f('2', 'presente')]), 0);
+    assert.strictEqual(c.contarFaltas_([f('1', 'ausente'), f('2', 'presente'), f('3', 'neutro'), f('4', 'ausente')]), 2);
     const t = c.bien(CARMEN, 'api_informe', '2026-10-01', '2026-10-31', '').total;
     // Ficha: el horario de cada grupo y la última vez que vino (no la última falta)
     const todos = c.bien(CARMEN, 'api_sesion', 'YOGA-SILLA', '2026-11-05');

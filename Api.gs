@@ -56,7 +56,7 @@ function api_inicio(fecha) {
   return responder_(function (m) { return datosInicio_(m, fecha); });
 }
 
-// «A vigilar» de Inicio (30-nov-2026): usuarios de sus grupos con varias faltas seguidas
+// «Faltas» de Inicio (30-nov-2026): usuarios de sus grupos con varias faltas en el trimestre
 function api_vigilar() {
   return responder_(function (m) { return usuariosAVigilar_(m); });
 }

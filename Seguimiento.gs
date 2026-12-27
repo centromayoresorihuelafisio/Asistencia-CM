@@ -17,7 +17,7 @@ function crearHojaSiFalta_(nombre) {
 // ---------- «Ya he hablado» ----------
 
 /**
- * Apunta que se ha hablado con alguien que falta: sale de «A vigilar» hasta que falte otra vez después de hoy y de la
+ * Apunta que se ha hablado con alguien que falta: sale de «Faltas» hasta que falte otra vez después de hoy y de la
  * fecha hasta (si la hay). datos: { motivo (SEGUIMIENTO_MOTIVOS), hasta, nota }.
  */
 function apuntarHablado_(monitora, usuarioId, grupoId, datos) {

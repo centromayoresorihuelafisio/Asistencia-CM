@@ -57,10 +57,10 @@
           'Elige «Dar de baja» o «Cambiar de grupo» y rellena la fecha.'
         ], 'En una baja, la fecha es el último día que está en el grupo.', 'lista', 'borrar quitar eliminar sacar se va deja mover pasar a otro grupo usuario persona'],
         [ICONO_TELEFONO, 'Alguien lleva varias faltas', [
-          'En Inicio, toca «A vigilar».',
+          'En Inicio, toca «Faltas».',
           'Toca el teléfono para llamar.',
           'Después, toca «Ya he hablado» y elige qué ha dicho.'
-        ], 'Si no hay nadie con varias faltas seguidas, «A vigilar» no sale.', 'vigilar', 'vigilar telefono llamar hablar hablado no viene deja de venir seguidas falta'],
+        ], 'Cuenta las faltas de este trimestre. Si nadie llega al número de aviso, «Faltas» no sale.', 'vigilar', 'vigilar telefono llamar hablar hablado no viene deja de venir seguidas falta faltas trimestre'],
         [ICONO_SIN_CLASE, 'Apuntar un día libre del grupo', [
           'En Gestión, toca «Días libres» y «Añadir día».',
           'Elige el día, el tipo y el grupo, y guarda.'
@@ -71,7 +71,7 @@
     // Botón del final de cada tarea. Solo lleva a la pantalla: no guarda ni cambia nada.
     const GUIA_IR = {
       hoy: 'Ir a las clases de hoy', pendientes: 'Ver pendientes', historial: 'Ir al Historial', alta: 'Ir a Altas y bajas',
-      lista: 'Ir a Altas y bajas', vigilar: 'Ver «A vigilar»', dias: 'Ir a Días libres'
+      lista: 'Ir a Altas y bajas', vigilar: 'Ver «Faltas»', dias: 'Ir a Días libres'
     };
 
     /** volviendo: desde donde llevó un botón «Ir a…»; se conservan lo buscado y las tareas abiertas. */
@@ -167,7 +167,7 @@
       if (destino === 'pendientes') {
         siHayGuia('api_inicio', [app.init.hoy], function (d) { return pendientesDe(d).length; }, 'No tienes listas pendientes.', destino);
       } else if (destino === 'vigilar') {
-        siHayGuia('api_vigilar', [], function (d) { return d.usuarios.length; }, 'Ahora no hay nadie con varias faltas seguidas.', destino);
+        siHayGuia('api_vigilar', [], function (d) { return d.usuarios.length; }, 'Ahora nadie llega a las faltas del aviso en este trimestre.', destino);
       } else abrirInicioGuia(destino);
     }
 

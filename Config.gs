@@ -129,7 +129,7 @@ const NO = 'NO';
 
 const ROL = { ADMIN: 'admin', MONITORA: 'monitora' };
 
-// Cómo cuenta cada estado. «justificado» (20-dic-2026): no entra en el % ni en las faltas seguidas y se enseña aparte.
+// Cómo cuenta cada estado. «justificado» (20-dic-2026): no entra en el % ni en las faltas del trimestre y se enseña aparte.
 const TIPO_ESTADO = { PRESENTE: 'presente', AUSENTE: 'ausente', JUSTIFICADO: 'justificado', NEUTRO: 'neutro' };
 const TIPOS_ESTADO_VALIDOS = [TIPO_ESTADO.PRESENTE, TIPO_ESTADO.AUSENTE, TIPO_ESTADO.JUSTIFICADO, TIPO_ESTADO.NEUTRO];
 const ESTADO_JUSTIFICADA = 'JUS';   // siempre cuenta como «justificado», aunque la hoja diga «ausente» (tipoEstado_)
@@ -188,8 +188,8 @@ const CLAVES_CONFIG = {
   INICIO: 'inicio_curso',
   FIN: 'fin_curso',
   DIAS_PENDIENTES: 'dias_pendientes',
-  FALTAS_SEGUIDAS: 'faltas_seguidas',
-  // Primer día del 2.º y del 3.º trimestre (6-nov-2026): el periodo «Este trimestre» del Informe.
+  FALTAS_AVISO: 'faltas_seguidas',   // el nombre en la hoja es el antiguo: desde el 27-dic-2026 son faltas del trimestre
+  // Primer día del 2.º y del 3.º trimestre (6-nov-2026): el periodo «Este trimestre» del Informe y el aviso de faltas.
   TRIMESTRE2: 'inicio_trimestre2',
   TRIMESTRE3: 'inicio_trimestre3',
   // Último día del curso cerrado (26-dic-2026, Curso.gs): hasta ese día solo cambia datos el admin. Vacío = ninguno.
@@ -202,9 +202,9 @@ const TRIMESTRES_POR_DEFECTO = { TRIMESTRE2: '01-01', TRIMESTRE3: '04-01' };
 
 const DIAS_PENDIENTES_POR_DEFECTO = 14;
 
-// Pase de lista: a partir de cuántas faltas seguidas (registros de tipo ausente) se marca al usuario,
+// Inicio y pase de lista: a partir de cuántas faltas en el trimestre (registros de tipo ausente) se avisa,
 // si la hoja Config no dice otra cosa (clave faltas_seguidas).
-const FALTAS_SEGUIDAS_POR_DEFECTO = 3;
+const FALTAS_AVISO_POR_DEFECTO = 3;
 
 // Aviso de posibles usuarios duplicados (nombres parecidos con otro ID).
 // Palabras que no cuentan al comparar nombres («GARCIA DE LA TORRE» = «GARCIA TORRE»).
@@ -291,7 +291,7 @@ const DATOS_INICIALES = {
     { clave: CLAVES_CONFIG.INICIO, valor: '2026-09-01', esFecha: true },
     { clave: CLAVES_CONFIG.FIN, valor: '2027-06-30', esFecha: true },
     { clave: CLAVES_CONFIG.DIAS_PENDIENTES, valor: String(DIAS_PENDIENTES_POR_DEFECTO) },
-    { clave: CLAVES_CONFIG.FALTAS_SEGUIDAS, valor: String(FALTAS_SEGUIDAS_POR_DEFECTO) },
+    { clave: CLAVES_CONFIG.FALTAS_AVISO, valor: String(FALTAS_AVISO_POR_DEFECTO) },
     // En hojas ya creadas, completarDatosNuevos_ las calcula a partir del inicio de curso de la hoja.
     { clave: CLAVES_CONFIG.TRIMESTRE2, valor: '2027-01-01', esFecha: true },
     { clave: CLAVES_CONFIG.TRIMESTRE3, valor: '2027-04-01', esFecha: true }

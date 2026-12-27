@@ -242,7 +242,7 @@
         ' aria-label="' + esc(nombre) + ': ' + esc(e.etiqueta) + '. Tocar para cambiar">' +
         '<span class="marca-pase' + (u.estado === SIN_MARCAR ? ' sin-marcar' : '') + (recien ? ' recien' : '') + '" style="' + estiloEstado(u.estado) + '" aria-hidden="true">' + marcaEstado(e) + '</span>' +
         '<div class="nombre">' + esc(nombre) + (distinto ? '<span class="nombre-estado">' + esc(e.etiqueta) + '</span>' : '') +
-        (u.faltasSeguidas ? '<span class="faltas-seguidas">' + u.faltasSeguidas + ' faltas seguidas</span>' : '') +
+        (u.faltas ? '<span class="faltas-trimestre">' + u.faltas + ' faltas en el trimestre</span>' : '') +
         (u.solo_dia ? '<span class="obs">Solo este día</span>' : '') +
         (u.observaciones ? '<span class="obs">' + esc(u.observaciones) + '</span>' : '') + '</div>' +
         // El lector de pantalla lee el estado en el aria-label de la fila.

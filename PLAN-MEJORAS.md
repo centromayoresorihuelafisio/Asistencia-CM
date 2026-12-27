@@ -23,7 +23,7 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 ## 2. Pasar lista y seguir a los usuarios
 
 ### 3. WhatsApp junto a «Llamar»
-- En «A vigilar», el pase y la ficha. Abre WhatsApp con un texto corto que puedes cambiar antes de enviar. Solo con móviles y nunca envía nada sola.
+- En «Faltas», el pase y la ficha. Abre WhatsApp con un texto corto que puedes cambiar antes de enviar. Solo con móviles y nunca envía nada sola.
 
 ### 7. Recados del grupo
 - Una nota fija del grupo que se ve al abrir el pase: «La llave está en recepción», «Traer esterillas el jueves». Con fecha opcional para que desaparezca sola. Útil sobre todo para una sustituta.
@@ -40,7 +40,7 @@ _19-dic-2026. Propuestas de funcionamiento: qué podría hacer la app que hoy no
 ## 4. Ver cómo va
 
 ### 8. Evolución en la ficha
-- Columnas con su % de cada mes, comparación con la media del grupo y los días que faltó. Sirve para ver quién va a menos antes de que llegue a 3 faltas seguidas.
+- Columnas con su % de cada mes, comparación con la media del grupo y los días que faltó. Sirve para ver quién va a menos antes de que llegue a 3 faltas en el trimestre.
 
 ### 13. Correos automáticos
 - Los viernes, a cada monitora, sus listas sin pasar (nada si está al día). El día 1, a administración, el PDF del mes. Cada uno con su interruptor.

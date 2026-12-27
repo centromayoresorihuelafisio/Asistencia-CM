@@ -177,7 +177,7 @@
         html += '</div></section></div></details>';
       }
 
-      // «A vigilar» y el resumen de la semana o el mes pasado, solo en el Inicio de hoy (30-nov-2026). Si aún no han
+      // «Faltas» y el resumen de la semana o el mes pasado, solo en el Inicio de hoy (30-nov-2026). Si aún no han
       // llegado, se pintan en su hueco al llegar, sin volver a pintar la pantalla (no se mueve el scroll).
       const esHoy = d.fecha === d.hoy;
       const resumen = esHoy ? periodoResumen(d.hoy) : null;
@@ -328,20 +328,20 @@
       pleg.scrollIntoView({ block: 'start', behavior: sinMovimiento && sinMovimiento.matches ? 'auto' : 'smooth' });
     }
 
-    // --- «A vigilar» (30-nov-2026) ---
-    // Usuarios de sus grupos con varias faltas seguidas (api_vigilar), solo en el Inicio de hoy y plegados como los
+    // --- «Faltas» (30-nov-2026; hasta el 27-dic-2026, «A vigilar») ---
+    // Usuarios de sus grupos con varias faltas en el trimestre (api_vigilar), solo en el Inicio de hoy y plegados como los
     // pendientes. Tocar uno abre su ficha; el teléfono, llama. Se pide aparte para no hacer más lento api_inicio.
 
     function htmlVigilar(v) {
       if (!v || !v.usuarios.length) return '';
       const n = v.usuarios.length;
       return '<details class="plegable pendientes vigilar" id="plegVigilar"' + (app.vigilarAbierto ? ' open' : '') + '>' +
-        '<summary><span class="numero-pendientes numero-vigilar" aria-hidden="true">' + n + '</span><span class="texto-pendientes">A vigilar' +
-        '<small>Con ' + v.aviso + ' o más faltas seguidas</small></span></summary>' +
+        '<summary><span class="numero-pendientes numero-vigilar" aria-hidden="true">' + n + '</span><span class="texto-pendientes">Faltas' +
+        '<small>' + v.aviso + ' o más este trimestre</small></span></summary>' +
         '<div class="cuerpo-pendientes"><div class="lista">' + v.usuarios.map(function (u) {
           return filaPersona({ nombre: u.nombre, tocable: true,
             atributos: ' role="button" tabindex="0" data-accion="ficha" data-usuario="' + esc(u.usuario_id) + '" data-nombre="' + esc(u.nombre) + '"',
-            detalle: esc(u.grupo) + ' · <span class="faltas-vigilar">' + u.faltas + ' faltas seguidas</span><button type="button" class="boton compacto boton-hablado" data-accion="hablado" data-usuario="' + esc(u.usuario_id) +
+            detalle: esc(u.grupo) + ' · <span class="faltas-vigilar">' + u.faltas + ' faltas</span><button type="button" class="boton compacto boton-hablado" data-accion="hablado" data-usuario="' + esc(u.usuario_id) +
               '" data-grupo="' + esc(u.grupo_id) + '">Ya he hablado</button>', derecha: enlaceLlamar(u.telefono) });
         }).join('') + '</div></div></details>';
     }

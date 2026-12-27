@@ -355,19 +355,19 @@
         '<div class="campo"><label for="cCurso">Años del curso</label><input type="text" id="cCurso" enterkeyhint="done" value="' + esc(c.curso) + '" placeholder="2026-2027"></div>' +
         '<div class="fila-campos"><div class="campo"><label for="cInicio">Inicio de curso</label><input type="date" id="cInicio" value="' + esc(c.inicio) + '"></div>' +
         '<div class="campo"><label for="cFin">Fin de curso</label><input type="date" id="cFin" value="' + esc(c.fin) + '"></div></div>' +
-        // Trimestres (6-nov-2026): el periodo «Este trimestre» del Informe.
+        // Trimestres (6-nov-2026): el periodo «Este trimestre» del Informe y el aviso de faltas.
         '<div class="fila-campos"><div class="campo"><label for="cTrimestre2">2.º trimestre</label><input type="date" id="cTrimestre2" value="' + esc(c.trimestre2) + '"></div>' +
         '<div class="campo"><label for="cTrimestre3">3.º trimestre</label><input type="date" id="cTrimestre3" value="' + esc(c.trimestre3) + '"></div></div>' +
         '<div class="campo"><label for="cPendientes">Avisar de listas sin pasar de los últimos… (días)</label>' +
         '<input type="number" id="cPendientes" inputmode="numeric" enterkeyhint="next" min="1" max="60" value="' + esc(c.diasPendientes) + '"></div>' +
-        '<div class="campo"><label for="cFaltas">Avisar en el pase de lista a partir de… faltas seguidas</label>' +
-        '<input type="number" id="cFaltas" inputmode="numeric" enterkeyhint="done" min="2" max="20" value="' + esc(c.faltasSeguidas) + '"></div>' +
+        '<div class="campo"><label for="cFaltas">Avisar a partir de… (faltas en el trimestre)</label>' +
+        '<input type="number" id="cFaltas" inputmode="numeric" enterkeyhint="done" min="2" max="20" value="' + esc(c.faltasAviso) + '"></div>' +
         '<button type="button" class="boton primario ancho" data-accion="g-guardar-curso">Guardar</button></div>' + htmlCierreCurso(c));
     }
 
     function guardarCurso() {
       const datos = { curso: valor('cCurso'), inicio: valor('cInicio'), fin: valor('cFin'), trimestre2: valor('cTrimestre2'), trimestre3: valor('cTrimestre3'),
-        diasPendientes: valor('cPendientes'), faltasSeguidas: valor('cFaltas') };
+        diasPendientes: valor('cPendientes'), faltasAviso: valor('cFaltas') };
       const entero = function (v, min, max) { const n = Number(v); return v !== '' && Math.floor(n) === n && n >= min && n <= max; };
       if (!datos.curso) return errorCampo('cCurso', 'Escribe los años del curso (por ejemplo, 2026-2027).');
       if (!datos.inicio) return errorCampo('cInicio', 'Indica el inicio de curso.');
@@ -379,7 +379,7 @@
       if (datos.trimestre3 <= datos.trimestre2) return errorCampo('cTrimestre3', 'Tiene que ser posterior al inicio del 2.º trimestre.');
       if (datos.trimestre3 > datos.fin) return errorCampo('cTrimestre3', 'Tiene que caer dentro del curso.');
       if (!entero(datos.diasPendientes, 1, 60)) return errorCampo('cPendientes', 'Escribe un número de días entre 1 y 60.');
-      if (!entero(datos.faltasSeguidas, 2, 20)) return errorCampo('cFaltas', 'Escribe un número entre 2 y 20.');
+      if (!entero(datos.faltasAviso, 2, 20)) return errorCampo('cFaltas', 'Escribe un número entre 2 y 20.');
       llamar('api_guardarConfig', datos).then(function () {
         aviso('Curso guardado.');
         return recargarDatos('gestion');

@@ -159,7 +159,7 @@ function config_() {
     trimestre2: esFechaValida_(o[CLAVES_CONFIG.TRIMESTRE2]) ? o[CLAVES_CONFIG.TRIMESTRE2] : trimestrePorDefecto_(inicio, 'TRIMESTRE2'),
     trimestre3: esFechaValida_(o[CLAVES_CONFIG.TRIMESTRE3]) ? o[CLAVES_CONFIG.TRIMESTRE3] : trimestrePorDefecto_(inicio, 'TRIMESTRE3'),
     diasPendientes: parseInt(o[CLAVES_CONFIG.DIAS_PENDIENTES], 10) || DIAS_PENDIENTES_POR_DEFECTO,
-    faltasSeguidas: parseInt(o[CLAVES_CONFIG.FALTAS_SEGUIDAS], 10) || FALTAS_SEGUIDAS_POR_DEFECTO
+    faltasAviso: parseInt(o[CLAVES_CONFIG.FALTAS_AVISO], 10) || FALTAS_AVISO_POR_DEFECTO
   };
 }
 
@@ -410,15 +410,14 @@ function datosSesion_(monitora, grupoId, fecha) {
   const usuarios = usuariosPorId_();
   const sesion = sesionesPorClave_()[fecha + '|' + grupoId] || null;
   const cfg = config_();
-  const avisoFaltas = cfg.faltasSeguidas;
-  // Las faltas seguidas empiezan de cero con cada curso.
-  const desdeCurso = cfg.inicio && fecha >= cfg.inicio ? cfg.inicio : '';
+  const avisoFaltas = cfg.faltasAviso;
+  const trimestre = inicioTrimestre_(cfg, fecha);   // las faltas empiezan de cero con cada trimestre
   const canceladas = sesionesCanceladas_();
   const tipos = {};
   leerTabla_(HOJAS.ESTADOS).forEach(function (e) { tipos[e.codigo] = tipoEstado_(e); });
   const guardados = {};
   let version = sesion ? sesion.timestamp : '';   // último cambio de la lista: al guardar se compara (cambioDeOtra_)
-  const anteriores = {};   // usuario_id → registros de este grupo anteriores a la fecha (sin los de sesiones canceladas)
+  const anteriores = {};   // usuario_id → registros de este grupo en el trimestre, anteriores a la fecha (sin los de sesiones canceladas)
   leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) {
     if (a.grupo_id !== grupoId) return;
     const id = normalizarId_(a.usuario_id);
@@ -426,7 +425,7 @@ function datosSesion_(monitora, grupoId, fecha) {
       // Si la sesión está cancelada, se muestran las marcas que se conservan, por si se vuelve a guardar.
       if (sesion) guardados[id] = a;
       if (sesion && a.timestamp > version) version = a.timestamp;
-    } else if (a.fecha < fecha && a.fecha >= desdeCurso && !canceladas[a.fecha + '|' + grupoId]) {
+    } else if (trimestre && a.fecha < fecha && a.fecha >= trimestre && !canceladas[a.fecha + '|' + grupoId]) {
       (anteriores[id] = anteriores[id] || []).push({ fecha: a.fecha, tipo: tipos[a.estado] });
     }
   });
@@ -438,7 +437,7 @@ function datosSesion_(monitora, grupoId, fecha) {
     const id = normalizarId_(i.usuario_id);
     const u = usuarios[id] || {};
     const g = guardados[id];
-    const faltas = faltasSeguidas_(anteriores[id] || []);
+    const faltas = contarFaltas_(anteriores[id] || []);
     return {
       usuario_id: id,
       nombre: u.nombre || ('(ID ' + id + ' sin ficha)'),
@@ -448,7 +447,7 @@ function datosSesion_(monitora, grupoId, fecha) {
       inscripcion_id: i.inscripcion_id,
       fecha_baja: i.fecha_baja,
       solo_dia: i.motivo_baja === MOTIVO_SOLO_DIA,
-      faltasSeguidas: faltas >= avisoFaltas ? faltas : 0
+      faltas: faltas >= avisoFaltas ? faltas : 0
     };
   }).sort(compararNombres_);
 
@@ -463,28 +462,29 @@ function datosSesion_(monitora, grupoId, fecha) {
 }
 
 /**
- * Faltas seguidas más recientes: registros de tipo ausente desde el último presente.
- * Las justificadas y los neutros (evento, excursión…) ni suman ni cortan la racha.
+ * Primer día del trimestre del curso en el que cae la fecha (fechas de Ajustes › Curso). '' si es anterior al curso:
+ * de los cursos pasados no se guardan los trimestres, así que ahí no se avisa.
  */
-function faltasSeguidas_(registros) {
-  const ordenados = registros.slice().sort(function (a, b) { return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0; });
-  let n = 0;
-  for (let k = 0; k < ordenados.length; k++) {
-    if (ordenados[k].tipo === TIPO_ESTADO.AUSENTE) n++;
-    else if (ordenados[k].tipo === TIPO_ESTADO.PRESENTE) break;
-  }
-  return n;
+function inicioTrimestre_(cfg, fecha) {
+  if (!cfg.inicio || fecha < cfg.inicio) return '';
+  return fecha >= cfg.trimestre3 ? cfg.trimestre3 : fecha >= cfg.trimestre2 ? cfg.trimestre2 : cfg.inicio;
+}
+
+/** Cuántas faltas hay en los registros, seguidas o no. Las justificadas y los neutros (evento, excursión…) no suman. */
+function contarFaltas_(registros) {
+  return registros.filter(function (r) { return r.tipo === TIPO_ESTADO.AUSENTE; }).length;
 }
 
 /**
- * «A vigilar» de Inicio (30-nov-2026): usuarios inscritos hoy en los grupos activos de la monitora que llevan tantas
- * faltas seguidas como el aviso del pase de lista (Ajustes › Curso) o más, con las mismas reglas que el pase
- * (faltasSeguidas_, sin las sesiones canceladas). Uno por usuario y grupo, de más faltas a menos.
+ * «Faltas» de Inicio (30-nov-2026; antes «A vigilar»): usuarios inscritos hoy en los grupos activos de la monitora con
+ * tantas faltas en este trimestre como el aviso (Ajustes › Curso) o más, seguidas o no (27-dic-2026), con las mismas
+ * reglas que el pase (contarFaltas_, sin las sesiones canceladas). Uno por usuario y grupo, de más faltas a menos.
  */
 function usuariosAVigilar_(monitora) {
   const hoy = hoy_();
   const cfg = config_();
-  const aviso = cfg.faltasSeguidas;
+  const aviso = cfg.faltasAviso;
+  const trimestre = inicioTrimestre_(cfg, hoy);
   const talleres = talleresPorId_();
   const grupos = {};
   gruposAccesibles_(monitora).forEach(function (g) { grupos[g.grupo_id] = g; });
@@ -500,14 +500,14 @@ function usuariosAVigilar_(monitora) {
   const registros = {};
   leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) {
     const clave = a.grupo_id + '\n' + normalizarId_(a.usuario_id);
-    if (!inscritos[clave] || !a.fecha || a.fecha > hoy || (cfg.inicio && hoy >= cfg.inicio && a.fecha < cfg.inicio) || canceladas[a.fecha + '|' + a.grupo_id]) return;
+    if (!inscritos[clave] || !trimestre || !a.fecha || a.fecha > hoy || a.fecha < trimestre || canceladas[a.fecha + '|' + a.grupo_id]) return;
     (registros[clave] = registros[clave] || []).push({ fecha: a.fecha, tipo: tipos[a.estado] });
   });
   const usuarios = usuariosPorId_();
   const lista = [];
   const hablados = habladosHasta_();
   Object.keys(registros).forEach(function (clave) {
-    const faltas = faltasSeguidas_(registros[clave]);
+    const faltas = contarFaltas_(registros[clave]);
     if (faltas < aviso) return;
     // «Ya he hablado»: vuelve a salir cuando falta otra vez después.
     if (hablados[clave] && !registros[clave].some(function (x) { return x.tipo === TIPO_ESTADO.AUSENTE && x.fecha > hablados[clave]; })) return;
@@ -834,7 +834,7 @@ function sesionesCanceladas_() {
 
 /**
  * Filas de Asistencia que cuentan: todas salvo las de sesiones canceladas (regla 5). Historial, informe, ficha
- * del usuario y faltas seguidas leen siempre de aquí.
+ * del usuario y faltas del trimestre leen siempre de aquí.
  */
 function asistenciaQueCuenta_() {
   const canceladas = sesionesCanceladas_();
