@@ -30,7 +30,7 @@
     /** Un cambio: qué y a quién, el grupo y su día, de qué a qué, y quién y a qué hora. */
     function htmlCambio(c) {
       const quienEs = c.nombre ? nombreVisible(c.nombre) : c.usuario_id ? 'ID ' + c.usuario_id : '';
-      const donde = [c.grupo, c.fecha ? fechaNumerica(c.fecha) : ''].filter(Boolean).join(' · ');
+      const donde = [c.grupo, c.fecha ? fechaBreve(c.fecha) : ''].filter(Boolean).join(' · ');
       const paso = c.antes && c.despues ? c.antes + ' → ' + c.despues : c.despues || c.antes;
       const abre = c.usuario_id && c.nombre;
       return '<div class="resultado' + (abre ? ' tocable" role="button" tabindex="0" data-accion="ficha" data-usuario="' + esc(c.usuario_id) + '" data-nombre="' + esc(c.nombre) : '') +

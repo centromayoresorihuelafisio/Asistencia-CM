@@ -10,11 +10,11 @@
       const terminado = c.fin && app.init.hoy > c.fin;
       let html = '<div class="bloque"><h3>Fin de curso</h3>';
       if (c.cerradoHasta) {
-        html += '<p class="ayuda">Cerrado hasta el ' + esc(fechaNumerica(c.cerradoHasta)) + ': lo anterior solo lo cambia administración.</p>' +
+        html += '<p class="ayuda">Cerrado hasta el ' + esc(fechaBreve(c.cerradoHasta)) + ': lo anterior solo lo cambia administración.</p>' +
           '<button type="button" class="boton ancho" data-accion="g-abrir-curso">Volver a abrirlo</button>';
       }
       if (!terminado) {
-        html += '<p class="ayuda">Cuando termine el curso' + (c.fin ? ' (' + esc(fechaNumerica(c.fin)) + ')' : '') + ', aquí podrás cerrarlo y preparar el siguiente.</p>';
+        html += '<p class="ayuda">Cuando termine el curso' + (c.fin ? ' (' + esc(fechaBreve(c.fin)) + ')' : '') + ', aquí podrás cerrarlo y preparar el siguiente.</p>';
       } else {
         if (c.cerradoHasta !== c.fin) {
           html += '<p class="ayuda">Al cerrarlo, las monitoras ya no pueden cambiar sus listas, y las cifras de la memoria no se mueven.</p>' +
@@ -28,8 +28,8 @@
     function pedirCerrarCurso(cerrar) {
       const c = app.conf.config;
       confirmar(cerrar ? '¿Cerrar el curso ' + c.curso + '?' : '¿Volver a abrirlo?',
-        cerrar ? 'Las monitoras podrán ver sus listas hasta el ' + esc(fechaNumerica(c.fin)) + ', pero no cambiarlas. Puedes volver a abrirlo cuando quieras.'
-          : 'Las monitoras podrán cambiar otra vez las listas anteriores al ' + esc(fechaNumerica(c.cerradoHasta)) + '.',
+        cerrar ? 'Las monitoras podrán ver sus listas hasta el ' + esc(fechaBreve(c.fin)) + ', pero no cambiarlas. Puedes volver a abrirlo cuando quieras.'
+          : 'Las monitoras podrán cambiar otra vez las listas anteriores al ' + esc(fechaBreve(c.cerradoHasta)) + '.',
         cerrar ? 'Cerrar el curso' : 'Abrir', false, function () {
           llamar('api_cerrarCurso', cerrar).then(function () {
             cerrarPanel();
@@ -85,8 +85,7 @@
       const d = app.renovar.d;
       const e = app.renovar.e;
       let html = '<div class="bloque"><div class="campo"><label for="rCurso">Años del curso</label><input type="text" id="rCurso" enterkeyhint="done" value="' + esc(e.curso) + '"></div>' +
-        '<div class="fila-campos"><div class="campo"><label for="rInicio">Inicio de curso</label><input type="date" id="rInicio" value="' + esc(e.inicio) + '"></div>' +
-        '<div class="campo"><label for="rFin">Fin de curso</label><input type="date" id="rFin" value="' + esc(e.fin) + '"></div></div></div>' +
+        '<div class="fila-campos">' + campoBoton('date', 'rInicio', 'Inicio de curso', e.inicio) + campoBoton('date', 'rFin', 'Fin de curso', e.fin) + '</div></div>' +
         '<h2 class="seccion">Grupos</h2><p class="ayuda">Toca cada grupo para revisar su horario y quién sigue. Lo que elijas se guarda en este móvil hasta que termines.</p><div class="lista">';
       d.grupos.forEach(function (g) {
         const x = e.grupos[g.grupo_id];
@@ -112,11 +111,11 @@
       pantallaSecundaria('g-renovar-grupo', g.nombre, 'Curso siguiente', volverRenovar);
       pintar('<div class="bloque"><label class="check"><input type="checkbox" id="rSigue"' + (x.sigue ? ' checked' : '') + '> El grupo sigue el curso que viene</label></div>' +
         '<div id="rDetalle"' + (x.sigue ? '' : ' class="oculto"') + '><div class="bloque">' + casillasDias(x.dias) +
-        '<div class="campo"><label for="gHora">Hora</label><input type="time" id="gHora" value="' + esc(/^\d:/.test(x.hora) ? '0' + x.hora : x.hora) + '"></div>' +
+        campoBoton('time', 'gHora', 'Hora', /^\d:/.test(x.hora) ? '0' + x.hora : x.hora) +
         casillasMonitoras(x.monitoras) + '</div>' +
         '<h2 class="seccion">Quién sigue</h2>' + (g.usuarios.length ? '<p class="ayuda">Desmarca a quien no continúa.</p><div class="opciones-radio">' + g.usuarios.map(function (u) {
           return '<label class="opcion-radio"><input type="checkbox" name="rUsuario" value="' + esc(u.usuario_id) + '"' + (x.no.indexOf(u.usuario_id) < 0 ? ' checked' : '') +
-            '><span class="opcion-texto">' + esc(nombreVisible(u.nombre)) + '<small>' + (u.ultima ? 'Última vez que vino: ' + esc(fechaNumerica(u.ultima)) : 'No consta que haya venido') + '</small></span></label>';
+            '><span class="opcion-texto">' + esc(nombreVisible(u.nombre)) + '<small>' + (u.ultima ? 'Última vez que vino: ' + esc(fechaBreve(u.ultima)) : 'No consta que haya venido') + '</small></span></label>';
         }).join('') + '</div>' : '<p class="vacio">No tiene a nadie inscrito.</p>') + '</div>' +
         '<button type="button" class="boton primario ancho separado" data-accion="g-renovar-hecho">Hecho</button>');
     }
@@ -138,7 +137,7 @@
       const d = app.renovar.d;
       const e = app.renovar.e;
       if (!e.curso) return errorCampo('rCurso', 'Escribe los años del curso nuevo.');
-      if (!e.inicio || e.inicio <= d.fin) return errorCampo('rInicio', 'Tiene que ser después del ' + fechaNumerica(d.fin) + '.');
+      if (!e.inicio || e.inicio <= d.fin) return errorCampo('rInicio', 'Tiene que ser después del ' + fechaBreve(d.fin) + '.');
       if (!e.fin || e.fin <= e.inicio) return errorCampo('rFin', 'Tiene que ser después del inicio.');
       const siguen = d.grupos.filter(function (g) { return e.grupos[g.grupo_id].sigue; });
       if (!siguen.length) { aviso('Elige al menos un grupo que siga.', true); return; }
@@ -148,7 +147,7 @@
       let total = 0;
       d.grupos.forEach(function (g) { total += g.usuarios.length; if (e.grupos[g.grupo_id].sigue) personas += siguenDe(g).length; });
       const no = d.grupos.length - siguen.length;
-      confirmar('¿Empezar el curso ' + e.curso + '?', 'Del ' + esc(fechaNumerica(e.inicio)) + ' al ' + esc(fechaNumerica(e.fin)) + '.<br><strong>' +
+      confirmar('¿Empezar el curso ' + e.curso + '?', 'Del ' + esc(fechaBreve(e.inicio)) + ' al ' + esc(fechaBreve(e.fin)) + '.<br><strong>' +
         siguen.length + (siguen.length === 1 ? ' grupo sigue' : ' grupos siguen') + '</strong>' + (no ? ' y ' + no + (no === 1 ? ' se desactiva' : ' se desactivan') : '') + '.<br><strong>' +
         personas + (personas === 1 ? ' inscripción sigue' : ' inscripciones siguen') + '</strong>' + (total > personas ? ' y ' + (total - personas) + ' no' : '') + '.<br><br>El curso ' +
         esc(d.curso) + ' queda cerrado, con todo su historial. Antes se hace una copia de seguridad. No se puede deshacer desde la app.',

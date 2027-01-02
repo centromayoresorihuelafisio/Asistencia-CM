@@ -9,7 +9,7 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | Función | Descripción |
 |---|---|
 | `api_init()` | Monitora (email, nombre, rol), fecha de hoy, curso (con `trimestre2` y `trimestre3`, 6-nov-2026), estados, motivos de baja, observaciones rápidas (`obsRapidas`) y grupos accesibles |
-| `api_inicio(fecha)` | Pendientes y grupos de la fecha con el estado de su sesión; en el de hoy, también `proxima` (la próxima clase: fecha, nombre y hora) |
+| `api_inicio(fecha)` | Pendientes y grupos de la fecha con el estado de su sesión; en el de hoy, también `proxima` (la próxima clase: fecha, nombre y hora); y `ultimaLista` (grupo de la última lista pasada) |
 | `api_vigilar()` | «Faltas» de Inicio (30-nov-2026, `usuariosAVigilar_`): `{ aviso, usuarios }`, los inscritos hoy en los grupos activos de la monitora con `aviso` faltas o más en este trimestre (las mismas reglas que el pase), con grupo, teléfono y nº de faltas, de más a menos |
 | `api_sesion(grupo_id, fecha)` | Usuarios inscritos en esa fecha y estados guardados (o por defecto). Cada usuario lleva también `inscripcion_id`, `fecha_baja` y `faltas` (las del trimestre antes de esa fecha; 0 si no llega al aviso) |
 | `api_guardarSesion(payload)` | Guarda la sesión (regla 4). Con `visto` (la `version` de `api_sesion`) puede devolver `{ conflicto }`; `forzar` guarda igualmente. Después, la copia semanal si toca |
@@ -36,7 +36,7 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | `api_configuracion()` | Admin (6-nov-2026). Estados, config (con `trimestre2` y `trimestre3`), listas, `motivoReservado`, periodos no lectivos (`periodos`: días libres de todos los grupos) y `urlInstalar` (página para instalar la app) y monitoras (con `solicitada`, `ultimoAcceso`, `propietaria` —administradora fija— y `sesiones`) |
 | `api_guardarGrupo(datos)` | Crea (sin `grupo_id`) o modifica un grupo; `taller_nuevo` crea el taller. Si cambia el horario, `desde` = primer día del nuevo o `siempre` (hoy, si no viene). Monitora: solo sus grupos; el nuevo, a su nombre; no cambia `monitoras` (regla 10) |
 | `api_usuariosGestion(texto)` | Busca usuarios (máx. 100). Cada uno con `propio`; a la monitora, el teléfono solo de los suyos (regla 10) |
-| `api_usuario(usuario_id)` | Ficha: datos, inscripciones (con `dias` y `hora` de hoy), asistencia del curso y `ultima: { fecha, grupo }` (última vez que vino, o `null`). Monitora: solo usuarios de sus grupos, y solo con sus grupos |
+| `api_usuario(usuario_id)` | Ficha: datos, inscripciones (con `dias` y `hora` de hoy), asistencia del curso (con `ultimasFaltas`, hasta 5 fechas) y `ultima: { fecha, grupo }` (última vez que vino, o `null`). Monitora: solo usuarios de sus grupos, y solo con sus grupos |
 | `api_fichas()` | 27-dic-2026. Las fichas de todos los usuarios activos que puede ver, iguales que las de `api_usuario`, en una sola llamada (`fichasDe_`). Para tenerlas ya cargadas |
 | `api_guardarUsuario(datos, nuevo)` | Crea o modifica un usuario. Al crear, igual que `api_altaUsuario` con los parecidos. Monitora: modifica solo los de sus grupos |
 | `api_borrarDatosUsuario(usuario_id)` | 26-dic-2026. Solo admin. Borra nombre, teléfono, observaciones y motivos de baja de quien ya no está en ningún grupo, y conserva su ID y sus cifras (`Cambios.gs`) |

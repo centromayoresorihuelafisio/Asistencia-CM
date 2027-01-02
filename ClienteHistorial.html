@@ -11,25 +11,26 @@
     }
 
     /**
-     * Grupo que abre el Historial la primera vez: el primero con usuarios en el mes (si su cuadrícula ya está en
-     * memoria) y, si no se sabe, el primero de Inicio con alguien inscrito (Hoy, por hora; luego los pendientes).
-     * Así no se abre un grupo vacío (Costura) por ir primero por orden alfabético.
+     * Grupo que abre el Historial la primera vez: el de la clase de hoy (el último ya pasado o, si no, el primero) y,
+     * sin clase hoy, el último con lista pasada (api_inicio). Sin esos datos, uno con algo que enseñar.
      */
     function grupoInicialHistorial(mes) {
       const grupos = app.init.grupos;
       const existe = function (id) { return grupos.some(function (g) { return g.grupo_id === id; }); };
-      for (let k = 0; k < grupos.length; k++) {
-        const e = memoria[claveMemoria('api_historial', [grupos[k].grupo_id, mes])];
-        if (e && e.listo && e.datos.filas.length && e.datos.columnas.length) return grupos[k].grupo_id;
-      }
-      const d = app.ultimoInicio;
+      const e = memoria[claveMemoria('api_inicio', [app.init.hoy])];
+      const d = e && e.listo ? e.datos : app.ultimoInicio;
       if (d) {
-        const hoy = d.grupos.filter(function (g) { return g.inscritos > 0 && existe(g.grupo_id); });
-        if (hoy.length) return hoy[0].grupo_id;
-        const pend = d.pendientes.filter(function (p) { return existe(p.grupo_id); });
-        if (pend.length) return pend[0].grupo_id;
+        const hoy = d.fecha !== app.init.hoy ? [] : d.grupos.filter(function (g) { return g.inscritos > 0 && !g.diaEspecial && existe(g.grupo_id); });
+        const pasadas = hoy.filter(function (g) { return g.estadoSesion === 'realizada'; });
+        if (hoy.length) return (pasadas.length ? pasadas[pasadas.length - 1] : hoy[0]).grupo_id;
+        if (d.ultimaLista && existe(d.ultimaLista)) return d.ultimaLista;
       }
-      return grupos[0].grupo_id;
+      for (let k = 0; k < grupos.length; k++) {
+        const h = memoria[claveMemoria('api_historial', [grupos[k].grupo_id, mes])];
+        if (h && h.listo && h.datos.filas.length && h.datos.columnas.length) return grupos[k].grupo_id;
+      }
+      const pend = d ? d.pendientes.filter(function (p) { return existe(p.grupo_id); }) : [];
+      return pend.length ? pend[0].grupo_id : grupos[0].grupo_id;
     }
 
     /**

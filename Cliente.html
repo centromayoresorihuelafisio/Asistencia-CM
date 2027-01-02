@@ -67,7 +67,7 @@
     function fechaTitulo(texto) {
       if (app.init && texto === app.init.hoy) {
         const d = aFecha(texto);
-        return 'Hoy · ' + DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()].substring(0, 3) + '.';
+        return 'Hoy · ' + DIAS[d.getDay()] + ' ' + fechaBreve(texto);
       }
       return fechaLarga(texto);
     }
@@ -96,20 +96,22 @@
     }
     function fechaCorta(texto) {
       const d = aFecha(texto);
-      return DIAS[d.getDay()].substring(0, 3) + ' ' + d.getDate() + ' ' + MESES[d.getMonth()].substring(0, 3);
+      return DIAS[d.getDay()].substring(0, 3) + ' ' + fechaBreve(texto);
     }
     /** Aviso corto: «Lista guardada · Pilates», con la fecha solo si no es hoy («… · lun 2 nov»). */
     function textoConFecha(texto, fecha) {
       return fecha && app.init && fecha !== app.init.hoy ? texto + ' · ' + fechaCorta(fecha).toLowerCase() : texto;
     }
-    function fechaNumerica(texto) {
+    /** El formato corto de toda la app: «2 nov», con el año solo si no es el actual (fechaCorta le pone el día). */
+    function fechaBreve(texto) {
       if (!texto) return '';
-      const p = String(texto).substring(0, 10).split('-');
-      return p[2] + '/' + p[1] + '/' + p[0];
+      const d = aFecha(String(texto).substring(0, 10));
+      const actual = app.init ? Number(app.init.hoy.substring(0, 4)) : new Date().getFullYear();
+      return d.getDate() + ' ' + MESES[d.getMonth()].substring(0, 3) + (d.getFullYear() !== actual ? ' ' + d.getFullYear() : '');
     }
     function fechaHora(texto) {
       if (!texto) return '';
-      return fechaNumerica(texto) + ' ' + String(texto).substring(11, 16);
+      return (fechaBreve(texto) + ' ' + String(texto).substring(11, 16)).trim();
     }
     function nombreMes(mes) {
       const p = mes.split('-').map(Number);
@@ -283,36 +285,51 @@
     }
 
     /**
-     * Fecha con atajos «Hoy», «Ayer» y «Otra…» (esta abre el calendario). El valor está siempre en el
+     * Fecha con atajos («Hoy», «Ayer»…) y «Otra…», que abre el calendario. El valor está siempre en el
      * <input type="date"> con ese id, que solo se ve con «Otra…», así valor(id) sigue sirviendo.
+     * atajos: [[texto, valor]] (valor vacío vale, como «Un solo día»).
      */
-    function campoFecha(id, etiqueta, valorInicial) {
-      const hoy = app.init.hoy;
-      const ayer = sumarDias(hoy, -1);
-      const v = valorInicial || hoy;
-      const modo = v === hoy ? 'hoy' : v === ayer ? 'ayer' : 'otra';
-      const atajo = function (m, texto) {
-        return '<button type="button" class="atajo-fecha" data-accion="fecha-atajo" data-campo="' + id + '" data-modo="' + m + '" aria-pressed="' +
-          (m === modo) + '">' + texto + '</button>';
+    function campoAtajos(id, etiqueta, atajos, v) {
+      const otra = !atajos.some(function (a) { return a[1] === v; });
+      const boton = function (modo, texto, valorAtajo, marcado) {
+        return '<button type="button" class="atajo-fecha" data-accion="fecha-atajo" data-campo="' + id + '" data-modo="' + modo + '" data-valor="' + esc(valorAtajo) +
+          '" aria-pressed="' + marcado + '">' + texto + '</button>';
       };
       return '<div class="campo campo-fecha"><span class="etiqueta-campo" id="et-' + id + '">' + esc(etiqueta) + '</span>' +
-        '<div class="atajos-fecha" role="group" aria-labelledby="et-' + id + '">' + atajo('hoy', 'Hoy') + atajo('ayer', 'Ayer') + atajo('otra', 'Otra…') + '</div>' +
-        '<input type="date" id="' + id + '" value="' + esc(v) + '" aria-labelledby="et-' + id + '"' + (modo === 'otra' ? '' : ' class="oculto"') + '></div>';
+        '<div class="atajos-fecha" role="group" aria-labelledby="et-' + id + '">' +
+        atajos.map(function (a) { return boton('fijo', a[0], a[1], a[1] === v); }).join('') + boton('otra', 'Otra…', '', otra) + '</div>' +
+        '<input type="date" id="' + id + '" value="' + esc(v) + '" aria-labelledby="et-' + id + '"' + (otra ? '' : ' class="oculto"') + '></div>';
+    }
+    function campoFecha(id, etiqueta, valorInicial) {
+      const hoy = app.init.hoy;
+      return campoAtajos(id, etiqueta, [['Hoy', hoy], ['Ayer', sumarDias(hoy, -1)]], valorInicial || hoy);
     }
     function elegirAtajoFecha(boton) {
       const caja = $(boton.getAttribute('data-campo'));
       if (!caja) return;
-      const modo = boton.getAttribute('data-modo');
       boton.parentNode.querySelectorAll('.atajo-fecha').forEach(function (b) { b.setAttribute('aria-pressed', String(b === boton)); });
       quitarError(boton);
-      if (modo === 'otra') {
+      if (boton.getAttribute('data-modo') === 'otra') {
         caja.classList.remove('oculto');
         caja.focus();
         try { if (caja.showPicker) caja.showPicker(); } catch (e) { /* sin calendario emergente: queda el campo */ }
         return;
       }
-      caja.value = modo === 'ayer' ? sumarDias(app.init.hoy, -1) : app.init.hoy;
+      caja.value = boton.getAttribute('data-valor');
       caja.classList.add('oculto');
+    }
+
+    /**
+     * Fecha u hora como un botón con el texto de la app; encima, transparente, el campo de verdad (tipo 'date' o
+     * 'time'), que abre el calendario o el reloj del móvil. valor(id) sigue sirviendo.
+     */
+    function textoDeCampo(tipo, v) {
+      if (tipo === 'time') return v || 'Elegir hora';
+      return v ? fechaBreve(v) : 'Elegir fecha';
+    }
+    function campoBoton(tipo, id, etiqueta, v) {
+      return '<div class="campo"><label for="' + id + '">' + esc(etiqueta) + '</label><div class="boton-campo"><span aria-hidden="true">' +
+        esc(textoDeCampo(tipo, v)) + '</span><input type="' + tipo + '" id="' + id + '" value="' + esc(v) + '"></div></div>';
     }
 
     /**

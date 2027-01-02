@@ -15,6 +15,12 @@
       }
     });
 
+    // En el ordenador, tocar un campo transparente no abre su calendario: se pide.
+    document.addEventListener('click', function (ev) {
+      if (ev.target.matches && ev.target.matches('.boton-campo input')) {
+        try { if (ev.target.showPicker) ev.target.showPicker(); } catch (e) { /* queda el del navegador */ }
+      }
+    });
     document.addEventListener('click', function (ev) {
       if (saltarClic) { saltarClic = false; return; }
       if (ev.target.closest('a.llamar')) return;
@@ -134,6 +140,9 @@
           break;
         }
         case 'ficha': abrirFicha(dato('usuario'), volverDeFicha(), dato('nombre')); break;
+        case 'ficha-grupo': abrirGrupoDeFicha(dato('inscripcion')); break;
+        case 'ficha-baja': bajaOCambioDeFicha(dato('inscripcion'), abrirPanelBaja); break;
+        case 'ficha-cambio': bajaOCambioDeFicha(dato('inscripcion'), abrirPanelCambio); break;
         // Informe
         case 'ver-informe': verInforme(); break;
         case 'abrir-periodo': abrirPanelPeriodo(); break;
@@ -297,7 +306,10 @@
         app.fecha = ev.target.value;
         irInicio();
       }
-      if (ev.target.id === 'gTaller') {
+      if (ev.target.closest && ev.target.closest('.boton-campo')) {
+        ev.target.previousElementSibling.textContent = textoDeCampo(ev.target.type, ev.target.value);
+      }
+      if (ev.target.name === 'gTaller') {
         $('campoTallerNuevo').classList.toggle('oculto', ev.target.value !== '__nuevo__');
       }
       if (ev.target.name === 'gDesdeModo') $('campoDesdeHorario').classList.toggle('oculto', ev.target.value === 'siempre');

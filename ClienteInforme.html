@@ -46,12 +46,7 @@
 
     /** «1 sep – 4 nov» (con el año si las dos fechas son de años distintos). */
     function textoPeriodo(desde, hasta) {
-      const corto = function (t, conAnio) {
-        const d = aFecha(t);
-        return d.getDate() + ' ' + MESES[d.getMonth()].substring(0, 3) + (conAnio ? ' ' + d.getFullYear() : '');
-      };
-      const anios = desde.substring(0, 4) !== hasta.substring(0, 4);
-      return desde === hasta ? corto(desde, false) : corto(desde, anios) + ' – ' + corto(hasta, anios);
+      return desde === hasta ? fechaBreve(desde) : fechaBreve(desde) + ' – ' + fechaBreve(hasta);
     }
 
     /**

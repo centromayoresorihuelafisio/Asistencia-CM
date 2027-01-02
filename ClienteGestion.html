@@ -44,7 +44,8 @@
     function pintarGestion() {
       const g = app.gest;
       const hoy = app.init.hoy;
-      const proximos = diasDeGrupos().filter(function (d) { return d.fecha >= hoy; }).length;
+      // Los de sus grupos y los de todos los grupos.
+      const proximos = g.diasEspeciales.filter(function (d) { return d.fecha >= hoy; }).length;
       const activos = g.grupos.filter(function (x) { return x.activo; }).length;
       pintar('<div class="lista">' +
         entradaGestion('g-grupos', 'grupos', 'Grupos y talleres', (esAdmin() ? '' : 'Tuyos · ') + activos + (activos === 1 ? ' grupo activo' : ' grupos activos')) +
@@ -187,16 +188,15 @@
       const horaCampo = /^\d:/.test(ultimo.hora) ? '0' + ultimo.hora : ultimo.hora;   // type="time" pide dos cifras
       const antes = g.horariosAntes || [];
       pantallaSecundaria('g-grupo', nuevo ? 'Nuevo grupo' : g.nombre, nuevo ? '' : g.taller, irGrupos);
-      let html = '<div class="bloque">' +
-        '<div class="campo"><label for="gTaller">Taller</label><select id="gTaller">' +
-        (nuevo ? '<option value="">— Elige el taller —</option>' : '') +
-        opciones(app.gest.talleres, g.taller_id, function (t) { return t.taller_id; }, function (t) { return t.nombre; }) +
-        '<option value="__nuevo__">+ Taller nuevo…</option></select></div>' +
+      let html = (nuevo ? '' : '<button type="button" class="boton ancho ver-inscritos" data-accion="g-inscritos" data-grupo="' + esc(g.grupo_id) + '">' +
+        'Ver inscritos, altas y bajas (' + g.inscritos + ')</button>') + '<div class="bloque">' +
+        opcionesRadio('gTaller', 'Taller', app.gest.talleres.map(function (t) { return { valor: t.taller_id, texto: t.nombre }; })
+          .concat([{ valor: '__nuevo__', texto: '+ Taller nuevo…' }]), g.taller_id) +
         '<div class="campo oculto" id="campoTallerNuevo"><label for="gTallerNuevo">Nombre del taller nuevo</label>' +
         '<input type="text" id="gTallerNuevo" enterkeyhint="next" placeholder="Ej.: Pilates"></div>' +
         '<div class="campo"><label for="gNombre">Nombre del grupo</label><input type="text" id="gNombre" value="' + esc(g.nombre) + '" enterkeyhint="next" placeholder="Ej.: Yoga silla martes y jueves"></div>' +
         casillasDias(dias) +
-        '<div class="campo"><label for="gHora">Hora</label><input type="time" id="gHora" value="' + esc(horaCampo) + '"></div>' +
+        campoBoton('time', 'gHora', 'Hora', horaCampo) +
         '<div class="campo"><label for="gPlazas">Plazas (opcional)</label><input type="number" id="gPlazas" inputmode="numeric" enterkeyhint="done" min="1" max="500" value="' + esc(g.plazas || '') + '"></div>' +
         (antes.length ? antes.map(function (h) {
           return '<p class="ayuda">Hasta el ' + esc(fechaCorta(h.hasta)) + ': ' + esc(horario(h)) + '</p>';
@@ -207,9 +207,6 @@
         '<button type="button" class="boton lleno ancho" data-accion="g-guardar-grupo" data-grupo="' + esc(g.grupo_id) + '">' +
         (nuevo ? 'Crear grupo' : 'Guardar cambios') + '</button></div>';
       if (!nuevo && esAdmin()) html += htmlSustituciones(g);
-      if (!nuevo) {
-        html += '<button type="button" class="boton ancho" data-accion="g-inscritos" data-grupo="' + esc(g.grupo_id) + '">Ver inscritos, altas y bajas</button>';
-      }
       pintar(html);
     }
 
@@ -244,7 +241,7 @@
     }
 
     function guardarGrupo(grupoId) {
-      const taller = valor('gTaller');
+      const taller = elegido('gTaller');
       const datos = {
         grupo_id: grupoId,
         taller_id: taller === '__nuevo__' ? '' : taller,

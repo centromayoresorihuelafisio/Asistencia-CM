@@ -365,8 +365,9 @@ function fichasDe_(monitora, ids) {
     }
     if (cfg.inicio && a.fecha < cfg.inicio) return;
     if (cfg.fin && a.fecha > cfg.fin) return;
-    const r = f.porGrupo[a.grupo_id] = f.porGrupo[a.grupo_id] || { grupo: a.grupo, taller: a.taller, presentes: 0, ausentes: 0, justificadas: 0, neutros: 0 };
+    const r = f.porGrupo[a.grupo_id] = f.porGrupo[a.grupo_id] || { grupo: a.grupo, taller: a.taller, presentes: 0, ausentes: 0, justificadas: 0, neutros: 0, ultimasFaltas: [] };
     sumarTipo_(r, tipos, a.estado);
+    if (tipos[a.estado] && tipos[a.estado].tipo === TIPO_ESTADO.AUSENTE) r.ultimasFaltas.push(a.fecha);
   });
 
   leerSiExiste_(HOJAS.SEGUIMIENTO).forEach(function (s) {
@@ -385,6 +386,7 @@ function fichasDe_(monitora, ids) {
         const g = grupos[k];
         if (g) { r.grupo = g.nombre || k; r.taller = nombreTaller_(g, talleres); }
         r.porcentaje = porcentaje_(r.presentes, r.ausentes);
+        r.ultimasFaltas = r.ultimasFaltas.sort().reverse().slice(0, 5);
         return r;
       }),
       ultima: f.ultima,

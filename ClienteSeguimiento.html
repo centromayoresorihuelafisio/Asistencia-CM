@@ -59,7 +59,7 @@
       if (!lista || !lista.length) return '';
       return '<div class="bloque"><h3>Cuando ha faltado</h3>' + lista.map(function (s) {
         return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(s.motivo || 'Se habló con el usuario') + '</strong>' + (s.nota ? ': ' + esc(s.nota) : '') + '</div>' +
-          '<div class="sub">' + esc(fechaNumerica(s.cuando.substring(0, 10))) + ' · ' + esc(s.quien) + (s.hasta ? ' · hasta el ' + esc(fechaNumerica(s.hasta)) : '') + '</div></div></div>';
+          '<div class="sub">' + esc(fechaBreve(s.cuando.substring(0, 10))) + ' · ' + esc(s.quien) + (s.hasta ? ' · hasta el ' + esc(fechaBreve(s.hasta)) : '') + '</div></div></div>';
       }).join('') + '</div>';
     }
 
@@ -169,7 +169,7 @@
         (libres > 0 ? '<div class="banda info">' + (libres === 1 ? 'Hay una plaza libre' : 'Hay ' + libres + ' plazas libres') + '. Le toca a ' + esc(nombreVisible(espera[0].nombre)) + '.</div>' : '') +
         '<div class="lista">' + espera.map(function (e, i) {
           return filaPersona({ nombre: e.nombre, tocable: true, atributos: ' role="button" tabindex="0" data-accion="espera" data-espera="' + esc(e.espera_id) + '"',
-            detalle: (i + 1) + '.º · desde el ' + esc(fechaNumerica(e.fecha)), derecha: enlaceLlamar(e.telefono) });
+            detalle: (i + 1) + '.º · desde el ' + esc(fechaBreve(e.fecha)), derecha: enlaceLlamar(e.telefono) });
         }).join('') + '</div></div>';
     }
 
@@ -177,7 +177,7 @@
       const e = app.grupo.espera.find(function (x) { return x.espera_id === esperaId; });
       if (!e) return;
       app.espera = e;
-      abrirPanel('<div>' + tituloPersona(e.usuario_id, e.nombre, !esAdmin() && !e.ficha) + '<p>ID ' + esc(e.usuario_id) + ' · espera desde el ' + esc(fechaNumerica(e.fecha)) + '</p><div class="pila">' +
+      abrirPanel('<div>' + tituloPersona(e.usuario_id, e.nombre, !esAdmin() && !e.ficha) + '<p>ID ' + esc(e.usuario_id) + ' · espera desde el ' + esc(fechaBreve(e.fecha)) + '</p><div class="pila">' +
         '<button type="button" class="boton primario ancho" data-accion="espera-inscribir">Inscribir desde hoy</button>' +
         (e.telefono ? '<a class="boton ancho" href="tel:' + esc(e.telefono) + '">' + ICONO_TELEFONO + ' Llamar al ' + esc(formatoTelefono(e.telefono)) + '</a>' : '') +
         '<button type="button" class="boton peligro ancho" data-accion="espera-quitar">Quitar de la lista de espera</button>' +
@@ -200,7 +200,7 @@
     function htmlSustituciones(g) {
       return '<div class="bloque"><h3>Sustituciones</h3><p class="ayuda">La sustituta ve el grupo solo esos días y después deja de verlo.</p>' +
         (g.sustituciones || []).map(function (s) {
-          return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(s.nombre) + '</strong></div><div class="sub">Del ' + esc(fechaNumerica(s.desde)) + ' al ' + esc(fechaNumerica(s.hasta)) + '</div></div>' +
+          return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(s.nombre) + '</strong></div><div class="sub">Del ' + esc(fechaBreve(s.desde)) + ' al ' + esc(fechaBreve(s.hasta)) + '</div></div>' +
             '<button type="button" class="boton compacto" data-accion="g-sustitucion-quitar" data-id="' + esc(s.sustitucion_id) + '" data-grupo="' + esc(g.grupo_id) + '">Quitar</button></div>';
         }).join('') +
         '<button type="button" class="boton ancho separado" data-accion="g-sustitucion" data-grupo="' + esc(g.grupo_id) + '">Añadir una sustitución</button></div>';

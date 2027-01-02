@@ -81,8 +81,7 @@
             return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(tallerYGrupo(i.taller, i.grupo)) + '</strong></div>' +
               '<div class="sub">' + esc([horario(i), nota].filter(Boolean).join(' · ')) + '</div></div></div>';
           }).join('') : '<p>Ahora no está en ningún grupo' + (esAdmin() ? '' : ' tuyo') + '.</p>') +
-          '<p>' + (d.ultima ? 'Última vez que vino: <strong>' + esc(fechaCorta(d.ultima.fecha)) +
-            (d.ultima.fecha.substring(0, 4) !== hoy.substring(0, 4) ? ' de ' + d.ultima.fecha.substring(0, 4) : '') + '</strong>, ' + esc(d.ultima.grupo)
+          '<p>' + (d.ultima ? 'Última vez que vino: <strong>' + esc(fechaCorta(d.ultima.fecha)) + '</strong>, ' + esc(d.ultima.grupo)
             : 'Todavía no consta que haya venido') + '.</p>' + (u.telefono ? '' : '<p>Sin teléfono.</p>'),
           (u.telefono ? '<a class="boton primario ancho" href="tel:' + esc(u.telefono) + '">' + ICONO_TELEFONO + ' Llamar al ' + esc(formatoTelefono(u.telefono)) + '</a>' : '') +
           '<button type="button" class="boton ancho" data-accion="ficha" data-usuario="' + esc(usuarioId) + '" data-nombre="' + esc(nombre) + '">Abrir ficha</button>');

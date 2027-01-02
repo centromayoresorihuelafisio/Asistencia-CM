@@ -398,7 +398,16 @@ function datosInicio_(monitora, fecha) {
   // Pendientes por día (del más antiguo al más reciente, como antes) y, dentro de cada día, por hora.
   pendientes.sort(function (a, b) { return a.fecha !== b.fecha ? (a.fecha < b.fecha ? -1 : 1) : compararPorHora_(a, b); });
 
-  return { fecha: fecha, hoy: hoy, pendientes: pendientes, grupos: delDia, proxima: fecha === hoy ? proximaClase_(grupos, hoy, cfg, talleres) : null };
+  // El grupo de la última lista pasada, para abrir el Historial sin clase hoy.
+  const suyos = {};
+  grupos.forEach(function (g) { suyos[g.grupo_id] = true; });
+  let ultima = null;
+  Object.keys(sesiones).forEach(function (k) {
+    const s = sesiones[k];
+    if (s.estado === ESTADO_SESION.REALIZADA && suyos[s.grupo_id] && (!ultima || s.fecha > ultima.fecha)) ultima = s;
+  });
+
+  return { fecha: fecha, hoy: hoy, pendientes: pendientes, grupos: delDia, ultimaLista: ultima ? ultima.grupo_id : '', proxima: fecha === hoy ? proximaClase_(grupos, hoy, cfg, talleres) : null };
 }
 
 /** La primera clase después de hoy (con alguien inscrito, sin días libres y dentro del curso), hasta un mes, o null. */

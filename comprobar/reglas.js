@@ -308,6 +308,17 @@ const pruebas = {
     fin.bien(CARMEN, 'api_cerrarCurso', true);
     assert.ok(/cerrado/.test(fin.como(LUCIA, 'api_cancelarSesiones', [{ grupo_id: 'COSTURA', fecha: '2027-06-02' }], '').error));
   },
+  'Ficha: últimas faltas por grupo (sin justificadas) e Inicio dice la última lista pasada'() {
+    const c = app('2026-11-06');
+    c.bien(CARMEN, 'api_altaUsuario', 'COSTURA', { usuario_id: '1400', fecha_alta: '2026-09-01' });
+    [['2026-10-28', 'NOJ'], ['2026-10-30', 'JUS'], ['2026-11-04', 'NOJ']].forEach(([fecha, estado]) => {
+      const d = c.bien(CARMEN, 'api_sesion', 'COSTURA', fecha);
+      c.bien(CARMEN, 'api_guardarSesion', payload(d, { registros: d.usuarios.map(u => ({ usuario_id: u.usuario_id, estado, observaciones: '' })) }));
+    });
+    const a = c.bien(CARMEN, 'api_usuario', '1400').asistencia.find(x => x.grupo === 'Costura');
+    assert.deepStrictEqual([a.ausentes, a.justificadas, a.ultimasFaltas], [2, 1, ['2026-11-04', '2026-10-28']]);
+    assert.strictEqual(c.bien(CARMEN, 'api_inicio', '2026-11-06').ultimaLista, 'COSTURA');
+  },
   'Entrada con Google: sin acceso, con acceso, sesión, «ver como» y cierre'() {
     const c = app('2026-11-06');
     let cuenta = { email: 'rosa@ejemplo.test', name: 'Rosa' };

@@ -346,19 +346,26 @@
         (u.telefono ? '<a class="boton primario" href="tel:' + esc(u.telefono) + '">' + ICONO_TELEFONO + ' Llamar</a>' : '') +
         '<button type="button" class="boton" data-accion="g-editar-usuario">' + ICONO_NOTA + ' Editar</button></div></div>';
 
+      // Tocar un grupo en el que sigue abre «Cambiar de grupo» y «Dar de baja».
       html += '<div class="bloque"><h3>Grupos</h3>' + (d.inscripciones.length ? '<div class="lista">' + d.inscripciones.map(function (i) {
-        return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(tallerYGrupo(i.taller, i.grupo)) + '</strong></div>' +
-          '<div class="sub">Alta ' + esc(fechaNumerica(i.fecha_alta)) +
-          (i.fecha_baja ? ' · baja ' + esc(fechaNumerica(i.fecha_baja)) + (i.motivo_baja ? ' (' + esc(i.motivo_baja) + ')' : '') : ' · sigue') +
-          '</div></div></div>';
+        const cuerpo = '<div class="cuerpo"><div><strong>' + esc(tallerYGrupo(i.taller, i.grupo)) + '</strong></div>' +
+          '<div class="sub">Alta ' + esc(fechaBreve(i.fecha_alta)) +
+          (i.fecha_baja ? ' · baja ' + esc(fechaBreve(i.fecha_baja)) + (i.motivo_baja ? ' (' + esc(i.motivo_baja) + ')' : '') : ' · sigue') +
+          '</div></div>';
+        return i.fecha_baja ? '<div class="resultado">' + cuerpo + '</div>'
+          : '<button type="button" class="resultado tocable grupo-ficha" data-accion="ficha-grupo" data-inscripcion="' + esc(i.inscripcion_id) + '">' + cuerpo + FLECHA + '</button>';
       }).join('') + '</div>' : '<p class="vacio">No está en ningún grupo.</p>') + '</div>';
 
+      // Por grupo, tres cifras y los días de las últimas faltas.
+      const cifra = function (v, texto) { return '<span><strong>' + esc(v) + '</strong><small>' + texto + '</small></span>'; };
       html += '<div class="bloque"><h3>Asistencia este curso</h3>' + (d.asistencia.length
-        ? '<div class="tabla-scroll"><table class="datos"><thead><tr><th>Grupo</th><th>%</th><th>Asistencias</th><th>Faltas</th><th>Justif.</th><th>Otros</th></tr></thead><tbody>' +
-        d.asistencia.map(function (a) {
-          return '<tr><td>' + esc(tallerYGrupo(a.taller, a.grupo)) + '</td><td>' + porcentaje(a.porcentaje) + '</td><td>' + a.presentes + '</td><td>' + a.ausentes + '</td><td>' +
-            a.justificadas + '</td><td>' + a.neutros + '</td></tr>';
-        }).join('') + '</tbody></table></div>'
+        ? d.asistencia.map(function (a) {
+          const faltas = a.ultimasFaltas || [];
+          return '<div class="asis-grupo"><strong>' + esc(tallerYGrupo(a.taller, a.grupo)) + '</strong><div class="tres-cifras">' +
+            cifra(porcentaje(a.porcentaje), 'asistencia') + cifra(a.ausentes, a.ausentes === 1 ? 'falta' : 'faltas') +
+            cifra(a.justificadas, a.justificadas === 1 ? 'justificada' : 'justificadas') + '</div>' +
+            (faltas.length ? '<p class="ayuda">Últimas faltas: ' + faltas.map(function (f) { return esc(fechaBreve(f)); }).join(', ') + '</p>' : '') + '</div>';
+        }).join('')
         : '<p class="vacio">Todavía no hay registros de asistencia.</p>') + '</div>';
       html += htmlSeguimiento(d.seguimiento);
       if (gruposLibres.length) {
@@ -368,8 +375,38 @@
           campoFecha('uFechaAlta', 'Desde') +
           '<button type="button" class="boton lleno ancho" data-accion="g-inscribir-usuario">Inscribir</button></div></details>';
       }
-      html += '<p class="ayuda">Para dar de baja o cambiar de grupo, usa «Altas y bajas» del grupo.</p>';
       pintar(html);
+    }
+
+    /** Panel de un grupo de la ficha. */
+    function abrirGrupoDeFicha(inscripcionId) {
+      const i = app.ficha.inscripciones.find(function (x) { return x.inscripcion_id === inscripcionId; });
+      if (!i) return;
+      const boton = function (accion, clase, texto) {
+        return '<button type="button" class="boton ancho' + clase + '" data-accion="' + accion + '" data-inscripcion="' + esc(i.inscripcion_id) + '">' + texto + '</button>';
+      };
+      abrirPanel('<div><h3>' + esc(tallerYGrupo(i.taller, i.grupo)) + '</h3><p>' + esc(nombreVisible(app.ficha.usuario.nombre)) + ' · alta ' + esc(fechaBreve(i.fecha_alta)) +
+        '</p><div class="pila">' + boton('ficha-cambio', '', 'Cambiar de grupo') + boton('ficha-baja', ' peligro', 'Dar de baja') +
+        '<button type="button" class="boton ancho" data-accion="cerrar-panel">Cerrar</button></div></div>');
+    }
+
+    /** Se pide el grupo (sus destinos) y se abre el mismo panel de baja o de cambio de Altas y bajas. */
+    function bajaOCambioDeFicha(inscripcionId, abrir) {
+      const i = app.ficha.inscripciones.find(function (x) { return x.inscripcion_id === inscripcionId; });
+      if (!i) return;
+      const sigue = siSiguePara();
+      pedir('api_grupo', i.grupo_id).then(sigue(function (d) {
+        const antes = app.grupo;
+        d.volver = (antes && antes.grupo.grupo_id === i.grupo_id && antes.volver) || irInicio;
+        app.grupo = d;
+        abrir(inscripcionId);
+      })).catch(avisoError);
+    }
+
+    /** Tras una baja o un cambio hechos desde la ficha. */
+    function recargarFicha() {
+      const u = app.ficha.usuario;
+      abrirFicha(u.usuario_id, app.ficha.volver, u.nombre, true);
     }
 
     /** Panel «Editar» de la ficha: nombre, teléfono, activo y, solo el admin, borrar sus datos personales. */

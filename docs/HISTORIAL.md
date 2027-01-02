@@ -204,6 +204,17 @@ Aprobadas por el dueño tras una revisión de uso (aunque cambien decisiones ant
 
 Probado en `node comprobar/reglas.js` y en el simulador a 375 px con la fecha simulada. Falta probar en un móvil de verdad y con el servidor publicado.
 
+### Mejoras de uso, tanda 2 (2-ene-2027)
+
+- Ficha: tocar un grupo permite cambiarlo o dar de baja; asistencia en tres cifras y últimas faltas.
+- Altas y bajas sin la pestaña «Baja».
+- Formulario de grupo: «Ver inscritos» arriba, «Taller» como lista y hora como botón. Ajustes › Curso, fechas como botones.
+- «Añadir día libre» con atajos; el contador de Gestión incluye los de todos los grupos.
+- El Historial abre el grupo de la clase de hoy o el último con lista pasada.
+- Un solo formato corto de fecha en pantalla (PDF y Excel no cambian).
+
+Probado en `node comprobar/reglas.js` y en el simulador a 375 px con la fecha simulada. Falta probar en un móvil de verdad (sobre todo el calendario y el reloj de los botones de fecha y hora).
+
 ## 15. Convenciones de trabajo
 
 - Al terminar y probar cada cambio (9-nov-2026, a petición del dueño; antes, solo cuando lo pedía): `clasp push`, commit y push a GitHub (`main`) y actualizar la implementación de la app con una versión nueva, sin cambiar la URL (`clasp deploy -i <id de la implementación> -d "…"`; el id es el de `clasp deployments` que empieza por `AKfycbwL_`). No a mitad de un cambio. Si el editor de Apps Script estaba abierto, hay que recargarlo antes de implementar desde él. Todos los archivos en LF.

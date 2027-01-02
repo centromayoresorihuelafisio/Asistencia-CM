@@ -188,8 +188,7 @@
     /** «hoy» o «el 21 oct.», para una frase. */
     function diaParaFrase(fecha) {
       if (fecha === app.init.hoy) return 'hoy';
-      const d = aFecha(fecha);
-      return 'el ' + d.getDate() + ' ' + MESES[d.getMonth()].substring(0, 3) + '.';
+      return 'el ' + fechaBreve(fecha);
     }
 
     const ICONO_SIN_USUARIOS = icono('gestion');

@@ -13,7 +13,7 @@
 
     /** Fila de un día libre; con «Quitar» si se puede cambiar desde esta pantalla. */
     function filaDiaLibre(d, quitar) {
-      return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(fechaCorta(d.fecha)) + ' ' + d.fecha.substring(0, 4) +
+      return '<div class="resultado"><div class="cuerpo"><div><strong>' + esc(fechaCorta(d.fecha)) +
         '</strong> · ' + esc(d.tipo || 'Día libre') + '</div><div class="sub">' + esc(d.descripcion || '') + (d.descripcion ? ' · ' : '') +
         esc(nombreGrupoGestion(d.grupo_id)) + '</div></div>' +
         (quitar ? '<button type="button" class="boton peligro compacto" data-accion="g-borrar-dia" data-fecha="' + esc(d.fecha) + '" data-grupo="' +
@@ -58,10 +58,10 @@
       const hoy = app.init.hoy;
       const tipos = (general ? app.conf : app.gest).listas.tipo_dia;
       const grupos = app.gest ? app.gest.grupos.filter(function (g) { return g.activo; }) : [];
-      abrirPanel('<div><h3>' + (general ? 'Añadir periodo no lectivo' : 'Añadir día libre') + '</h3><div class="fila-campos">' +
-        '<div class="campo"><label for="dDesde">Día (o desde)</label><input type="date" id="dDesde" value="' + esc(hoy) + '"></div>' +
-        '<div class="campo"><label for="dHasta">Hasta (opcional)</label><input type="date" id="dHasta"></div></div>' +
-        '<p class="ayuda">Para unas vacaciones, rellena «hasta»: se apuntan solo los días en que había clase.</p>' +
+      abrirPanel('<div><h3>' + (general ? 'Añadir periodo no lectivo' : 'Añadir día libre') + '</h3>' +
+        campoAtajos('dDesde', 'Desde', [['Hoy', hoy], ['Mañana', sumarDias(hoy, 1)]], hoy) +
+        campoAtajos('dHasta', 'Hasta', [['Un solo día', '']], '') +
+        '<p class="ayuda">Para unas vacaciones, elige «Otra…» en «Hasta»: se apuntan solo los días en que había clase.</p>' +
         opcionesRadio('dTipo', 'Tipo', tipos.map(function (t) { return { valor: t, texto: t }; }), tipos[0] || '') +
         '<div class="campo"><label for="dDescripcion">Descripción (opcional)</label><input type="text" id="dDescripcion" enterkeyhint="done" placeholder="Ej.: Navidad, Inmaculada…"></div>' +
         (general ? '<p class="ayuda">Afecta a todos los grupos.</p>'
@@ -181,7 +181,7 @@
       return filaPersona({
         boton: true, clase: m.activa || pide ? '' : 'inactiva', nombre: m.nombre || m.email,
         atributos: ' data-accion="g-monitora" data-email="' + esc(m.email) + '"',
-        detalle: pide ? esc(m.email) + ' · desde el ' + esc(fechaHoraCorta(m.solicitada))
+        detalle: pide ? esc(m.email) + ' · desde el ' + esc(fechaHora(m.solicitada))
           : esc(textoMonitora(m)) + (m.activa ? '' : ' · <b>desactivada</b>'),
         derecha: FLECHA
       });
@@ -223,12 +223,6 @@
         '<button type="button" class="boton ancho" data-accion="cerrar-panel">Ahora no</button></div></div>');
     }
 
-    /** Fecha y hora de la hoja («2026-11-09 10:30») para leer: «9/11 10:30». */
-    function fechaHoraCorta(t) {
-      const m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?/);
-      return m ? Number(m[3]) + '/' + Number(m[2]) + (m[4] ? ' ' + m[4] : '') : '';
-    }
-
     /** Panel de una monitora (email vacío = nueva). A quien pide acceso, «Dar acceso» la activa. */
     function abrirPanelMonitora(email) {
       const m = email ? monitoraConf(email)
@@ -239,9 +233,9 @@
       const yo = m.email === (app.init.monitora.real || app.init.monitora).email;
       const otrosAparatos = m.sesiones.filter(function (s) { return !s.actual; }).length;
       abrirPanel('<div><h3>' + (nueva ? 'Nueva monitora' : esc(m.nombre || m.email)) + '</h3>' +
-        (nueva ? '' : '<p class="ayuda">' + esc(m.email) + ' · ' + (pide ? 'pide acceso desde el ' + esc(fechaHoraCorta(m.solicitada)) +
+        (nueva ? '' : '<p class="ayuda">' + esc(m.email) + ' · ' + (pide ? 'pide acceso desde el ' + esc(fechaHora(m.solicitada)) +
           '. Elige qué puede hacer y pulsa «Dar acceso»: le llegará un correo.' : esc(textoMonitora(m)) +
-          (m.ultimoAcceso ? ' · entró el ' + esc(fechaHoraCorta(m.ultimoAcceso)) : '')) + '</p>') +
+          (m.ultimoAcceso ? ' · entró el ' + esc(fechaHora(m.ultimoAcceso)) : '')) + '</p>') +
         '<div class="campo"><label for="mNombre">Nombre</label><input type="text" id="mNombre" autocomplete="off" enterkeyhint="next" value="' + esc(m.nombre) + '" placeholder="Ej.: Carmen"></div>' +
         (nueva ? '<div class="campo"><label for="mEmail">Correo de Google</label><input type="email" id="mEmail" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="nombre@gmail.com">' +
           '<p class="ayuda">Con esa cuenta entrará en la app. Le llegará un correo con el enlace. No se puede cambiar después.</p></div>' : '') +
@@ -258,7 +252,7 @@
             'Ver la app como ' + esc(m.nombre || m.email) + '</button>' : '') +
           (m.sesiones.length ? '<h4 class="subtitulo-panel">Sesión abierta en</h4><div class="lista">' + m.sesiones.map(function (s) {
             return '<div class="fila-simple"><div><div>' + esc(s.aparato) + (s.actual ? ' · <b>este aparato</b>' : '') + '</div>' +
-              '<div class="ayuda">Desde el ' + esc(fechaHoraCorta(s.creada)) + ' · último uso ' + esc(fechaHoraCorta(s.ultimo_uso)) + '</div></div></div>';
+              '<div class="ayuda">Desde el ' + esc(fechaHora(s.creada)) + ' · último uso ' + esc(fechaHora(s.ultimo_uso)) + '</div></div></div>';
           }).join('') + '</div>' +
           (otrosAparatos ? '<button type="button" class="boton peligro ancho separado" data-accion="g-cerrar-sesiones" data-email="' + esc(m.email) + '" data-en-curso="Cerrando…">' +
             (yo ? 'Cerrar mi sesión en los demás aparatos' : 'Cerrar su sesión en ' + (otrosAparatos === 1 ? 'su aparato' : 'sus ' + otrosAparatos + ' aparatos')) + '</button>' : '') : '')) +
@@ -352,11 +346,9 @@
       pantallaSecundaria('g-curso', 'Curso', '', volverConfiguracion);
       pintar('<div class="bloque">' +
         '<div class="campo"><label for="cCurso">Años del curso</label><input type="text" id="cCurso" enterkeyhint="done" value="' + esc(c.curso) + '" placeholder="2026-2027"></div>' +
-        '<div class="fila-campos"><div class="campo"><label for="cInicio">Inicio de curso</label><input type="date" id="cInicio" value="' + esc(c.inicio) + '"></div>' +
-        '<div class="campo"><label for="cFin">Fin de curso</label><input type="date" id="cFin" value="' + esc(c.fin) + '"></div></div>' +
+        '<div class="fila-campos">' + campoBoton('date', 'cInicio', 'Inicio de curso', c.inicio) + campoBoton('date', 'cFin', 'Fin de curso', c.fin) + '</div>' +
         // Trimestres (6-nov-2026): el periodo «Este trimestre» del Informe y el aviso de faltas.
-        '<div class="fila-campos"><div class="campo"><label for="cTrimestre2">2.º trimestre</label><input type="date" id="cTrimestre2" value="' + esc(c.trimestre2) + '"></div>' +
-        '<div class="campo"><label for="cTrimestre3">3.º trimestre</label><input type="date" id="cTrimestre3" value="' + esc(c.trimestre3) + '"></div></div>' +
+        '<div class="fila-campos">' + campoBoton('date', 'cTrimestre2', '2.º trimestre', c.trimestre2) + campoBoton('date', 'cTrimestre3', '3.º trimestre', c.trimestre3) + '</div>' +
         '<div class="campo"><label for="cPendientes">Avisar de listas sin pasar (días)</label>' +
         '<input type="number" id="cPendientes" inputmode="numeric" enterkeyhint="next" min="1" max="60" value="' + esc(c.diasPendientes) + '"></div>' +
         '<div class="campo"><label for="cFaltas">Faltas para avisar</label>' +
