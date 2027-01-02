@@ -117,6 +117,11 @@
     function pintarPase() {
       const p = app.pase;
       let html = '<div class="avisos-sesion">';
+      // Una lista que no es de hoy se avisa arriba, para no pasarla creyendo que es la de hoy.
+      if (p.fecha !== app.init.hoy) {
+        const hecha = p.sesion && p.sesion.estado !== undefined && p.sesion.estado !== '';
+        html += '<div class="banda especial">' + (hecha || p.fecha > app.init.hoy ? 'Lista de otro día · ' : 'Lista atrasada · ') + esc(fechaDeBanda(p.fecha)) + '</div>';
+      }
       const guardado = app.guardando[claveBorrador(p.grupo.grupo_id, p.fecha)];
       if (guardado === 'guardando') html += '<div class="banda info">Se está guardando esta lista. Espera a que termine antes de cambiarla.</div>';
       else if (guardado === 'error') {
@@ -171,6 +176,13 @@
       pintar(html);
       $('btnMenuBarra').classList.toggle('oculto', soloVer(p.fecha));
       pintarPiePase();
+    }
+
+    /** «miércoles 28 oct» (con el año, si no es el de hoy). */
+    function fechaDeBanda(fecha) {
+      const d = aFecha(fecha);
+      return DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()].substring(0, 3) +
+        (fecha.substring(0, 4) !== app.init.hoy.substring(0, 4) ? ' ' + d.getFullYear() : '');
     }
 
     /** «hoy» o «el 21 oct.», para una frase. */
@@ -394,6 +406,26 @@
       if (elegido) elegido.classList.add('elegido');
     }
 
+    /**
+     * Estado elegido en el panel de «⋮». Asistido y Falta cierran el panel; los demás (Justificada, Evento…) lo dejan
+     * abierto, con el estado marcado, para apuntar el motivo y tocar «Hecho».
+     */
+    function elegirEstado(codigo) {
+      const par = estadosAlternar();
+      if (!par || codigo === par.presente.codigo || codigo === par.falta.codigo) { cerrarPanelUsuario(codigo); return; }
+      const p = app.pase;
+      const u = p.usuarios[p.indice];
+      u.estado = codigo;
+      vibrar();
+      $('panel').querySelectorAll('.opcion-estado').forEach(function (b) {
+        b.classList.toggle('elegido', b.getAttribute('data-estado') === codigo);
+      });
+      $('panel').classList.remove('media');   // que se vean las observaciones y «Hecho»
+      $('fila' + p.indice).outerHTML = filaUsuario(u, p.indice, true);
+      pintarPiePase();
+      guardarBorrador();
+    }
+
     function cerrarPanelUsuario(nuevoEstado) {
       const p = app.pase;
       const u = p.usuarios[p.indice];
@@ -407,8 +439,8 @@
     }
 
     /**
-     * Siguiente pase de lista por hacer, para encadenarlos sin pasar por Inicio: el primer pendiente y, si no hay,
-     * el primer grupo del día sin lista. Solo desde Inicio (desde el Historial se corrige un día suelto). null si no hay.
+     * Siguiente pase de lista por hacer, para encadenarlos sin pasar por Inicio: el primer grupo del día sin lista (por
+     * hora) y, solo cuando no queda ninguno, la primera atrasada. Solo desde Inicio (desde el Historial se corrige un día suelto). null si no hay.
      */
     function siguientePase(p) {
       if (p.volver !== irInicio) return null;
@@ -420,13 +452,13 @@
         const clave = claveBorrador(grupoId, fecha);
         return !(grupoId === p.grupo.grupo_id && fecha === p.fecha) && !app.guardando[clave] && !app.hechos[clave];
       };
-      const pendiente = d.pendientes.find(function (x) { return libre(x.grupo_id, x.fecha); });
-      if (pendiente) return { grupo_id: pendiente.grupo_id, fecha: pendiente.fecha, nombre: pendiente.nombre };
       // Un grupo sin nadie inscrito no tiene lista que pasar (4-nov-2026); los pendientes ya vienen sin ellos.
       const delDia = d.grupos.find(function (g) {
         return g.estadoSesion === 'pendiente' && !g.diaEspecial && g.inscritos > 0 && libre(g.grupo_id, d.fecha);
       });
-      return delDia ? { grupo_id: delDia.grupo_id, fecha: d.fecha, nombre: delDia.nombre } : null;
+      if (delDia) return { grupo_id: delDia.grupo_id, fecha: d.fecha, nombre: delDia.nombre };
+      const pendiente = d.pendientes.find(function (x) { return libre(x.grupo_id, x.fecha); });
+      return pendiente ? { grupo_id: pendiente.grupo_id, fecha: pendiente.fecha, nombre: pendiente.nombre } : null;
     }
 
     function botonSiguiente(accion, texto) {

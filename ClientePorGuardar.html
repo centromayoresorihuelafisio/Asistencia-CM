@@ -128,17 +128,21 @@
       // servidor ha rechazado alguna.
       const rechazadas = lista.some(function (t) { return t.rechazo; });
       const solas = lista.every(function (t) { return !t.rechazo && !t.recuperada; });
+      // Las recuperadas al reabrir la app no se envían solas: se dice qué hacer.
+      const noEnviadas = !rechazadas && lista.some(function (t) { return t.recuperada; });
       const titulo = rechazadas ? (n === 1 ? 'Hay 1 lista sin guardar' : 'Hay ' + n + ' listas sin guardar')
+        : noEnviadas ? (n === 1 ? '1 lista no se llegó a enviar' : n + ' listas no se llegaron a enviar')
         : (n === 1 ? '1 lista pendiente de enviar' : n + ' listas pendientes de enviar') +
           (solas ? (n === 1 ? ' · se enviará sola' : ' · se enviarán solas') : '');
       return '<div class="banda ' + (rechazadas ? 'error' : 'neutra') + ' por-guardar"><div class="por-guardar-cuerpo"><strong>' +
         esc(titulo) + '</strong>' +
+        (noEnviadas ? '<span>' + (n === 1 ? 'Ábrela para revisarla o envíala ahora.' : 'Ábrelas para revisarlas o envíalas ahora.') + '</span>' : '') +
         lista.map(function (t) {
           return '<button type="button" class="por-guardar-item" data-accion="pase" data-grupo="' + esc(t.payload.grupo_id) +
             '" data-fecha="' + esc(t.payload.fecha) + '"><span>' + esc(t.nombre) + ' · ' + esc(fechaCorta(t.payload.fecha)) +
             (t.rechazo ? '<small>' + esc(t.rechazo) + '</small>' : '') + '</span><span class="flecha" aria-hidden="true">›</span></button>';
         }).join('') +
-        '<button type="button" class="boton compacto" data-accion="reintentar-guardados">Reintentar ahora</button></div></div>';
+        '<button type="button" class="boton compacto" data-accion="reintentar-guardados">' + (noEnviadas ? 'Enviar ahora' : 'Reintentar ahora') + '</button></div></div>';
     }
 
     function trasGuardarEnFondo(clave) {
@@ -288,6 +292,80 @@
         if (borrador) { try { window.localStorage.setItem(clave, borrador); } catch (e) { /* se ignora */ } }
         anticuar('sesion', c.grupo_id, c.fecha);
         aviso(textoConFecha((desdePase ? 'Clase recuperada · ' : 'Vuelve a estar sin pasar · ') + c.nombre, c.fecha));
+        refrescarVista();
+        actualizarInsignia();
+        precargar();
+      }).catch(avisoError);
+    }
+
+    // --- «No hubo clase» en varias listas atrasadas a la vez (api_cancelarSesiones) ---
+
+    let variasPendientes = [];   // las del panel; las marcadas, en .marcada
+
+    function abrirVariasSinClase() {
+      const d = app.ultimoInicio;
+      if (!d) return;
+      variasPendientes = pendientesDe(d).map(function (p) { return { grupo_id: p.grupo_id, fecha: p.fecha, nombre: p.nombre, hora: p.hora }; });
+      abrirPanel('<div><h3>¿En cuáles no hubo clase?</h3>' +
+        '<button type="button" class="boton compacto" data-accion="varias-todas">Marcar todas</button>' +
+        variasPendientes.map(function (p, i) {
+          return '<label class="casilla-titulo"><input type="checkbox" data-varias="' + i + '"><span><strong>' + esc(p.nombre) + '</strong><small>' +
+            esc([mayuscula(fechaCorta(p.fecha)), p.hora].filter(Boolean).join(' · ')) + '</small></span></label>';
+        }).join('') +
+        '<div class="campo"><label for="motivoVarias">Motivo (opcional)</label><textarea id="motivoVarias" rows="2"></textarea></div>' +
+        '<button type="button" class="boton peligro-lleno ancho" data-accion="varias-seguir">Sin clase</button></div>', true);
+    }
+
+    function marcarTodasVarias() {
+      $('panel').querySelectorAll('[data-varias]').forEach(function (c) { c.checked = true; });
+    }
+
+    function confirmarVarias() {
+      const lista = Array.prototype.filter.call($('panel').querySelectorAll('[data-varias]'), function (c) { return c.checked; })
+        .map(function (c) { return variasPendientes[Number(c.getAttribute('data-varias'))]; });
+      if (!lista.length) { aviso('Marca al menos una lista.', true); return; }
+      const motivo = $('motivoVarias').value.trim();
+      confirmar('¿No hubo clase?', (lista.length === 1 ? 'Se marcará sin clase 1 lista.' : 'Se marcarán sin clase <strong>' + lista.length + ' listas</strong>.'),
+        'Sin clase', true, function () { cancelarVarias(lista, motivo); }, 'Marcando sin clase…');
+    }
+
+    function clavesDe(lista) {
+      return lista.map(function (x) { return { grupo_id: x.grupo_id, fecha: x.fecha }; });
+    }
+
+    function cancelarVarias(lista, motivo) {
+      llamar('api_cancelarSesiones', clavesDe(lista), motivo).then(function (r) {
+        // Las que otra persona ha pasado mientras tanto no se tocan (saltadas).
+        const borradores = {};
+        r.canceladas.forEach(function (x) {
+          const clave = claveBorrador(x.grupo_id, x.fecha);
+          app.hechos[clave] = true;
+          olvidarPorGuardar(clave);
+          borradores[clave] = leerBorradorTexto(clave);
+          borrarBorrador(x.grupo_id, x.fecha);
+          anticuar('sesion', x.grupo_id, x.fecha);
+        });
+        cerrarPanel();
+        const n = r.canceladas.length;
+        const texto = (n === 1 ? '1 lista sin clase' : n + ' listas sin clase') +
+          (r.saltadas ? ' · ' + r.saltadas + (r.saltadas === 1 ? ' ya estaba pasada' : ' ya estaban pasadas') : '');
+        if (n) avisoDeshacer(texto, function () { deshacerVarias(r.canceladas, borradores); });
+        else aviso('Ya estaban pasadas: no se ha cambiado nada.');
+        refrescarVista();
+        actualizarInsignia();
+        precargar();
+      }).catch(avisoError);
+    }
+
+    function deshacerVarias(lista, borradores) {
+      llamar('api_deshacerCancelarVarias', clavesDe(lista)).then(function () {
+        lista.forEach(function (x) {
+          const clave = claveBorrador(x.grupo_id, x.fecha);
+          delete app.hechos[clave];
+          if (borradores[clave]) { try { window.localStorage.setItem(clave, borradores[clave]); } catch (e) { /* se ignora */ } }
+          anticuar('sesion', x.grupo_id, x.fecha);
+        });
+        aviso(lista.length === 1 ? 'La lista vuelve a estar sin pasar.' : 'Las listas vuelven a estar sin pasar.');
         refrescarVista();
         actualizarInsignia();
         precargar();

@@ -49,7 +49,7 @@
         case 'grupo': abrirGrupo(dato('grupo'), 'lista', irInicio); break;
         case 'usuario': abrirPanelUsuario(Number(dato('indice'))); break;
         case 'alternar': alternarEstado(Number(dato('indice'))); break;
-        case 'elegir-estado': cerrarPanelUsuario(dato('estado')); break;
+        case 'elegir-estado': elegirEstado(dato('estado')); break;
         case 'cerrar-usuario': cerrarPanelUsuario(null); break;
         case 'obs-rapida': anadirObsRapida(dato('texto')); break;
         case 'aplicar-todos':
@@ -82,6 +82,10 @@
         case 'dia': saltarDia(Number(dato('salto'))); break;
         case 'no-hubo-clase': abrirNoHuboClase(dato('grupo'), dato('fecha')); break;
         case 'confirmar-no-hubo': cancelarDesdeInicio(); break;
+        case 'varias-sin-clase': abrirVariasSinClase(); break;
+        case 'varias-todas': marcarTodasVarias(); break;
+        case 'varias-seguir': confirmarVarias(); break;
+        case 'persona-faltas': abrirPersonaFaltas(dato('usuario'), dato('grupo')); break;
         case 'conflicto-suya': verListaDeOtra(); break;
         case 'reintentar-guardados': reintentarGuardados(true); break;
         case 'cerrar-panel': cerrarPanel(); break;

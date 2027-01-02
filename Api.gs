@@ -79,6 +79,14 @@ function api_cancelarSesion(grupo_id, fecha, nota, opciones) {
   return responder_(function (m) { return cancelarSesion_(m, grupo_id, fecha, nota, opciones); });
 }
 
+function api_cancelarSesiones(lista, nota) {
+  return responder_(function (m) { return cancelarSesiones_(m, lista, nota); });
+}
+
+function api_deshacerCancelarVarias(lista) {
+  return responder_(function (m) { return deshacerCancelarVarias_(m, lista); });
+}
+
 function api_grupo(grupo_id) {
   return responder_(function (m) { return datosGrupo_(m, grupo_id); });
 }
@@ -267,7 +275,8 @@ function api_cerrarSesionesMonitora(email) {
 function accionesPWA_() {
   return {
     init: api_init, inicio: api_inicio, vigilar: api_vigilar, sesion: api_sesion, guardarSesion: api_guardarSesion,
-    cancelarSesion: api_cancelarSesion, grupo: api_grupo, usuariosAlta: api_usuariosAlta,
+    cancelarSesion: api_cancelarSesion,
+    cancelarSesiones: api_cancelarSesiones, deshacerCancelarVarias: api_deshacerCancelarVarias, grupo: api_grupo, usuariosAlta: api_usuariosAlta,
     altaUsuario: api_altaUsuario, baja: api_baja, cambiarGrupo: api_cambiarGrupo,
     deshacerBaja: api_deshacerBaja, deshacerAlta: api_deshacerAlta, deshacerCancelar: api_deshacerCancelar,
     historial: api_historial, informe: api_informe, exportarInforme: api_exportarInforme,

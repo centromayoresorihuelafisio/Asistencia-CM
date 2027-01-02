@@ -834,6 +834,71 @@ function cancelarSesion_(monitora, grupoId, fecha, nota, opciones) {
   });
 }
 
+/**
+ * «No hubo clase» en varias listas atrasadas a la vez. Solo las que no tienen sesión: la que otra persona haya pasado
+ * o marcado mientras tanto no se toca (saltadas). Los permisos y el curso cerrado se miran en todas antes de escribir.
+ */
+function cancelarSesiones_(monitora, lista, nota) {
+  comprobarListaDeClases_(monitora, lista);
+  return conBloqueo_(function () {
+    lista.forEach(function (x) { comprobarAccesoGrupo_(monitora, grupoPorId_(x.grupo_id)); });
+    const vistas = sesionesPorClave_();
+    const email = emailRegistro_(monitora);
+    const ahora = marcaDeTiempo_();
+    const texto = String(nota || '').trim();
+    const canceladas = [];
+    const filas = [];
+    let saltadas = 0;
+    lista.forEach(function (x) {
+      const clave = x.fecha + '|' + x.grupo_id;
+      if (vistas[clave]) { saltadas++; return; }
+      vistas[clave] = true;
+      filas.push({ fecha: x.fecha, grupo_id: x.grupo_id, estado: ESTADO_SESION.CANCELADA, nota: texto, registrada_por: email, timestamp: ahora });
+      canceladas.push({ grupo_id: x.grupo_id, fecha: x.fecha });
+    });
+    if (filas.length) {
+      anadirFilas_(HOJAS.SESIONES, filas);
+      apuntarCambios_(monitora, canceladas.map(function (x) {
+        return { accion: CAMBIO.SIN_CLASE, grupo_id: x.grupo_id, fecha: x.fecha, antes: 'Sin pasar lista', despues: 'Sin clase' };
+      }));
+    }
+    return { canceladas: canceladas, saltadas: saltadas };
+  });
+}
+
+/** «Deshacer» de cancelarSesiones_: vuelven a estar sin pasar las que sigan sin clase y sin marcas. */
+function deshacerCancelarVarias_(monitora, lista) {
+  comprobarListaDeClases_(monitora, lista);
+  return conBloqueo_(function () {
+    lista.forEach(function (x) { comprobarAccesoGrupo_(monitora, grupoPorId_(x.grupo_id)); });
+    const pedidas = {};
+    lista.forEach(function (x) { pedidas[x.fecha + '|' + x.grupo_id] = true; });
+    const conMarcas = {};
+    leerTabla_(HOJAS.ASISTENCIA).forEach(function (a) { conMarcas[a.fecha + '|' + a.grupo_id] = true; });
+    const quitar = leerTabla_(HOJAS.SESIONES).filter(function (s) {
+      const clave = s.fecha + '|' + s.grupo_id;
+      return pedidas[clave] && !conMarcas[clave] && s.estado === ESTADO_SESION.CANCELADA;
+    });
+    if (quitar.length) {
+      apuntarCambios_(monitora, quitar.map(function (s) {
+        return { accion: CAMBIO.CON_CLASE, grupo_id: s.grupo_id, fecha: s.fecha, antes: 'Sin clase', despues: 'Sin pasar lista' };
+      }));
+      borrarFilas_(HOJAS.SESIONES, quitar.map(function (s) { return s._fila; }));
+    }
+    return { quitadas: quitar.length };
+  });
+}
+
+function comprobarListaDeClases_(monitora, lista) {
+  if (!Array.isArray(lista) || !lista.length || lista.length > 200) throw errorApp_('Marca entre 1 y 200 listas.');
+  const hoy = hoy_();
+  lista.forEach(function (x) {
+    comprobarFecha_(x && x.fecha, 'de la clase');
+    if (x.fecha > hoy) throw errorApp_('Ese día todavía no ha llegado. Si no va a haber clase, apúntalo en Gestión › Días libres.');
+    comprobarCursoAbierto_(monitora, x.fecha);
+  });
+}
+
 /** Claves fecha|grupo_id de las sesiones canceladas. */
 function sesionesCanceladas_() {
   const canceladas = {};

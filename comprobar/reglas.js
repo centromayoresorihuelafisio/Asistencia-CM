@@ -286,6 +286,28 @@ const pruebas = {
     assert.strictEqual(c.bien(CARMEN, 'api_sesion', 'COSTURA', f).sesion.nota, '3/4');
     assert.ok(!c.como(CARMEN, 'api_cancelarSesion', 'COSTURA', '2026-11-13', '').ok);
   },
+  '«No hubo clase» en varias: permisos, no pisa lo pasado, curso cerrado y deshacer'() {
+    const c = app('2026-11-06');
+    c.bien(CARMEN, 'api_altaUsuario', 'COSTURA', { usuario_id: '1400', fecha_alta: '2026-11-01' });
+    const lista = [{ grupo_id: 'COSTURA', fecha: '2026-11-04' }, { grupo_id: 'YOGA-SILLA', fecha: '2026-11-05' }];
+    const ajeno = c.bien(LUCIA, 'api_init').grupos.every(g => g.grupo_id !== 'YOGA-SILLA');
+    assert.ok(ajeno);
+    const sesiones = filas(c, 'Sesiones');
+    assert.ok(!c.como(LUCIA, 'api_cancelarSesiones', lista, '').ok);
+    assert.strictEqual(filas(c, 'Sesiones'), sesiones);   // nada a medias
+    assert.ok(!c.como(CARMEN, 'api_cancelarSesiones', [{ grupo_id: 'COSTURA', fecha: '2026-11-13' }], '').ok);
+    c.bien(LUCIA, 'api_guardarSesion', payload(c.bien(LUCIA, 'api_sesion', 'COSTURA', '2026-11-04')));
+    const r = c.bien(CARMEN, 'api_cancelarSesiones', lista, 'Puente');
+    assert.deepStrictEqual([r.canceladas, r.saltadas], [[lista[1]], 1]);
+    assert.strictEqual(filas(c, 'Sesiones'), sesiones + 2);
+    assert.strictEqual(c.bien(CARMEN, 'api_sesion', 'YOGA-SILLA', '2026-11-05').sesion.nota, 'Puente');
+    assert.strictEqual(c.bien(CARMEN, 'api_deshacerCancelarVarias', lista).quitadas, 1);
+    assert.strictEqual(filas(c, 'Sesiones'), sesiones + 1);
+    assert.strictEqual(c.bien(CARMEN, 'api_sesion', 'COSTURA', '2026-11-04').sesion.estado, 'realizada');
+    const fin = app('2027-07-05');
+    fin.bien(CARMEN, 'api_cerrarCurso', true);
+    assert.ok(/cerrado/.test(fin.como(LUCIA, 'api_cancelarSesiones', [{ grupo_id: 'COSTURA', fecha: '2027-06-02' }], '').error));
+  },
   'Entrada con Google: sin acceso, con acceso, sesión, «ver como» y cierre'() {
     const c = app('2026-11-06');
     let cuenta = { email: 'rosa@ejemplo.test', name: 'Rosa' };

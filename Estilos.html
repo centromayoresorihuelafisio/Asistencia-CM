@@ -949,7 +949,6 @@
   .fila-usuario .nombre { flex: 1; min-width: 0; padding: 4px 0; font-size: var(--fs-md); font-weight: 500; line-height: 1.25; }
   .fila-usuario .obs { display: block; margin-top: 2px; font-size: var(--fs-sm); font-weight: 400; letter-spacing: 0; color: var(--md-on-surface-med); }
   /* Aviso de faltas del trimestre (lo calcula el servidor): insignia roja con icono, como la de absentismo de fisio */
-  .boton-hablado { display: block; margin-top: 8px; }
   .fila-usuario .faltas-trimestre {
     display: flex;
     align-items: center;
@@ -2064,7 +2063,10 @@
   .protagonista .info-kpi:active { background: var(--md-prota-carril); }
   .protagonista :focus-visible { outline-color: var(--md-prota-texto); }
 
-  .faltas-vigilar { color: var(--md-error); font-weight: 600; }
+  .faltas-vigilar { flex: none; color: var(--md-error); font-weight: 600; }
+  /* «Personas con faltas»: filas compactas, con el grupo y las faltas en una línea */
+  .lista-faltas .cuerpo .detalle { display: flex; gap: 8px; }
+  .grupo-vigilar { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
   /* Resumen de la semana o el mes pasado en Inicio (30-nov-2026); tocarlo abre el Informe de ese periodo */
   .seccion-sub { font-size: var(--fs-sm); font-weight: 400; color: var(--md-on-surface-med); }

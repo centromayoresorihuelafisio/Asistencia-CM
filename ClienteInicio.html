@@ -142,9 +142,11 @@
       return '<span class="etiqueta pendiente">Sin pasar</span>';
     }
 
-    function pintarInicio(d) {
-      app.ultimoInicio = d;
+    function pintarInicio(datos) {
+      app.ultimoInicio = datos;
       if (app.vista !== 'inicio') return;
+      // Sin las que se están enviando o ya enviadas: el servidor aún no lo sabe (sin conexión, sobre todo).
+      const d = Object.assign({}, datos, { pendientes: pendientesDe(datos) });
       let html = htmlPorGuardar();
       // Una sola tarjeta principal: la siguiente lista, las de hoy hechas o, sin clases, ponerse al día (27-dic-2026).
       html += htmlProtagonistaDia(d);
@@ -240,24 +242,36 @@
             '" data-fecha="' + esc(p.fecha) + '" aria-label="Más opciones de ' + esc(p.nombre) + ', ' + esc(fechaLarga(p.fecha)) + '">' +
             ICONO_MAS_OPCIONES + '</button>') + '</div>';
       });
-      return html + '</div></section>';
+      html += '</div></section>';
+      // Con dos o más, se pueden dar como «No hubo clase» de una vez.
+      return lista.length > 1 ? html + '<button type="button" class="boton ancho separado" data-accion="varias-sin-clase">No hubo clase en varias…</button>' : html;
     }
 
     /** Pendientes de Inicio sin los que se están guardando o ya se han guardado en esta visita. */
     function pendientesDe(d) {
       return d.pendientes.filter(function (p) {
         const clave = claveBorrador(p.grupo_id, p.fecha);
-        return !app.hechos[clave] && app.guardando[clave] !== 'guardando';
+        return !app.hechos[clave] && !enviandose(clave);
       });
     }
 
     /**
+     * Guardándose, o por enviar: falló la conexión y se reintenta sola. Las rechazadas por el servidor, las que tienen
+     * conflicto y las recuperadas de otra visita (no se envían solas) no cuentan.
+     */
+    function enviandose(clave) {
+      if (app.guardando[clave] === 'guardando') return true;
+      const t = app.porGuardar[clave];
+      return app.guardando[clave] === 'error' && !!t && !t.rechazo && !t.recuperada;
+    }
+
+    /**
      * Listas del día hechas de las que hay que pasar: grupos con alguien inscrito y sin día libre (salvo que se
-     * pasara lista igualmente). Cuenta como hecha la que está Hecha o Sin clase, o se está guardando ahora.
+     * pasara lista igualmente). Cuenta como hecha la que está Hecha o Sin clase, o se está guardando o por enviar.
      */
     function listaHecha(g, fecha) {
       const clave = claveBorrador(g.grupo_id, fecha);
-      return g.estadoSesion === 'realizada' || g.estadoSesion === 'cancelada' || !!app.hechos[clave] || app.guardando[clave] === 'guardando';
+      return g.estadoSesion === 'realizada' || g.estadoSesion === 'cancelada' || !!app.hechos[clave] || enviandose(clave);
     }
     function progresoDia(d) {
       let total = 0;
@@ -294,7 +308,7 @@
           '<button type="button" class="boton lleno ancho" data-accion="siguiente-lista">Pasar lista</button></section>';
       }
       // Nada por hacer, ni hoy ni de otros días: un dibujo y cuándo es la próxima clase.
-      if (esHoy && !d.pendientes.length) {
+      if (esHoy && !pendientesDe(d).length) {
         return '<section class="protagonista al-dia">' + DIBUJO_AL_DIA + '<div class="prota-cuerpo"><strong>' +
           (prog.total ? 'Listas de hoy, hechas' : d.grupos.length ? 'Sin listas que pasar' : 'Hoy no hay clases') + '</strong><small>' +
           (d.proxima ? 'Próxima: ' + esc(d.proxima.nombre) + ', ' + esc(cuandoEs(d.proxima, d.hoy)) : 'Todo al día') + '</small></div></section>';
@@ -303,7 +317,7 @@
         return '<section class="protagonista"><div class="prota-clase"><span class="prota-hecho" aria-hidden="true">' + icono('hecho') + '</span><div class="prota-cuerpo"><strong>' +
           (esHoy ? 'Listas de hoy, hechas' : 'Listas del día, hechas') + '</strong><small>' + prog.hechas + ' de ' + prog.total + '</small></div></div></section>';
       }
-      const n = d.pendientes.length;
+      const n = pendientesDe(d).length;
       return '<section class="protagonista"><div class="prota-cuerpo"><strong>' +
         (d.grupos.length ? 'Sin listas que pasar' : esHoy ? 'Hoy no hay clases' : 'Ese día no hay clases') + '</strong><small>' +
         (n ? n + (n === 1 ? ' lista' : ' listas') + ' sin pasar' : 'Todo al día') + '</small></div>' +
@@ -340,7 +354,7 @@
 
     // --- «Faltas» (30-nov-2026; hasta el 27-dic-2026, «A vigilar») ---
     // Usuarios de sus grupos con varias faltas en el trimestre (api_vigilar), solo en el Inicio de hoy y plegados como las
-    // listas sin pasar. Tocar uno abre su ficha; el teléfono, llama. Se pide aparte para no hacer más lento api_inicio.
+    // listas sin pasar. Tocar uno abre un panel («Ya he hablado», la ficha y llamar); el teléfono de la fila, llama. Se pide aparte para no hacer más lento api_inicio.
 
     function htmlVigilar(v) {
       if (!v || !v.usuarios.length) return '';
@@ -351,11 +365,11 @@
       const n = Object.keys(vistas).length;
       return '<details class="plegable" id="plegVigilar"' + (app.vigilarAbierto ? ' open' : '') + '><summary>' +
         resumenPlegable('conFaltas', 'rojo', n + (n === 1 ? ' persona con faltas' : ' personas con faltas'), v.aviso + ' o más') +
-        '</summary><div class="lista">' + v.usuarios.map(function (u) {
+        '</summary><div class="lista lista-faltas">' + v.usuarios.map(function (u) {
           return filaPersona({ nombre: u.nombre, tocable: true,
-            atributos: ' role="button" tabindex="0" data-accion="ficha" data-usuario="' + esc(u.usuario_id) + '" data-nombre="' + esc(u.nombre) + '"',
-            detalle: esc(u.grupo) + ' · <span class="faltas-vigilar">' + u.faltas + ' faltas</span><button type="button" class="boton compacto boton-hablado" data-accion="hablado" data-usuario="' + esc(u.usuario_id) +
-              '" data-grupo="' + esc(u.grupo_id) + '">Ya he hablado</button>', derecha: enlaceLlamar(u.telefono) });
+            atributos: ' role="button" tabindex="0" data-accion="persona-faltas" data-usuario="' + esc(u.usuario_id) + '" data-grupo="' + esc(u.grupo_id) + '"',
+            detalle: '<span class="grupo-vigilar">' + esc(u.grupo) + '</span><span class="faltas-vigilar">' + u.faltas + ' faltas</span>',
+            derecha: enlaceLlamar(u.telefono) });
         }).join('') + '</div></details>';
     }
     function ponerVigilar(v) {

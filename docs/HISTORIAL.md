@@ -192,6 +192,18 @@ Se considera completa cuando:
 - **Franja de abajo del móvil, blanca** (27-dic-2026, `pwa/manifest.json`): Android la toma del `theme_color` del manifiesto; la de arriba sigue gris, con el `theme-color` de la página. Falta verlo en el móvil: cambia al reinstalar o cuando Android renueva la app.
 - **Transición al deslizar entre pestañas** (27-dic-2026, `ClienteGestos.html`, `Estilos.html`, `Cliente.html`): la de la app Tareas, elegida por el dueño entre siete (`docs/prototipos/transiciones.html`). Cambiar de día o de mes sigue igual. Probado en la simulación a 375 px con gestos simulados; falta verlo en el móvil.
 
+### Mejoras de uso, tanda 1 (2-ene-2027)
+
+Aprobadas por el dueño tras una revisión de uso (aunque cambien decisiones anteriores):
+- «Guardar y seguir» propone primero las clases del día y solo después las atrasadas; un pase que no es de hoy lleva banda ámbar.
+- Una lista por enviar cuenta como hecha en Inicio (no las rechazadas, con conflicto ni recuperadas).
+- En el pase, los estados que no son Asistido ni Falta dejan el panel abierto para apuntar el motivo.
+- «No hubo clase» en varias listas atrasadas a la vez (`api_cancelarSesiones` y `api_deshacerCancelarVarias`), sin permisos nuevos.
+- «Personas con faltas»: filas compactas; las acciones, en un panel.
+- Lista recuperada: «1 lista no se llegó a enviar» y «Enviar ahora».
+
+Probado en `node comprobar/reglas.js` y en el simulador a 375 px con la fecha simulada. Falta probar en un móvil de verdad y con el servidor publicado.
+
 ## 15. Convenciones de trabajo
 
 - Al terminar y probar cada cambio (9-nov-2026, a petición del dueño; antes, solo cuando lo pedía): `clasp push`, commit y push a GitHub (`main`) y actualizar la implementación de la app con una versión nueva, sin cambiar la URL (`clasp deploy -i <id de la implementación> -d "…"`; el id es el de `clasp deployments` que empieza por `AKfycbwL_`). No a mitad de un cambio. Si el editor de Apps Script estaba abierto, hay que recargarlo antes de implementar desde él. Todos los archivos en LF.

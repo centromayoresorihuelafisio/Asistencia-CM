@@ -23,6 +23,8 @@ Todas devuelven `{ ok: true, data: ... }` o `{ ok: false, error: "mensaje en esp
 | `api_deshacerBaja(inscripcion_id)` | Quita la baja (regla 7, «Deshacer»). No sirve para un cambio de grupo |
 | `api_deshacerAlta(inscripcion_id)` | Borra una inscripción recién hecha, si nada depende de ella (regla 7, «Deshacer») |
 | `api_deshacerCancelar(grupo_id, fecha, nota)` | Deshace un «No hubo clase»: `realizada` si tiene marcas; si no, vuelve a pendiente (regla 7, «Deshacer») |
+| `api_cancelarSesiones(lista, nota)` | «No hubo clase» en varias (`lista` = `[{ grupo_id, fecha }]`, máx. 200). Comprueba todo antes de escribir; no toca las que ya tienen sesión. Devuelve `{ canceladas, saltadas }` |
+| `api_deshacerCancelarVarias(lista)` | Deshace lo anterior: vuelven a pendiente las que sigan sin clase y sin marcas. Devuelve `{ quitadas }` |
 | `api_historial(grupo_id, mes)` | Cuadrícula del grupo en el mes `yyyy-MM` (7.4) |
 | `api_guardarCeldas(grupo_id, cambios)` | 9-nov-2026. Casillas cambiadas en la cuadrícula del Historial, `[{ fecha, usuario_id, estado }]` (estado vacío = sin marcar; máx. 1.000). Cada usuario inscrito ese día; un día sin sesión pasa a hecha; un día sin clase se rechaza. Conserva las observaciones. 26-dic-2026: con `antes` (lo que se veía) en un cambio, si otra persona ha cambiado esa casilla no se toca y va en `conflictos` |
 | `api_analizarImportacion(libro)` | 9-nov-2026. `libro = { nombre, hojas: [{ nombre, filas: [[texto]] }] }` (lo lee el navegador). Vista previa sin escribir nada: grupos encontrados con sus usuarios, días, marcas, palabras y avisos, grupo sugerido, y los grupos de la monitora, talleres y (admin) monitoras |

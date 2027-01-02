@@ -2,6 +2,18 @@
 
     // --- «Ya he hablado» (en «Faltas» de Inicio) ---
 
+    /** Panel de una fila de «personas con faltas». */
+    function abrirPersonaFaltas(usuarioId, grupoId) {
+      const v = deMemoria('api_vigilar', []);
+      const u = v && v.usuarios.find(function (x) { return x.usuario_id === usuarioId && x.grupo_id === grupoId; });
+      if (!u) { aviso('Vuelve a abrir Inicio: la lista ha cambiado.', true); return; }
+      abrirPanel('<div>' + tituloPersona(u.usuario_id, u.nombre) + '<p>' + esc(u.grupo) + ' · ' + u.faltas + ' faltas este trimestre</p><div class="pila">' +
+        '<button type="button" class="boton lleno ancho" data-accion="hablado" data-usuario="' + esc(u.usuario_id) + '" data-grupo="' + esc(u.grupo_id) + '">Ya he hablado</button>' +
+        '<button type="button" class="boton ancho" data-accion="ficha" data-usuario="' + esc(u.usuario_id) + '" data-nombre="' + esc(u.nombre) + '">Abrir ficha</button>' +
+        (u.telefono ? '<a class="boton ancho" href="tel:' + esc(u.telefono) + '">' + ICONO_TELEFONO + ' Llamar al ' + esc(formatoTelefono(u.telefono)) + '</a>' : '') +
+        '</div></div>');
+    }
+
     function abrirHablado(usuarioId, grupoId) {
       const v = deMemoria('api_vigilar', []);
       const u = v && v.usuarios.find(function (x) { return x.usuario_id === usuarioId && x.grupo_id === grupoId; });
