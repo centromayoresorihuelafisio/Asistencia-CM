@@ -57,7 +57,7 @@ Navegador (/exec) ─── google.script.run ───────────�
 | `ClienteInicio.html` | Pantalla Inicio y buscar a una persona |
 | `ClientePase.html` | Pase de lista: borrador, marcas, menú «⋮», resumen y guardar |
 | `ClientePorGuardar.html` | Envío y reintento de las listas, «No hubo clase» y los menús «⋮» de Inicio |
-| `ClienteGrupo.html` | Altas y bajas de un grupo (Lista, Alta y Baja). También `paraBuscar` y `programar`, que usan otros buscadores |
+| `ClienteGrupo.html` | Altas y bajas de un grupo (Lista y Alta). También `paraBuscar` y `programar`, que usan otros buscadores |
 | `ClienteHistorial.html` | Pantalla Historial y sus casillas editables |
 | `ClienteInforme.html` | Pantalla Informe, exportar, y las cifras que suben (también las usa el Historial) |
 | `ClienteGestion.html` | Menús de Gestión y de Ajustes, `GESTOS`, copias de seguridad y grupos |
